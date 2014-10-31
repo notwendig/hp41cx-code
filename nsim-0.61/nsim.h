@@ -193,8 +193,7 @@ protected:
 	int hprun(void);
 	void sim_inst(void);
 
-
-//	virtual keycode_t check_keyboard (void)=0;
+	virtual romword get_ucode(address a)=0;
 	virtual void update_display (ann_t mode, const unsigned short *bin)=0;
 
 	char *newstr(char *orig);
@@ -235,6 +234,7 @@ protected:
 
 	address pop(void);
 	void push(address a);
+
 
 	void init_ops(void);
 	void op_display_off(int opcode);

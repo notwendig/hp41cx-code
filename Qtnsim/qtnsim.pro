@@ -6,7 +6,7 @@
 
 QT       += core gui
 
-QMAKE_CXXFLAGS += -std=gnu++11 -Wno-unused-parameter
+QMAKE_CXXFLAGS += -std=gnu++11 -Wno-unused-parameter -DTKEYFAKE
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 

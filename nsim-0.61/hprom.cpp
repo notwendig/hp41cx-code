@@ -50,15 +50,11 @@
 #include "hpram.h"
 #include "nsim.h"
 #include "hprom.h"
-//#include "hpnsim.h"
 
 #include <memory.h>
 #include <assert.h>
 #include <fstream>
 
-#ifndef NULL
-#define NULL ((void *) 0)
-#endif
 
 hprom::RomPage::RomPage()
 {
@@ -128,35 +124,8 @@ void hprom::set_source(address a, int b, char *val)
 	rom[p][b]->source[a % PAGE_SIZE] = val;
 }
 
-static ofstream tr("/tmp/Nsim.txt");
-
-#define EMBED_BREAKPOINT  asm volatile ("int3;")
-
-class  HPThread;
-extern HPThread *hp41;
-
 romword hprom::get_ucode(address a)
 {
-	static int cur = 0;
-
-	romword ret = 0;
-	int p = a / PAGE_SIZE; /* counting on the compiler to do this efficiently */
-	RomPage *page = rom[p][active_bank[p]];
-	if (page)
-		ret = (page->ucode[a % PAGE_SIZE]);
-#ifdef BREAK
-	if(cur == BREAK)
-		EMBED_BREAKPOINT;
-#endif
-	tr  << dec << setw(6) << cur << ", a=" << hex << setw(4) << a << ", o=" << hex << setw(3) << (int)ret << /*", r="<< *hp41 <<*/ endl;
-	cur++;
-	cerr << "a=" << hex << a << ", o=" << hex << ret << endl;
-
-	return ret;
-}
-
-romword hprom::get_ucode1(address a)
-{
 
 	romword ret = 0;
 	int p = a / PAGE_SIZE; /* counting on the compiler to do this efficiently */
@@ -165,6 +134,7 @@ romword hprom::get_ucode1(address a)
 		ret = (page->ucode[a % PAGE_SIZE]);
 	return ret;
 }
+
 int hprom::get_bpt(address a)
 {
 	int p = a / PAGE_SIZE; /* counting on the compiler to do this efficiently */

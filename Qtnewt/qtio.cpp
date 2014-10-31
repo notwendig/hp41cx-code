@@ -48,8 +48,9 @@ qtio::qtio(int argc, char **argv, QWidget *parent)
 	,m_binDisplay{NOTWENDIG}
 	,m_modeRect(m_key[0])
 	,m_modeDisplay("")
-	,m_modeFont{"FreeMono", 8, QFont::Bold, false}
+	,m_modeFont{"FreeMono", 10, QFont::Bold, false}
 	,ui(new Ui::qtio)
+	,hp41_(new NEWT::HP41(this))
 {
 
 	setStyleSheet("background:transparent;");
@@ -61,6 +62,13 @@ qtio::qtio(int argc, char **argv, QWidget *parent)
 	setFixedSize(m_bmap_backround.size());
 	setMouseTracking(true);
 
+	QPainter p(this);
+	p.setFont(m_modeFont);
+	QString label( "BAT USER GRAD SHIFT 01234 PRGM ALPHA");
+	QRectF sub = m_key[NEWT::HPK_NONE];
+	QRectF fontBoundRect = p.fontMetrics().boundingRect(sub.toRect(),0, label);
+	m_modeFont.setPointSizeF(m_modeFont.pointSizeF()*sub.width() / fontBoundRect.width());
+
 	for( int i = 0; i < 17; i++)
 	{
 		m_14seg[i] = new QPixmap(QString(":/pictures/%1.png") .arg(i));
@@ -69,7 +77,6 @@ qtio::qtio(int argc, char **argv, QWidget *parent)
 	int h = m_modeRect.height();
 	m_modeRect.setHeight(h/3);
 	m_modeRect.moveTop(m_modeRect.top()+(h-m_modeRect.height()));
-	hp41_ = new NEWT::HP41(this);
 
 	qRegisterMetaType<NEWT::keycode_t>("NEWT::keycode_t");
 	connect(this,SIGNAL(sig_onkey(NEWT::keycode_t)),hp41_,SLOT(slot_onkey(NEWT::keycode_t)));

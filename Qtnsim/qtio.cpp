@@ -34,9 +34,6 @@
 #include <iomanip>
 #include <assert.h>
 
-
-HPThread *hp41 = 0;
-
 // QFont ( const QString & family, int pointSize = -1, int weight = -1, bool italic = false )
 #define NOTWENDIG 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020
 
@@ -51,8 +48,9 @@ qtio::qtio(int argc, char **argv, QWidget *parent) :
 	,m_binDisplay{NOTWENDIG}
 	,m_modeRect(m_key[0])
 	,m_modeDisplay("")
-	,m_modeFont{"FreeMono", 8, QFont::Bold, false}
+	,m_modeFont{"FreeMono", 10, QFont::Bold, false}
 	,ui(new Ui::qtio)
+	,hp41(new HPThread(argc, argv))
 {
 	//setBackgroundMode(Qt::NoBackground);
 	setStyleSheet("background:transparent;");
@@ -64,18 +62,26 @@ qtio::qtio(int argc, char **argv, QWidget *parent) :
 	setFixedSize(m_bmap_backround.size());
 	setMouseTracking(true);
 
+	QPainter p(this);
+	p.setFont(m_modeFont);
+	QString label( "BAT USER GRAD SHIFT 01234 PRGM ALPHA");
+	QRectF sub = m_key[nsim::HPK_NONE];
+	QRectF fontBoundRect = p.fontMetrics().boundingRect(sub.toRect(),0, label);
+	m_modeFont.setPointSizeF(m_modeFont.pointSizeF()*sub.width() / fontBoundRect.width());
+
+
 	for( int i = 0; i < 17; i++)
 	{
 		m_14seg[i] = new QPixmap(QString(":/pictures/%1.png") .arg(i));
 	}
 
-	hp41 = new HPThread(argc, argv);
+
 
 	connect(hp41, SIGNAL(signal_display(const unsigned short*)), this, SLOT(slot_display(const unsigned short*)));
 	connect(hp41, SIGNAL(signal_mode(unsigned )), this, SLOT(slot_mode(unsigned)));
 	connect(hp41, SIGNAL(signal_schablone(const QPixmap*)), this, SLOT(slot_schablone(const QPixmap*)));
 	connect(this, SIGNAL(signal_onkey(unsigned)), hp41, SLOT(slot_onkey(unsigned)));
-	connect(this, SIGNAL(signal_run()), hp41, SLOT(slot_run()));
+	connect(hp41, SIGNAL(signal_hpquit()),this,SLOT(slot_hpquit()));
 
 	int h = m_modeRect.height();
 	m_modeRect.setHeight(h/3);

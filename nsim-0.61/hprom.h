@@ -54,35 +54,34 @@
 
 class hprom
 {
-    class RomPage
-    {
-        friend hprom;
-    public:
-        RomPage();
+	class RomPage
+	{
+		friend hprom;
+	public:
+		RomPage();
 
-    protected:
-        romword ucode[PAGE_SIZE];
-        bool bpt[PAGE_SIZE];
-        char *source[PAGE_SIZE];
-    };
+	protected:
+		romword ucode[PAGE_SIZE];
+		bool bpt[PAGE_SIZE];
+		char *source[PAGE_SIZE];
+	};
 
 public:
-    hprom();
-    ~hprom();
-    void set_ucode(address a, int b, romword val);
-    void set_bpt(address a, int b, bool val);
-    void set_source(address a, int b, char *val);
+	hprom();
+	~hprom();
+	void set_ucode(address a, int b, romword val);
+	void set_bpt(address a, int b, bool val);
+	void set_source(address a, int b, char *val);
 
-    romword get_ucode(address a);
-    romword get_ucode1(address a);
-    int get_bpt(address a);
-    char *get_source(address a);
+	romword get_ucode(address a);
+	int get_bpt(address a);
+	char *get_source(address a);
 
-    void select_bank(address a, int b);
+	void select_bank(address a, int b);
 protected:
-    void alloc_page(int page, int bank);
-    RomPage* rom[MAX_PAGE][MAX_BANK];
-    int active_bank[MAX_PAGE];
+	void alloc_page(int page, int bank);
+	RomPage* rom[MAX_PAGE][MAX_BANK];
+	int active_bank[MAX_PAGE];
 private:
 };
 

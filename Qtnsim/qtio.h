@@ -65,12 +65,12 @@ public:
 
 signals:
 	void signal_onkey(unsigned key);
-	void signal_run();
 
 private slots:
 	void    slot_display(const unsigned short *bin);
 	void    slot_mode(unsigned ann);
 	void    slot_schablone(const QPixmap* schablone);
+	void	slot_hpquit() { exit(0);}
 
 protected:
 	const QPixmap m_bmap_backround;
@@ -116,6 +116,7 @@ protected:
 	int m_appFontId;
 private:
 	Ui::qtio *ui;
+	HPThread *hp41;
 
 };
 

@@ -43,9 +43,7 @@ public:
 protected:
 	const QPixmap *m_schablone[3];
 	unsigned m_curSchablone;
-//    QFuture<void> m_hp;     // Eric's NSIM runs in concurency to Qt GUI.
-
-//	virtual keycode_t check_keyboard (void);  // Used by NSIM to check for key-input
+	romword  get_ucode(address a);
 	virtual void update_display (ann_t mode, const unsigned short *bin); // Delegate NSIM's Display to Qt-GUI
 	void run();
 
@@ -56,6 +54,7 @@ signals:
 	void signal_mode(unsigned);    // Send NSIM's Modus-Display to Qt-GUI
 	void signal_close();                   // Send NSIM's Exit request to Qt-Process.
 	void signal_schablone(const QPixmap* schablone); // Set keyboard schablone
+	void signal_hpquit();
 private:
 	const char* ann_to_buf(void);
 };

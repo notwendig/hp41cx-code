@@ -441,7 +441,7 @@ void nsim::op_long_branch(int opcode)
 	romword word2;
 	address target;
 
-	word2 = m_rom.get_ucode1(m_pc++);
+	word2 = m_rom.get_ucode(m_pc++);
 	target = (opcode >> 2) | ((word2 & 0x3fc) << 6);
 
 	if ((word2 & 1) == m_prev_carry)
@@ -452,7 +452,7 @@ void nsim::op_long_branch(int opcode)
 		{
 			push(m_pc);
 			m_pc = target;
-			if (m_rom.get_ucode1(m_pc) == 0)
+			if (m_rom.get_ucode(m_pc) == 0)
 				m_pc = pop();
 		}
 	}
@@ -884,7 +884,7 @@ void nsim::op_rom_to_c(int operand)
 {
 	address addr;
 	addr = (m_c[6] << 12) | (m_c[5] << 8) | (m_c[4] << 4) | m_c[3];
-	operand = m_rom.get_ucode1(addr);
+	operand = m_rom.get_ucode(addr);
 	m_c[2] = operand >> 8;
 	m_c[1] = (operand >> 4) & 0x0f;
 	m_c[0] = operand & 0x0f;
@@ -899,7 +899,7 @@ void nsim::op_clear_abc(int opcode)
 
 void nsim::op_ldi(int opcode)
 {
-	opcode = m_rom.get_ucode1(m_pc++);
+	opcode = m_rom.get_ucode(m_pc++);
 	m_c[2] = opcode >> 8;
 	m_c[1] = (opcode >> 4) & 0x0f;
 	m_c[0] = opcode & 0x00f;
@@ -1417,7 +1417,7 @@ void nsim::sim_inst(void)
 	int opcode;
 //    static NEWT::NewT newT;
 
-	opcode = m_rom.get_ucode(m_pc);
+	opcode = get_ucode(m_pc);
 
 	m_prev_pc = m_pc;
 	m_prev_carry = m_carry;
@@ -1437,7 +1437,7 @@ void nsim::show_trace(void)
 	char *s;
 	int opcode;
 
-	opcode = m_rom.get_ucode1(m_pc);
+	opcode = m_rom.get_ucode(m_pc);
 	cout << "cycle=" << dec << setw(5) << setfill('0') << m_cycle
 		<< (char*) ((m_pt == &m_p[0]) ? " P=" : " p=") << hex << setw(2) << setfill('0') << (unsigned) m_p[0]
 		<< (char*) ((m_pt == &m_q[0]) ? " Q=" : " q=") << hex << setw(2) << setfill('0') << (unsigned) m_q[0]
@@ -1528,7 +1528,7 @@ int nsim::hprun()
 	m_run = true;
 	m_awake=true;
 
-	while (1)
+	while (m_run)
 	{
 			/* running */
 			if (m_trace)

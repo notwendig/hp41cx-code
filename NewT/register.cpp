@@ -96,7 +96,7 @@ void Register::set(unsigned first, unsigned last, const Register& d)
 // s.MMMMMMMMMM.s.XX
 ostream& operator << (ostream &os, const Register& d)
 {
-	os << hex << showbase << setw(16) << (regvalue_t) d;
+	os << hex << setw(14) << setfill('0') << (regvalue_t) d;
 //	for(int i = REG_SIZE-1; i >= 0; i--)
 //	{
 //		os << hex << setw(1) << (unsigned) d.get(i);

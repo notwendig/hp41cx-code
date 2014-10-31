@@ -32,6 +32,13 @@
 #include <QDebug>
 #include <QTimer>
 #include <QTextStream>
+#include <memory.h>
+#include <assert.h>
+
+#include <fstream>
+#include <iomanip>
+
+using namespace std;
 
 HPThread::HPThread(int argc, char **argv)
 :nsim(argc, argv)
@@ -56,6 +63,7 @@ HPThread::~HPThread()
 void HPThread::run()
 {
 	hprun();
+	emit signal_hpquit();
 }
 
 void HPThread::update_display (ann_t mode, const unsigned short *bin)
@@ -79,35 +87,38 @@ void HPThread::update_display (ann_t mode, const unsigned short *bin)
 		emit signal_mode(last_mode = mode);
 }
 
-//nsim::keycode_t HPThread::check_keyboard (void)
-//{
-//	return m_keycode;
-//}
 #ifdef TKEYFAKE
 int t = 0;
 #endif // TKEYFAKE
 
 void HPThread::slot_onkey(unsigned keycode)
 {
-   // qDebug() << "k=" << keycode;
+
 #ifdef TKEYFAKE
 	if(keycode == HPK_NONE)
 		return;
 #endif
+
 	if(HPK_MODUL == keycode)
 	{
 		m_curSchablone++;
 		m_curSchablone %= 3;
 		emit signal_schablone(m_schablone[m_curSchablone]);
-	} else
+	}
+	else
 	{
-		m_keycode = (keycode_t)keycode;
-		m_keyf = 1;
-
+		if(HPK_ESC == keycode)
+		{
+			m_run = 0;
+		}
+		else
+		{
+			m_keycode = (keycode_t)keycode;
+			m_keyf = 1;
 #ifdef TKEYFAKE
-		t = 0;
+			t = 0;
 #endif // TKEYFAKE
-
+		}
 		pthread_mutex_lock(&mutex_);
 		poweron_ = 1;
 		pthread_cond_broadcast(&cond_);
@@ -115,6 +126,29 @@ void HPThread::slot_onkey(unsigned keycode)
 	}
 }
 
+romword HPThread::get_ucode(address a)
+{
+	static int cur = 0;
+	static ofstream tr("/tmp/Nsim.txt");
+	#define EMBED_BREAKPOINT  asm volatile ("int3;")
+
+	romword ret = m_rom.get_ucode(a);
+
+#ifdef BREAK
+	if(cur == BREAK)
+		EMBED_BREAKPOINT;
+#endif
+
+	tr  << dec << setw(6) << cur
+		<< ", a=" << hex << setw(4) << a
+		<< ", o=" << hex << setw(3) << (int)ret
+		<< ", r=" << *(nsim*)this
+		<< endl;
+	cur++;
+	cerr << "a=" << hex << a << ", o=" << hex << ret << endl;
+
+	return ret;
+}
 
 hpkey::hpkey(QRect krect, nsim::keycode_t code)
 	:QRect(krect)

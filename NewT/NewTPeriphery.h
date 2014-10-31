@@ -25,8 +25,8 @@ public:
 	virtual address_t start(void) const { return start_;}
 	friend std::ostream& operator << (std::ostream& os, const NewTPeriphery& obj)
 	{
-		os << "addr=\"0x" << std::hex << std::setw(4) << std::setfill('0') << obj.start_
-		   << "\", size=\"" << std::dec << obj.size_ << "\"";
+		os << "addr=" << std::hex << std::showbase << obj.start_
+		   << ", size=" << std::dec << obj.size_;
 		return os;
 	}
 

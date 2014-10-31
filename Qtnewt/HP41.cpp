@@ -279,8 +279,8 @@ opcode 	HP41::rom1(unsigned long addr)
 	return ret;
 }
 
-//static ofstream trf("/tmp/NewT.txt");
-static ofstream trf("/dev/null");
+static ofstream trf("/tmp/NewT.txt");
+//static ofstream trf("/dev/null");
 opcode 	HP41::rom(unsigned long addr)
 {
 	static int cur = 0;

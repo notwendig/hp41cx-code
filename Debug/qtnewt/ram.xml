@@ -1,35 +1,22 @@
-<NewT version="NewT 1.0.0">
-	<REG name="a">   0x2002002010e </REG>
-	<REG name="b">0xc0481500047000 </REG>
-	<REG name="c">      0x2c048000 </REG>
-	<REG name="m">0x8150144126dc04 </REG>
-	<REG name="n">         0xc1000 </REG>
-	<REG name="g">0, 0 </REG>
-	<REG name="fo">0 </REG>
-	<CFG carry="0x1", base="16", bank="0"/>
-	<FLAGS> 0 </FLAGS>
-	<STACK top="0"> 0xc9, 0xea2, 0x126d, 0xc9 </STACK>
-	<PQ> pt="p", p="0", q="13" </PQ>
-</ NewT>
-
-<RAM addr="0x0000", size="16" >
-	<CELL offset="    8"> 0x4b000000000000 </CELL>
-	<CELL offset="   10">          0x47000 </CELL>
-	<CELL offset="   12">             0xef </CELL>
-	<CELL offset="   13">  0xfa001690ef0ee </CELL>
-	<CELL offset="   14">       0x2c048000 </CELL>
+ cy:0 a:00000000c00080 b:c048154400c002 c:800000002c00fd m:8150140134dc04 n:000000000c1440 g:00 ba:16 st:00000010000000 fo:00 pt->p p: 6 q:13
+<RAM addr=0, size=16 >
+	<CELL offset="    9"> 0xc0020020020000 </CELL>
+	<CELL offset="   10"> 000000000xc000 </CELL>
+	<CELL offset="   12"> 00000000000xef </CELL>
+	<CELL offset="   13"> 0xfa001690ef0ee </CELL>
+	<CELL offset="   14"> 00000x2c048080 </CELL>
  </RAM>
 
-<RAM addr="0x0x40", size="128" >
+<RAM addr=0x40, size=128 >
  </RAM>
 
-<RAM addr="0x0xc0", size="320" >
-	<CELL offset="   46">         0xc00020 </CELL>
+<RAM addr=0xc0, size=320 >
+	<CELL offset="   46"> 0000000xc00020 </CELL>
  </RAM>
 
-<RAM addr="0x0x201", size="239" >
+<RAM addr=0x201, size=239 >
  </RAM>
 
-<RAM addr="0x0x301", size="239" >
+<RAM addr=0x301, size=239 >
  </RAM>
 

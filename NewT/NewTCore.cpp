@@ -2600,28 +2600,34 @@ address_t NewT::process(opcode opc)
 
 ostream& operator << (ostream& os, const NewT& nut)
 {
-	os << "<NewT version=\"" << nut.nutversion_ << "\">" << endl
-			<< "\t<REG name=\"a\">" << nut.a_ << " </REG>" << endl
-			<< "\t<REG name=\"b\">" << nut.b_ << " </REG>" << endl
-			<< "\t<REG name=\"c\">" << nut.c_ << " </REG>" << endl
-			<< "\t<REG name=\"m\">" << nut.m_ << " </REG>" << endl
-			<< "\t<REG name=\"n\">" << nut.n_ << " </REG>" << endl
-			<< "\t<REG name=\"g\">" << (unsigned)nut.g_[0] << ", " << (unsigned)nut.g_[1] << " </REG>" << endl
-			<< "\t<REG name=\"fo\">" << hex << showbase << (unsigned)nut.fo_ << " </REG>" << endl
-			<< "\t<CFG carry=\"" << (unsigned)nut.carry_ << "\""
-			<< ", base=\"" << dec << (unsigned)nut.numbase_ << "\""
-			<< ", bank=\"" << dec << nut.bank_ << "\"/>" << endl
-			<< "\t<FLAGS> " << hex << showbase << nut.st_ << " </FLAGS>" << endl
-			<< "\t<STACK top=\"" << nut.stacktop_ << "\">"
-			<< " " << hex <<  nut.stack_[nut.stacktop_]
-			<< ", " << hex << nut.stack_[(nut.stacktop_+1) % 3]
-			<< ", " << hex << nut.stack_[(nut.stacktop_+2) % 3]
-			<< ", " << hex <<  nut.stack_[(nut.stacktop_+3) % 3]
-			<< " </STACK>" << endl
-			<< "\t<PQ> pt=\"" << (char)(nut.pqsel_? 'q' : 'p') << "\""
-			<< ", p=\"" << dec << nut.p() << "\""
-			<< ", q=\"" << dec << nut.q() << "\" </PQ>" << endl
-			<< "</ NewT>" << endl;
+	os
+	   << " cy:" << hex << setw(1) << (unsigned)(nut.carry_)
+	   << " a:" << nut.a_
+	   << " b:" << nut.b_
+	   << " c:" << nut.c_
+	   << " m:" << nut.m_
+	   << " n:" << nut.n_
+	   << " g:" << (unsigned)nut.g_[0] << (unsigned)nut.g_[1]
+	   << " ba:" << dec << setw(2) << (unsigned) nut.numbase_
+	   << " st:"
+			<< (char)(nut.st_ & ( 1 << 13) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 12) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 11) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 10) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 9) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 8) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 7) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 6) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 5) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 4) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 3) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 2) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 1) ? '1' : '0')
+			<< (char)(nut.st_ & ( 1 << 0) ? '1' : '0')
+	   << " fo:" << hex << setw(2) << setfill('0') << (unsigned)nut.fo_
+	   << " pt->" << (char)(nut.pqsel_ ? 'q' : 'p')
+	   << " p:" << dec << setw(2) << setfill(' ') << (unsigned)nut.p()
+	   << " q:" << dec << setw(2) << setfill(' ') << (unsigned)nut.q();
 	return os;
 }
 
