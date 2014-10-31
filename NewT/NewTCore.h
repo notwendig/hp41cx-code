@@ -1,0 +1,290 @@
+#ifndef NEWTCORE_H
+#define NEWTCORE_H
+
+#include "NutRegister.h"
+#include <stdlib.h>
+
+namespace NEWT {
+
+using namespace std;
+
+const int STACK_DEPTH = 4;
+
+#define NUTVERSION "NewT 1.0.0"
+
+
+/*! \enum tef_t
+ * \brief <b>Time Enable Field</b>
+ *
+ * The CPU does not automatically operate on the entire floating-point number. Rather, soft-
+ * ware must handle individual fields explicitly. Hence the need for the Time Enable Field,
+ * or TEF. Most operations on the general-purpose registers include a TEF, to specify
+ * exactly which digits will be affected by the operation. All digits not selected by the TEF
+ * are unchanged. Eight different TEF values are encoded into those instructions that use this
+ * function according to the following table.
+ *
+ *                     Encoding        Mnemonic       Meaning
+ *                       000             PT           On Pointer
+ *                       001              X           Exponent & Sign
+ *                       010             WPT          Word Through Pointer
+ *                       011              W           Whole Word
+ *                       100             PQ           Pointer P through Pointer Q
+ *                       101             XS           Exponent Sign
+ *                       110              M           Mantissa Only
+ *                       111              S           Mantissa Sign
+*/
+typedef enum {
+	PT, //!< On Pointer
+	X,  //!< Exponent & Sign
+	WPT,//!< Word Through Pointer
+	W,  //!< Whole Word
+	PQ, //!< Pointer P through Pointer Q
+	XS, //!< Exponent Sign
+	M,  //!< Mantissa Only
+	S,  //!< Mantissa Sign
+} tef_t;
+
+class opcode
+{
+public:
+	opcode():val(0){}
+	opcode(uint16_t i):val(i){}
+
+	digit set() const { return set_;}
+	digit col() const { return col_;}
+	digit row() const { return row_;}
+	digit tef() const { return tef_;}
+
+	friend ostream& operator << (ostream& os, const opcode& o);
+	operator int () const {return val;};
+	operator address_t () const {return val16;};
+	operator regvalue_t () const {return val16;};
+
+protected:
+	union {
+	int val;
+	uint16_t val16;
+	struct {
+	uint16_t
+		set_:2,
+		col_:4,
+		row_:4;
+	};
+	struct {
+		uint16_t
+			_:2,
+			tef_:3;
+		};
+	};
+};
+
+
+
+class NewT
+{
+public:
+	NewT();
+	virtual ~NewT();
+
+	address_t step(void);
+	address_t    run();
+	address_t pc(void) const { return pc_;};
+
+	address_t process(opcode opc);
+
+
+	friend std::ostream& operator << (std::ostream& os, const NewT& nut);
+
+	static const char nutversion_[];
+
+protected:
+	//virtual Register* 	ext(address_t addr) = 0;
+	opcode ropc(address_t addr);
+
+	unsigned first(const opcode& tef) const;
+	unsigned last(const opcode& tef) const;
+
+	// address_t dev_addr_;
+	address_t rom_enabled_;
+	uint8_t   numbase_;
+	uint8_t   nop_ret_;
+
+	address_t stack_[STACK_DEPTH];
+	unsigned  stacktop_;
+	void apush(address_t addr);
+	address_t apop(void);
+
+	NutRegister a_;
+	NutRegister b_;
+	NutRegister c_;
+	NutRegister m_;
+	NutRegister n_;
+	digit       g_[2];
+	address_t   pc_;
+	uint16_t    st_;
+	uint8_t     fo_;
+	uint8_t     carry_;
+
+	unsigned    p() const {return pq_[0];}
+	unsigned    q() const {return pq_[1];}
+	unsigned    pt()const {return pq_[pqsel_];}
+	void        p(int n)  { pq_[0] = n;}
+	void        q(int n)  { pq_[1] = n;}
+	void        pt(int n) { pq_[pqsel_] = n;}
+
+	unsigned long bank_;
+
+private:
+	int pqsel_;
+	unsigned pq_[2];
+
+	static const int tmap_[16];
+	static const int itmap_[REG_SIZE];
+
+
+
+	virtual opcode 	 rom(unsigned long addr) = 0;
+	virtual opcode 	 rom1(unsigned long addr) = 0;
+
+	virtual bool op_invalid(const opcode& opc)=0;
+	virtual bool op_PFAD_equ_C(const opcode& opc)=0; // PFAD=C
+	virtual bool op_REGN_equ_C(const opcode& opc)=0; // REGN=C
+	virtual bool op_C_equ_REGN(const opcode& opc)=0; // C=REGN
+	virtual bool op_C_equ_DATA(const opcode& opc)=0; // C=DATA
+	virtual bool op_DADD_equ_C(const opcode& opc)=0; // DADD=C
+	virtual bool op_DATA_equ_C(const opcode& opc)=0; // DATA=C
+	virtual bool op_C_equ_KEYS(const opcode& opc)=0; // C=KEYS
+	virtual bool op_GOKEYS(const opcode& opc)=0; // GOKEYS
+	virtual bool op_RSTKB(const opcode& opc)=0; // RSTKB
+	virtual bool op_CHKKB(const opcode& opc)=0; // CHKKB
+	virtual bool op_DISOFF(const opcode& opc)=0; // DISOFF
+	virtual bool op_DISTOG(const opcode& opc)=0; // DISTOG
+	virtual bool op_POWOFF(const opcode& opc)=0; // POWOFF
+
+	bool op_NOP(const opcode& opc); // NOP
+	bool op_N_equ_C(const opcode& opc); // N=C
+	bool op_SPOPND(const opcode& opc); // SPOPND
+	bool op_A_equ_0(const opcode& opc); // A=0
+	bool op_B_equ_0(const opcode& opc); // B=0
+	bool op_WROM(const opcode& opc); // WROM
+	bool op_G_equ_C(const opcode& opc); // G=C
+	bool op_C_equ_0(const opcode& opc); // C=0
+	bool op_ABEX(const opcode& opc); // ABEX
+	bool op_C_equ_G(const opcode& opc); // C=G
+	bool op_SELP(const opcode& opc); // SELP
+	bool op_C_equ_N(const opcode& opc); // C=N
+	bool op_B_equ_A(const opcode& opc); // B=A
+	bool op_ACEX(const opcode& opc); // ACEX
+	bool op_CGEX(const opcode& opc); // CGEX
+	bool op_SELQ(const opcode& opc); // SELQ
+	bool op_CNEX(const opcode& opc); // CNEX
+	bool op_C_equ_B(const opcode& opc); // C=B
+	bool op_BCEX(const opcode& opc); // BCEX
+	bool op_ENROM1(const opcode& opc); // ENROM1
+	bool op_if_P_eq_Q(const opcode& opc); // ?P=Q
+	bool op_LDI(const opcode& opc); // LDI
+	bool op_A_equ_C(const opcode& opc); // A=C
+	bool op_A_equ_A_adc_B(const opcode& opc); // A=A+B
+	bool op_ENROM3(const opcode& opc); // ENROM3
+	bool op_M_equ_C(const opcode& opc); // M=C
+	bool op_if_LLD(const opcode& opc); // ?LLD
+	bool op_STK_equ_C(const opcode& opc); // STK=C
+	bool op_A_equ_A_adc_C(const opcode& opc); // A=A+C
+	bool op_A_equ_A_add_1(const opcode& opc); // A=A+1
+	bool op_ENROM2(const opcode& opc); // ENROM2
+	bool op_C_equ_M(const opcode& opc); // C=M
+	bool op_CLRABC(const opcode& opc); // CLRABC
+	bool op_C_equ_STK(const opcode& opc); // C=STK
+	bool op_A_equ_A_sbc_B(const opcode& opc); // A=A-B
+	bool op_A_equ_A_sub_1(const opcode& opc); // A=A-1
+	bool op_ENROM4(const opcode& opc); // ENROM4
+	bool op_CMEX(const opcode& opc); // CMEX
+	bool op_GOTOC(const opcode& opc); // GOTOC
+	bool op_WCMD(const opcode& opc); // WCMD
+	bool op_A_equ_A_sbc_C(const opcode& opc); // A=A-C
+	bool op_C_equ_C_adc_C(const opcode& opc); // C=C+C
+	bool op_C_equ_A_adc_C(const opcode& opc); // C=A+C
+	bool op_C_equ_C_add_1(const opcode& opc); // C=C+1
+	bool op_F_equ_SB(const opcode& opc); // F=SB
+	bool op_SETHEX(const opcode& opc); // SETHEX
+	bool op_C_equ_A_sbc_C(const opcode& opc); // C=A-C
+	bool op_C_equ_C_sub_1(const opcode& opc); // C=C-1
+	bool op_SB_equ_F(const opcode& opc); // SB=F
+	bool op_SETDEC(const opcode& opc); // SETDEC
+	bool op_CLRDATA(const opcode& opc); // CLRDATA
+	bool op_C_equ_0_sbc_C(const opcode& opc); // C=-C
+	bool op_C_equ_0_sbc_C_sub_1(const opcode& opc); // C=-C-1
+	bool op_FEXSB(const opcode& opc); // FEXSB
+	bool op_if_B_neq_0(const opcode& opc); // ?B#0
+	bool op_if_C_neq_0(const opcode& opc); // ?C#0
+	bool op_CXISA(const opcode& opc); // CXISA
+	bool op_if_A_less_C(const opcode& opc); // ?A<C
+	bool op_if_A_less_B(const opcode& opc); // ?A<B
+	bool op_ST_equ_C(const opcode& opc); // ST=C
+	bool op_RTNC(const opcode& opc); // RTNC
+	bool op_C_equ_C_or_A(const opcode& opc); // C=C|A
+	bool op_if_A_neq_0(const opcode& opc); // ?A#0
+	bool op_if_A_neq_C(const opcode& opc); // ?A#C
+	bool op_C_equ_ST(const opcode& opc); // C=ST
+	bool op_RTNNC(const opcode& opc); // RTNNC
+	bool op_C_equ_C_and_A(const opcode& opc); // C=C&A
+	bool op_ASR(const opcode& opc); // ASR
+	bool op_BSR(const opcode& opc); // BSR
+	bool op_CLRST(const opcode& opc); // CLRST
+	bool op_DECPT(const opcode& opc); // DECPT
+	bool op_CSTEX(const opcode& opc); // CSTEX
+	bool op_INCPT(const opcode& opc); // INCPT
+	bool op_RTN(const opcode& opc); // RTN
+	bool op_CSR(const opcode& opc); // CSR
+	bool op_ASL(const opcode& opc); // ASL
+	bool op_GOLC(const opcode& opc, const opcode& addr); // GOLC
+	bool op_GOLNC(const opcode& opc, const opcode& addr); // GOLNC
+	bool op_GSUBC(const opcode& opc, const opcode& addr); // GSUBC
+	bool op_GSUBNC(const opcode& opc, const opcode& addr); // GSUBNC
+	bool op_GONC(const opcode& opc); // GONC
+	bool op_GOC(const opcode& opc); // GOC
+	bool op_SD_equ_0(const opcode& opc); // SD=0
+	bool op_SD_equ_1(const opcode& opc); // SD=1
+	bool op_if_SD_eq_1(const opcode& opc); // ?SD=1
+	bool op_if_PT_eq_D(const opcode& opc); // ?PT=D
+	bool op_PT_equ_D(const opcode& opc); // PT=D
+	bool op_if_Fd_eq_1(const opcode& opc); // ?Fd=1
+	bool op_RCRD(const opcode& opc); // RCRD
+	bool op_LC(const opcode& opc); // LC
+	bool op_SELPF(const opcode& opc); // SELPF
+};
+
+/**
+ *
+ */
+#if 0
+static ofstream cloge("enter.txt");
+static ofstream clogl("leave.txt");
+#else
+#define cloge cout
+#define clogl cout
+#endif
+#include <unistd.h>
+class ___TRACE
+{
+	NewT * parent_;
+	const char *func_;
+public:
+	___TRACE(opcode opc, const char* func, NewT* parent)
+		:parent_(parent)
+		,func_(func)
+	{
+		cloge << hex << setw(4) << parent->pc()-1 << ": " << opc << ": " << func_ << endl << *parent_ << endl;
+		usleep(10);
+//        clogl << opc << " : " << flush;
+	}
+	~___TRACE()
+	{
+//        cloge             << " :" << func_ << endl;
+		clogl << *parent_ << endl;
+		usleep(10);
+	}
+};
+
+} // namespace NEWT
+#endif // NEWTCORE_H

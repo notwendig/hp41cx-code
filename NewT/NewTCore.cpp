@@ -1,0 +1,2644 @@
+/*! \file NewTCore.cpp
+ * Declaration file for the instruction Z80 opcode emulator.
+ * Copyright (C) 2014  Juergen Willi Sievers @notwendig.
+ * Includes possible all documented and and undocumented opcodes.
+ *
+ *
+ * This file is part of libZ80 - Zilog's Z80 instruction set emulator.
+ *
+ * libZ80 is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your
+ * option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+ *
+ * If you got some questions or find  bugs or parts that could be made better
+ * don't hesitate to drop a line by email: <notwendig@augenpunkte.de> or also
+ * by Twitter @notwendig
+ *
+ * MANY THANKS TO Cristian Dinu thanks a lot your document has inspired me to go this way
+ * by developing my own z80 instruction set simulator.
+ *
+ * An document by Cristian Dinu, compiled by using various sources of information
+ * (see the acknowledgements section at http://www.z80.info/decoding.htm).
+*/
+
+#include "NewTCore.h"
+#include <cassert>
+#include <cstdarg>
+#include <sstream>
+#include <fstream>
+
+namespace NEWT {
+
+#if 0
+#define TRACE(opc) ___TRACE _t_(opc,__FUNCTION__, this)
+#define FUCTRACE  TRACE(opc)
+#else
+#define TRACE(opc)
+#define FUCTRACE
+#endif
+
+using namespace std;
+
+const char NewT::nutversion_[] = NUTVERSION;
+
+// NewT
+
+NewT::NewT()
+	:rom_enabled_(0)
+	,numbase_(10)
+	,nop_ret_(0)
+	,stacktop_(0)
+	,a_(0)
+	,b_(0)
+	,c_(0)
+	,m_(0)
+	,n_(0)
+	,g_{0,0}
+	,pc_(0)
+	,st_(0)
+	,fo_(0)
+	,carry_(0)
+	,bank_(0)
+	,pqsel_(0)
+	,pq_{0,0}
+
+{
+}
+
+NewT::~NewT()
+{
+}
+
+
+opcode NewT::ropc(address_t addr)
+{
+	return rom(bank_ | addr);
+}
+
+unsigned NewT::first(const opcode& tef) const
+{
+	switch(tef.tef())
+	{
+	case PT:    return pt();
+	case X:     return 0;
+	case WPT:   return 0;
+	case W:     return 0;
+	case PQ:    return p();
+	case XS:    return 2;
+	case M:     return 3;
+	case S:     return 13;
+	}
+	assert(false);
+	return 0;
+}
+
+unsigned NewT::last(const opcode& tef) const
+{
+	switch(tef.tef())
+	{
+	case PT:    return pt();
+	case X:     return 2;
+	case WPT:   return p();
+	case W:     return 13;
+	case PQ:    return q();
+	case XS:    return 2;
+	case M:     return 12;
+	case S:     return 13;
+	}
+	assert(false);
+	return 0;
+}
+
+
+/* \brief NOP
+	NOP No operation
+
+\paramopc opcode included \return	new carry value Cleared
+\return		false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+		NOP     | 0000_0000_00 |     1
+
+*/
+bool NewT:: op_NOP(const opcode& opc) // NOP
+{
+	FUCTRACE;
+	if(nop_ret_)
+		op_RTN(opc);
+	return false;
+}
+
+/* \brief SPOPND
+	SPOPND Pop Stack
+
+\paramopc opcode included
+	STK0 <= STK1
+	STK1 <= STK2
+	STK2 <= STK3
+	STK3 <= 0000
+\return		false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	 SPOPND     | 0000_1000_00 |      1
+
+*/
+bool NewT:: op_SPOPND(const opcode& opc) // SPOPND
+{
+	apop();
+	return false;
+}
+
+
+/* \brief A=0
+Clear A
+A=0
+
+\paramopc opcode included Time Enable Field
+	A<time_enable_field> <= 0
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	A=0 TEF     | 0000_0TEF_10 |     1
+
+ */
+bool NewT:: op_A_equ_0(const opcode& opc) // A=0
+{
+	FUCTRACE;
+	a_.set(first(opc),last(opc), Register(0));
+	return false;
+}
+
+/* \brief	B=0
+	B=0  Clear B
+
+\paramopc opcode included Time Enable Field
+
+	B<time_enable_field> <= 0
+  \return	 false  => (carry)
+  \remarks	Dec/Hex     Independent
+  \remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cyclee
+  :---------------:|:------------:|:--------------:
+	  B=0 TEF      |0000_1TEF_10  |      1
+
+ */
+bool NewT:: op_B_equ_0(const opcode& opc) // B=0
+{
+	FUCTRACE;
+	b_.set(first(opc), last(opc), Register(0));
+	return false;
+}
+
+/* \brief	WROM
+	WROM Write ROM
+
+\paramopc opcode included
+	no operation
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo         Automatically fetched and executed at bus speed
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+WROM            | 0001_0000_00 | 1
+
+\note	This instruction is a NOP as far as the processor is concerned, but is used in legacy
+software to write to the program address space, similar to the WCMD Write to Logical
+Address. The contents of the C register are used as follows: digits 6-3 are the logical
+address and digits 2-0 are the data. The write is performed to the currently active bank in
+the logical address page. This is different from the WCMD case, where the bank must be
+explicitly specified.
+Only twelve bits of data are available to be written to the memory. The other four bits are
+always zero. This means that there is no way to control the Turbo mode tag bits in memory
+when using this write.
+   nibble          13    12    11   10     9    8     7     6       5     4        3   2    1     0
+   Write ROM
+*/
+bool NewT:: op_WROM(const opcode& opc) // WROM
+{
+	// TODO:
+	FUCTRACE;
+	return false;
+}
+
+/* \brief G=C
+	G=C Load G From C
+
+\paramopc opcode included
+	G <= C<ptr+:ptr>
+\return	 false  => (carry)
+\remarks	Dec/Hex  	Independent
+\remarks	Turbo    	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+G=C             | 0001_0110_00 | 1
+
+\note	There are several boundary conditions that can occur when the pointer is pointing at
+the most significant nibble. These are detailed below:
+1. If the active pointer was not changed to point at the most significant nibble
+   immediately prior to this instruction, then: G <= {C<13>, C<0>}
+2. If the active pointer was changed to point at the most significant nibble (using PT=13,
+   INC PT or DEC PT) immediately prior to this instruction, then: G <= {C<13>, G<1>}
+3. If the active pointer was changed from pointing at the most significant nibble (using
+   DEC PT only) immediately prior to this instruction, then: G <= C<13:12> which is normal
+   operation
+
+   TODO: Check
+*/
+bool NewT:: op_G_equ_C(const opcode& opc) // G=C
+{
+	FUCTRACE;
+	g_[0] = c_.get(pt());
+	if (pt() == (REG_SIZE - 1))
+	{
+		g_[1] = 0;
+#ifdef WARNING_G
+		clog << "warning: c to g transfer with pt=13" << endl;
+#endif
+	}
+	else
+		g_[1] = c_.get(pt() + 1);
+	return false;
+}
+
+
+/*N=C
+  N=C Load Register N from C
+
+\paramopc none
+\return	    false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent for valid register address; fetched and executed at bus speed
+						for an unimplemented register or a peripheral register.
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+   N=C n        | 0001_1100_00 | 1
+
+*/
+bool NewT:: op_N_equ_C(const opcode& opc) // N=C
+{
+	FUCTRACE;
+	n_ = c_;
+	return false;
+}
+
+/* C=0
+C=0 Clear C
+
+\paramopc opcode included Time Enable Field
+	C<time_enable_field> <= 0
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	C=0 TEF     | 0001_0TEF_10 |    1
+
+*/
+bool NewT:: op_C_equ_0(const opcode& opc) // C=0
+{
+	FUCTRACE;
+	c_.set(first(opc), last(opc), Register(0));
+	return false;
+}
+
+/* ABEX
+ABEX Exchange A and B
+
+\paramopc opcode included Time Enable Field
+	fork
+		A<time_enable_field> <= B<time_enable_field>
+		B<time_enable_field> <= A<time_enable_field>
+			   join
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+ABEX TEF        | 0001_1TEF_10 |      1
+
+*/
+bool NewT:: op_ABEX(const opcode& opc) // ABEX
+{
+	FUCTRACE;
+	a_.swap(first(opc), last(opc),b_);
+	return false;
+}
+
+/* C=G
+C=G Load C From G
+
+\paramopc opcode included
+	C<ptr+:ptr> <= G
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+		C=G     | 0010_0110_00 | 1
+
+\note	There are several boundary conditions that can occur when the pointer is pointing at
+the most significant nibble. These are detailed below:
+	1. 	If the active pointer was not changed to point at the most significant nibble immediately
+		prior to this instruction, then:
+		C<13> <= G<1>
+		C<0>  <= G<0>
+	2. 	If the active pointer was changed to point at the most significant nibble (using PT=13,
+		INC PT or DEC PT) immediately prior to this instruction, then:
+		fork
+		C<13> <= G<0>
+		G     <= {G<0>, G<1>}
+		join
+	3.	If the active pointer was changed from pointing at the most significant nibble (using
+		DEC PT only) immediately prior to this instruction, then:
+		fork
+		C<13:12> <= {G<0>, G<1>}
+		C<0>     <= G<0>
+		G        <= {G<0>, G<1>}
+		join
+	4.	If the active pointer was changed from pointing at the most significant nibble (using
+		PT=d only) immediately prior to this instruction, then:
+		fork
+		C<ptr+:ptr> <= {G<0>, G<1>}
+		C<0>        <= G<0>
+		G           <= {G<0>, G<1>}
+		join
+*/
+bool NewT:: op_C_equ_G(const opcode& opc) // C=G
+{
+	FUCTRACE;
+	c_.set(pt(), g_[0]);
+	if (pt() == (REG_SIZE - 1))
+	{
+		;
+#ifdef WARNING_G
+		cerr << "warning: g to c transfer with pt=13" << endl;
+#endif
+	}
+	else
+	{
+		c_.set(pt() + 1, g_[1]);
+	}
+	return false;
+}
+
+/* SELP
+SELP Select Pointer P
+
+\paramopc opcode included
+	ptr = P
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	   SELP     | 0010_1000_00 | 1
+
+*/
+bool NewT:: op_SELP(const opcode& opc) // SELP
+{
+	FUCTRACE;
+	pqsel_ = 0; // p
+	return false;
+}
+
+/* C=N
+C=N Load C From N
+
+\paramopc opcode included
+	C <= N
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+		C=N     | 0010_1100_00 | 1
+
+*/
+bool NewT:: op_C_equ_N(const opcode& opc) // C=N
+{
+	FUCTRACE;
+	c_ = n_;
+	return false;
+}
+
+/* B=A
+B=A Load B From A
+
+\paramopc opcode included Time Enable Field
+	B<time_enable_field> <= A<time_enable_field>
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	B=A TEF     | 0010_0TEF_10 |      1
+
+*/
+bool NewT:: op_B_equ_A(const opcode& opc) // B=A
+{
+	FUCTRACE;
+	b_.set(first(opc), last(opc), a_);
+	return false;
+}
+
+/* BCEX
+BCEX Exchange B and C
+
+\paramopc opcode included Time Enable Field
+	fork
+		B<time_enable_field> <= C<time_enable_field>
+		C<time_enable_field> <= B<time_enable_field>
+		join
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+   BCEX TEF     | 0011_1TEF_10 |    1
+
+*/
+bool NewT:: op_ACEX(const opcode& opc) // ACEX
+{
+	FUCTRACE;
+	c_.swap(first(opc), last(opc),a_);
+	return false;
+}
+
+/* CGEX
+CGEX Exchange C and G
+
+\paramopc opcode included
+	fork
+		C<ptr+:ptr> <= G
+		G <= C<ptr+,ptr>
+		join
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	   CGEX     | 0011_0110_00 | 1
+
+\note	There are several boundary conditions that can occur when the pointer is pointing at
+the most significant nibble. These are detailed below:
+1. If the active pointer was not changed to point at the most significant nibble immediately
+prior to this instruction, then:
+	fork
+	C<13> <= G<1>
+	C<0> <= G<0>
+	G     <= {C<13>, C<0>}
+	join
+*/
+bool NewT:: op_CGEX(const opcode& opc) // CGEX
+{
+	FUCTRACE;
+	digit t = g_[0];
+	g_[0] = c_.get(pt());
+	c_.set(pt(), t);
+	if (pt() == (REG_SIZE - 1))
+	{
+		g_[1] = 0;
+#ifdef WARNING_G
+		clog << "warning: c exchange g with pt=13" << endl;
+#endif
+	}
+	else
+	{
+		t = g_[1];
+		g_[1] = c_.get(pt() + 1);
+		c_.set(pt() + 1, t);
+	}
+	return false;
+}
+
+/* SELQ
+SELQ Select Pointer Q
+
+\paramopc opcode included
+	ptr = Q
+\return	 false  => (carry)
+\remarks	Dec/Hex	Independent
+\remarks	Turbo  	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	   SELQ     | 0011_1000_00 | 1
+
+*/
+bool NewT:: op_SELQ(const opcode& opc) // SELQ
+{
+	FUCTRACE;
+	pqsel_ = 1; // Q;
+	return false;
+}
+
+/* CNEX
+CNEX Exchange C and N
+
+\paramopc opcode included
+	fork
+		C <= N
+		N <= C
+		join
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	   CNEX     | 0011_1100_00 | 1
+
+*/
+bool NewT:: op_CNEX(const opcode& opc) // CNEX
+{
+	FUCTRACE;
+	c_.swap(n_);
+	return false;
+}
+
+/* C=B
+C=B Load C From B
+
+\paramopc opcode included Time Enable Field
+	C<time_enable_field> <= B<time_enable_field>
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	  C=B TEF   | 0011_0TEF_10 |      1
+*/
+bool NewT:: op_C_equ_B(const opcode& opc) // C=B
+{
+	FUCTRACE;
+	c_.set(first(opc), last(opc), b_);
+	return false;
+}
+
+/* BCEX
+BCEX Exchange B and C
+
+\paramopc opcode included Time Enable Field
+	fork
+		B<time_enable_field> <= C<time_enable_field>
+		C<time_enable_field> <= B<time_enable_field>
+		join
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	BCEX TEF    | 0011_1TEF_10 |      1
+
+*/
+bool NewT:: op_BCEX(const opcode& opc) // BCEX
+{
+	FUCTRACE;
+	b_.swap(first(opc), last(opc),c_);
+	return false;
+}
+
+/* ENROMx
+	ENROMx Enable ROM bank x
+
+\paramopc opcode included
+	No operation
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo         Automatically fetched and executed at bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	ENROM1      | 0100_0000_00 | 1
+	ENROM2      | 0110_0000_00 | 1
+	ENROM3      | 0101_0000_00 | 1
+	ENROM4      | 0111_0000_00 | 1
+
+\note	This instruction is a NOP for the processor, but is interpreted by either the on-chip
+memory controller (if the current page is in system memory) or an external ROM module
+(if the current page is in an external ROM module).
+For the on-chip memory controller, the actual bank select changes at the end of the current
+machine cycle. This means that the instruction following the ENROMx and all subsequent
+instructions are fetched from the new bank. This operation in the original NUT is not spec-
+ified, but the usual code to execute a bank change is duplicated in all of the banks that are
+physically present. This makes the operation independent of the actual timing. The HP
+documentation for the 12K ROM chip specifies that the bank changes at the end of the
+current machine cycle.
+*/
+bool NewT:: op_ENROM1(const opcode& opc) // ENROM1
+{
+	FUCTRACE;
+	rom_enabled_ = 0;
+	return false;
+}
+bool NewT:: op_ENROM2(const opcode& opc) // ENROM2
+{
+	FUCTRACE;
+	rom_enabled_ = 1;
+	return false;
+}
+bool NewT:: op_ENROM3(const opcode& opc) // ENROM3
+{
+	FUCTRACE;
+	rom_enabled_ = 2;
+	return false;
+}
+bool NewT:: op_ENROM4(const opcode& opc) // ENROM4
+{
+	FUCTRACE;
+	rom_enabled_ = 3;
+	return false;
+}
+
+/* \brief ?P=Q
+																	   Test P Equal To Q
+?P=Q
+
+\paramopc opcode included
+	CY <= (P == Q)
+\return	 Set  => (carry) if P equals Q; cleared otherwise.
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	?P=Q        | 0100_1000_00 | 1
+
+*/
+bool NewT:: op_if_P_eq_Q(const opcode& opc) // ?P=Q
+{
+	FUCTRACE;
+	return p() == q();
+	return false;
+}
+
+/* \brief LDI
+																		  Load Immediate
+LDI
+
+\paramopc opcode included immediate 10-bit value
+	C<2:0> <= {2’b00, const}
+\return	 false  => (carry)
+\remarks	Dec/Hex	Independent
+\remarks	Turbo  	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+ LDI const      | 0100_1100_00 | 2
+
+\note	When executed at bus speed the sync signal is suppressed during the fetch of the
+second word of the instruction to prevent external devices from incorrectly interpreting
+the contents of the isa_bus during the second machine cycle as an instruction.
+*/
+bool NewT:: op_LDI(const opcode& opc) // LDI
+{
+	FUCTRACE;
+	uint16_t constante = rom1(bank_| pc_++);
+
+	c_.set(0, 2, Register(constante));
+	return false;
+}
+
+/* \brief A=C
+																		  Load A From C
+A=C
+
+\paramopc opcode included Time Enable Field
+	A<time_enable_field> <= C<time_enable_field>
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+ A=C TEF        | 0100_0TEF_10 |       1
+
+*/
+bool NewT:: op_A_equ_C(const opcode& opc) // A=C
+{
+	FUCTRACE;
+	a_.set(first(opc), last(opc),c_);
+	return false;
+}
+
+/* \brief A=A+B
+Load A With A + B
+A=A+B
+
+\paramopc opcode included Time Enable Field
+	{CY, A<time_enable_field>} <= A<time_enable_field> + B<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	A=A+B TEF   | 0100_1TEF_10 |      1
+
+*/
+bool NewT:: op_A_equ_A_adc_B(const opcode& opc) // A=A+B
+{
+	FUCTRACE;
+	return a_.adc(first(opc), last(opc), b_, carry_, numbase_);
+}
+
+/* \brief M from C
+M=C
+
+\paramopc opcode included
+	M <= C
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+M=C     | 0101_0110_00 | 1
+*/
+bool NewT:: op_M_equ_C(const opcode& opc) // M=C
+{
+	FUCTRACE;
+	m_ = c_;
+	return false;
+}
+
+/* \brief ?LLD
+Low Level Detect
+?LLD
+
+\paramopc opcode included
+	CY <= low_battery_status
+\return	 Set  => (carry) if the lld input is Low, signaling a Low Battery; cleared otherwise.
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?LLD     | 0101_1000_00 | 1
+*/
+bool NewT:: op_if_LLD(const opcode& opc) // ?LLD
+{
+	FUCTRACE;
+	// TODO: check batter
+	return false;
+}
+
+/* \brief STK=C
+															   Push C
+STK=C
+
+\paramopc opcode included
+	STK3 <= STK2
+			 STK2 <= STK1
+			 STK1 <= STK0
+			 STK0 <= C<6:3>
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+STK=C     | 0101_1100_00 | 1
+*/
+bool NewT:: op_STK_equ_C(const opcode& opc) // STK=C
+{
+	FUCTRACE;
+	uint16_t t = c_.get(3,6);
+	apush(t);
+	return false;
+}
+
+/* \brief A=A+C
+																			   Load A With A + C
+A=A+C
+
+\paramopc opcode included Time Enable Field
+	{CY, A<time_enable_field>} <= A<time_enable_field> + C<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+A=A+C TEF                                   0101_0TEF_10                   1
+*/
+bool NewT:: op_A_equ_A_adc_C(const opcode& opc) // A=A+C
+{
+	FUCTRACE;
+	return a_.adc(first(opc), last(opc),c_,carry_,numbase_);
+}
+
+/* \brief A=A-1
+Decrement A
+A=A-1
+
+\paramopc opcode included Time Enable Field
+	{CY, A<time_enable_field>} <= A<time_enable_field> - 1
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex      Decimal adjusted in Decimal Mode
+\remarks	Turbo  	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+A=A-1 TEF                                   0110_1TEF_10                1
+*/
+bool NewT:: op_A_equ_A_add_1(const opcode& opc) // A=A+1
+{
+	FUCTRACE;
+	Register reg;
+	return a_.adc(first(opc), last(opc),reg,1, numbase_);
+}
+
+/* \brief  C=M
+													 Load C From M
+C=M
+
+\paramopc opcode included
+	C <= M
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=M     | 0110_0110_00 | 1
+*/
+bool NewT:: op_C_equ_M(const opcode& opc) // C=M
+{
+	FUCTRACE;
+	c_ = m_;
+	return false;
+}
+
+/* CLRABC
+	CLRABC Clear A, B and C
+
+\paramopc opcode included
+   A <= 0
+   B <= 0
+   C <= 0
+
+\return	 false  => (carry)
+\remarks	Dec/Hex  Independent
+\remarks	Turbo 	  Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CLRABC     | 0110_1000_00 | 1
+*/
+bool NewT:: op_CLRABC(const opcode& opc) // CLRABC
+{
+	FUCTRACE;
+	a_.clr();
+	b_.clr();
+	c_.clr();
+	return false;
+}
+
+/* \brief C=STK	C=STK	Load C From STK
+
+\paramopc opcode included
+	C<6:3> <= STK0
+			   STK0 <= STK1
+			   STK1 <= STK2
+			   STK2 <= STK3
+			   STK3 <= 0000
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=STK     | 0110_1100_00 | 1
+*/
+bool NewT:: op_C_equ_STK(const opcode& opc) // C=STK
+{
+	FUCTRACE;
+	c_.set(3,6,Register(apop()<<12));
+	return false;
+}
+
+/* \brief A=A-B
+																			   Load A With A - B
+A=A-B
+
+\paramopc opcode included Time Enable Field
+	{CY, A<time_enable_field>} <= A<time_enable_field> - B<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+A=A-B TEF                                   0110_0TEF_10                   1
+*/
+bool NewT:: op_A_equ_A_sbc_B(const opcode& opc) // A=A-B
+{
+	FUCTRACE;
+	return a_.sbc(first(opc), last(opc),b_,carry_,numbase_);
+}
+
+/* \brief A=A-1
+Decrement A
+A=A-1
+
+\paramopc opcode included Time Enable Field
+	{CY, A<time_enable_field>} <= A<time_enable_field> - 1
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex      Decimal adjusted in Decimal Mode
+\remarks	Turbo  	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+A=A-1 TEF                                   0110_1TEF_10                1
+*/
+bool NewT:: op_A_equ_A_sub_1(const opcode& opc) // A=A-1
+{
+	FUCTRACE;
+	Register reg;
+	return a_.sbc(first(opc), last(opc),reg,1, numbase_);
+}
+
+/* \brief CMEX
+Exchange C and M
+CMEX
+
+\paramopc opcode included
+	fork
+			   C <= M
+			   M <= C
+			   join
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CMEX     | 0111_0110_00 | 1
+*/
+bool NewT:: op_CMEX(const opcode& opc) // CMEX
+{
+	FUCTRACE;
+	c_.swap(m_);
+	return false;
+}
+
+/* \brief GOTOC
+Branch using C register
+GOTOC
+
+\paramopc opcode included
+	PC <= C<6:3>
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GOTOC     | 0111_1000_00 | 1
+*/
+bool NewT:: op_GOTOC(const opcode& opc) // GOTOC
+{
+	FUCTRACE;
+	pc_ = c_.get(3,6);
+	return false;
+}
+
+/* \brief WCMD
+Write Command
+WCMD
+
+\paramopc opcode included
+	no operation
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo         Automatically fetched and executed at bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+WCMD     | 0111_1111_00 | 1
+\note	This instruction is a NOP as far as the processor is concerned, but is interpreted by
+the Memory Management Unit or Turbo Control Unit. Writes automatically transfer the
+contents of the C register to the destination. Reads latch the relevant data, which can then
+be accessed via the on-chip I/O Port. The contents of digit 4 are interpreted as a command,
+and some of the remaining digit contents are used for data. The write commands are:
+						   Command                   Meaning
+							  0                Write MMU (per bank)
+							  2                Write Logical Address
+							  4               Write Physical Address
+							  6                Global MMU Disable
+							  7                Global MMU Enable
+							  8                 Disable Turbo Mode
+							  9               Enable 2X Turbo Mode
+							  A               Enable 5X Turbo Mode
+							  B               Enable 10X Turbo Mode
+							  C               Enable 20X Turbo Mode
+							  D               Enable 50X Turbo Mode
+							  E               Special MMU Disable
+							  F               Special MMU Enable
+The read commands are:
+							  Command                      Meaning
+								 1                  Read MMU (per bank)
+								 3                Read from Logical Address
+								 5                Read from Physical Address
+The table below shows the format of the data used by these commands. Refer to the Mem-
+ory Organization, Turbo Mode or I/O Port chapter for more details.
+nibble                   13    12       11   10     9      8     7        6    5     4   3     2     1       0
+Write MMU                                         page                        bank   0   en        ph addr
+Read MMU                                          page                        bank   1
+Write Logical Address                                   logical address       bank   2        write data
+Read Logical Address                                    logical address       bank   3
+Write Physical Address                        physical address                       4        write data
+Read Physical Address                         physical address                       5
+Global MMU Disable                                                                   6
+Global MMU Enable                                                                    7
+Disable Turbo Mode                                                                   8
+Enable 2x Turbo Mode                                                                 9
+Enable 5x Turbo Mode                                                                 A
+Enable 10x Turbo Mode                                                                B
+Enable 20x Turbo Mode                                                                C
+Enable 50x Turbo Mode                                                                D
+Special MMU Disable                                                                  E
+Special MMU Enable                                                                   F
+*/
+bool NewT:: op_WCMD(const opcode& opc) // WCMD
+{
+	FUCTRACE;
+	// TODO:
+	return false;
+}
+
+/* \brief A=A-C
+Load A With A - C
+A=A-B
+
+\paramopc opcode included Time Enable Field
+	{CY, A<time_enable_field>} <= A<time_enable_field> - C<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+A=A-C TEF                                   0111_0TEF_10                1
+*/
+bool NewT:: op_A_equ_A_sbc_C(const opcode& opc) // A=A-C
+{
+	FUCTRACE;
+	return a_.sbc(first(opc),last(opc),c_,0,numbase_);
+}
+
+/* \brief C=C+C
+Load C With C + C
+C=C+C
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= C<time_enable_field> + C<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=C+C TEF                                   0111_1TEF_10                1
+*/
+bool NewT:: op_C_equ_C_adc_C(const opcode& opc) // C=C+C
+{
+	FUCTRACE;
+	return c_.adc(first(opc),last(opc),c_,carry_,numbase_);
+}
+
+
+/* \brief C=A+C
+Load C With A + C
+C=A+C
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= A<time_enable_field> + C<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=A+C TEF                                   1000_0TEF_10                1
+*/
+bool NewT:: op_C_equ_A_adc_C(const opcode& opc) // C=A+C
+{
+	FUCTRACE;
+	return c_.adc(first(opc),last(opc),a_,carry_,numbase_);
+}
+
+/* \brief C=C+1
+																				 Increment C
+C=C+1
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= C<time_enable_field> + 1
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=C+1 TEF                                   1000_1TEF_10                1
+*/
+bool NewT:: op_C_equ_C_add_1(const opcode& opc) // C=C+1
+{
+	FUCTRACE;
+	Register reg;
+	return c_.adc(first(opc),last(opc),reg,1,numbase_);
+}
+
+/* \brief F=SB
+Load Flag Out from Status Byte
+F=SB
+
+\paramopc opcode included
+	FO<7:0> <= ST[7:0]
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo         Automatically executed a bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+F=SB     | 1001_0110_00 | 1
+\note	The fo_bus output timing is not independent of the Turbo mode, so the timing is
+identical to normal operation only during the execution of this instruction. Thus a timing
+loop that times the duration of the fo_bus output should be tagged to execute at normal
+bus speed.
+*/
+bool NewT:: op_F_equ_SB(const opcode& opc) // F=SB
+{
+	FUCTRACE;
+	fo_ = st_;
+	return false;
+}
+
+/* \brief SETHEX
+													 Set Hexadecimal Mode
+SETHEX
+
+\paramopc opcode included
+	hex_mode = 1
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+SETHEX     | 1001_1000_00 | 1
+*/
+bool NewT:: op_SETHEX(const opcode& opc) // SETHEX
+{
+	FUCTRACE;
+	numbase_ = 16;
+	return false;
+}
+
+/* \brief C=A-C
+																			   Load C With A - C
+C=A-C
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= A<time_enable_field> - C<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=A-C TEF                                   1001_0TEF_10                   1
+*/
+bool NewT:: op_C_equ_A_sbc_C(const opcode& opc) // C=A-C
+{
+	FUCTRACE;
+	return c_.xsbc(first(opc),last(opc),a_,0,numbase_);
+}
+
+/* \brief C=C-1
+																				 Decrement C
+C=C-1
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= C<time_enable_field> - 1
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex     Decimal adjusted in Decimal Mode
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=C-1 TEF                                   1001_1TEF_10                1
+*/
+bool NewT:: op_C_equ_C_sub_1(const opcode& opc) // C=C-1
+{
+	FUCTRACE;
+	Register reg;
+	return c_.sbc(first(opc),last(opc),reg,1,numbase_);
+}
+
+/* \brief SB=F
+Load Status Byte from Flag Out
+SB=F
+
+\paramopc opcode included
+	ST[7:0] <= FO[7:0]
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo       Automatically executed a bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+SB=F     | 1010_0110_00 | 1
+*/
+bool NewT:: op_SB_equ_F(const opcode& opc) // SB=F
+{
+	FUCTRACE;
+	st_ = (st_ & ~0xFF) | fo_;
+	return false;
+}
+
+/* \brief  * SETDEC
+Set Decimal Mode
+SETDEC
+
+\paramopc opcode included
+	hex_mode = 0
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+SETDEC     | 1010_1000_00 | 1
+*/
+bool NewT:: op_SETDEC(const opcode& opc) // SETDEC
+{
+	FUCTRACE;
+	numbase_ = 10;
+	return false;
+}
+
+/* \brief CLRDATA
+																			 Clear Registers
+CLRDATA
+
+\paramopc opcode included
+	No operation
+\return	 false  => (carry)
+\remarks	Dec/Hex  	Independent
+\remarks	Turbo          Automatically fetched and executed at bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CLRDATA     | 1010_1100_00 | 1
+\note	This instruction is a NOP for the processor. The original data storage chips used in
+the HP-41 series cleared all 16 registers on the selected data storage chip as a result of this
+instruction. Because the NEWT design uses standard parallel RAM devices this function
+is not supported by the NEWT microprocessor.
+*/
+bool NewT:: op_CLRDATA(const opcode& opc) // CLRDATA
+{
+	FUCTRACE;
+	// TODO:
+	return false;
+}
+
+/* \brief C=-C
+																					   Negate C
+C=-C
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= 0 - C<time_enable_field>
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex       10’s complement in Decimal Mode, 16’s complement in Hexadecimal Mode
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=-C TEF                                    1010_0TEF_10                1
+*/
+bool NewT:: op_C_equ_0_sbc_C(const opcode& opc) // C=-C
+{
+	FUCTRACE;
+	Register reg;
+	return c_.xsbc(first(opc),last(opc),reg,carry_,numbase_);
+}
+
+/* \brief C=-C-1
+Complement C
+C=-C-1
+
+\paramopc opcode included Time Enable Field
+	{CY, C<time_enable_field>} <= 0 - C<time_enable_field> - 1
+\return	 Set/Cleared  => (carry) as a result of the operation
+\remarks	Dec/Hex      9’s complement in Decimal Mode, 15’s complement in Hexadecimal Mode
+\remarks	Turbo  	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=-C-1 TEF                                  1010_1TEF_10                1
+*/
+bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
+{
+	FUCTRACE;
+	carry_ = 1;
+	return op_C_equ_0_sbc_C(opc);
+}
+
+/* \brief FEXSB
+													   Exchange Flag Out with Status Byte
+FEXSB
+
+\paramopc opcode included
+	fork
+				 FO<7:0> <= ST[7:0]
+				 ST[7:0] <= FO<7:0>
+				 join
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo         Automatically executed at bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+FEXSB     | 1011_0110_00 | 1
+*/
+bool NewT:: op_FEXSB(const opcode& opc) // FEXSB
+{
+	FUCTRACE;
+	uint8_t tmp = st_;
+	st_ = (st_ & ~0xFF) | fo_;
+	fo_ = tmp;
+	return false;
+}
+
+
+/* \brief ?B#0
+																			Test B Equal To Zero
+?B#0
+
+\paramopc opcode included Time Enable Field
+	CY <= (B<time_enable_field> != 0)
+\return	 Set  => (carry) if B is not zero at any time during the Time Enable Field; cleared otherwise.
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?B#0 TEF                                    1011_0TEF_10                      1
+*/
+bool NewT:: op_if_B_neq_0(const opcode& opc) // ?B#0
+{
+	FUCTRACE;
+	return b_.equal(first(opc),last(opc),0);
+}
+
+/* \brief ?C#0
+																			Test B Equal To Zero
+?B#0
+
+\paramopc opcode included Time Enable Field
+	CY <= (C<time_enable_field> != 0)
+\return	 Set  => (carry) if C is not zero at any time during the Time Enable Field; cleared otherwise.
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?C#0 TEF                                    1011_0TEF_10                      1
+*/
+bool NewT:: op_if_C_neq_0(const opcode& opc) // ?C#0
+{
+	FUCTRACE;
+	return c_.equal(first(opc),last(opc),0);
+}
+
+/* \brief CXISA
+																   Exchange C and ISA
+CXISA
+
+\paramopc opcode included
+	mem_addr <= C<6:3>
+		   C<2:0> <= ISA[mem_addr]
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CXISA     | 1100_1100_00 | 2
+\note	During the second machine cycle of this instruction the contents of C<6:3> are used
+as a program memory address on isa_bus. The contents of this program memory location
+are then loaded into C<2:0>, right-justified, with the two most significant bits set to 0.
+*/
+bool NewT:: op_CXISA(const opcode& opc) // CXISA
+{
+	FUCTRACE;
+	address_t a = c_.get(3,6);
+	c_.set(0,2, Register(rom1(bank_| a)));
+	return false;
+}
+
+/* \brief ?A<C
+Test A Less Than C
+?A<C
+
+\paramopc opcode included Time Enable Field
+	CY <= (A<time_enable_field> < C<time_enable_field>)
+\return	 Set  => (carry) if A is less than C, for the bits during the Time Enable Field; cleared otherwise
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?A<C TEF                                     1100_0TEF_10                       1
+*/
+bool NewT:: op_if_A_less_C(const opcode& opc) // ?A<C
+{
+	FUCTRACE;
+	return a_.less(first(opc), last(opc),c_);
+}
+
+/* \brief ?A<C
+Test A Less Than C
+?A<B
+
+\paramopc opcode included Time Enable Field
+	CY <= (A<time_enable_field> < B<time_enable_field>)
+\return	 Set  => (carry) if A is less than C, for the bits during the Time Enable Field; cleared otherwise
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?A<B TEF                                     1100_0TEF_10                       1
+*/
+bool NewT:: op_if_A_less_B(const opcode& opc) // ?A<B
+{
+	FUCTRACE;
+	return a_.less(first(opc), last(opc),b_);
+}
+
+/* \brief ST=C
+Load Status from C
+ST=C
+
+\paramopc opcode included
+	ST[7:0] <= C<1:0>
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+ST=C     | 1101_0110_00 | 1
+*/
+bool NewT:: op_ST_equ_C(const opcode& opc) // ST=C
+{
+	FUCTRACE;
+	st_ = (st_ & 0xFF00) | c_.get(0,1);
+	return false;
+}
+
+/* \brief RTNC
+Return from subroutine on Carry
+RTNC
+
+\paramopc opcode included
+	if (CY) begin
+				PC <= STK0
+				STK0 <= STK1
+				STK1 <= STK2
+				STK2 <= STK3
+				STK3 <= 0000
+				end
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+RTNC     | 1101_1000_00 | 1
+*/
+bool NewT:: op_RTNC(const opcode& opc) // RTNC
+{
+	FUCTRACE;
+	if(carry_)
+		pc_ = apop();
+	return false;
+}
+
+/* \brief C=C|A
+Load C With C OR A
+C=C&A
+
+\paramopc opcode included
+	C <= C | A
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=C|A     | 1110_1100_00 | 1
+\note	In the original NUT implementation this instruction cannot immediately follow an
+arithmetic (type 10) instruction. This restriction is not present in the NEWT implementa-
+tion.
+*/
+bool NewT:: op_C_equ_C_or_A(const opcode& opc) // C=C|A
+{
+	FUCTRACE;
+	c_.ored(0,REG_SIZE-1,a_);
+	return false;
+}
+
+/* \brief ?A#0
+																	  Test A Not Equal To Zero
+?A#0
+
+\paramopc opcode included Time Enable Field
+	CY <= (A<time_enable_field> != 0)
+\return	 Set  => (carry) if A is not zero at any time during the Time Enable Field; cleared otherwise.
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?A#0 TEF                                    1101_0TEF_10                      1
+*/
+bool NewT:: op_if_A_neq_0(const opcode& opc) // ?A#0
+{
+	FUCTRACE;
+	return a_.equal(first(opc),last(opc),0);
+}
+
+/* \brief ?A#C
+Test A Not Equal To C
+?A#C
+
+\paramopc opcode included Time Enable Field
+	CY <= (A<time_enable_field> != C<time_enable_field>)
+\return	 Set  => (carry) if A is not equal to C at any time during the Time Enable Field; cleared otherwise.
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+?A#C TEF                                    1101_1TEF_10                      1
+*/
+bool NewT:: op_if_A_neq_C(const opcode& opc) // ?A#C
+{
+	FUCTRACE;
+	return a_.equal(first(opc),last(opc),c_);
+}
+
+/* \brief C=ST
+Load C From ST
+C=ST
+
+\paramopc opcode included
+	C<1:0> <= ST[7:0]
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=ST     | 1110_0110_00 | 1
+*/
+bool NewT:: op_C_equ_ST(const opcode& opc) // C=ST
+{
+	FUCTRACE;
+	c_.set(0,1,Register(st_));
+	return false;
+}
+
+/* \brief RTNNC
+									Return from subroutine on No Carry
+RTNNC
+
+\paramopc opcode included
+	if (!CY) begin
+				PC <= STK0
+				STK0 <= STK1
+				STK1 <= STK2
+				STK2 <= STK3
+				STK3 <= 0000
+				end
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+RTNNC     | 1110_1000_00 | 1
+*/
+bool NewT:: op_RTNNC(const opcode& opc) // RTNNC
+{
+	FUCTRACE;
+	if(!carry_)
+		pc_ = apop();
+	return false;
+}
+
+/* \brief C=C&A
+Load C With C AND A
+C=C&A
+
+\paramopc opcode included
+	C <= C & A
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=C&A     | 1110_1100_00 | 1
+*/
+bool NewT:: op_C_equ_C_and_A(const opcode& opc) // C=C&A
+{
+	FUCTRACE;
+	c_.anded(0,13,a_);
+	return false;
+}
+
+/* \brief ASR
+																				Shift Right A
+ASR
+
+\paramopc opcode included Time Enable Field
+	A<time_enable_field> <= A<time_enable_field> >> 1
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent (no decimal adjust)
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+ASR TEF                                  1110_0TEF_10                1
+*/
+bool NewT:: op_ASR(const opcode& opc) // ASR
+{
+	FUCTRACE;
+	a_.sr(first(opc),last(opc));
+	return false;
+}
+
+/* \brief BSR
+Shift Right B
+BSR
+
+\paramopc opcode included Time Enable Field
+	B<time_enable_field> <= B<time_enable_field> >> 1
+\return	 false  => (carry)
+\remarks	Dec/Hex  	Independent (no decimal adjust)
+\remarks	Turbo    	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+BSR TEF                                  1110_1TEF_10                1
+*/
+bool NewT:: op_BSR(const opcode& opc) // BSR
+{
+	FUCTRACE;
+	b_.sr(first(opc),last(opc));
+	return false;
+}
+
+/* \brief CLRST
+														   Clear ST
+CLRST
+
+\paramopc opcode included
+	ST[7:0] <= 0
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CLRST     | 1111_0001_00 | 1
+*/
+bool NewT:: op_CLRST(const opcode& opc) // CLRST
+{
+	FUCTRACE;
+	st_ &= ~0xFF;
+	return false;
+}
+
+
+/* \brief DECPT
+Decrement Pointer
+DECPT
+
+\paramopc opcode included
+	ptr <= ptr-
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+DECPT     | 1111_0101_00 | 1
+*/
+bool NewT:: op_DECPT(const opcode& opc) // DECPT
+{
+	FUCTRACE;
+	pt((pt()? (int)pt() : REG_SIZE) -1);
+	return false;
+}
+
+/* \brief CSTEX
+Exchange C and ST
+CSTEX
+
+\paramopc opcode included
+	fork
+				 C<1:0> <= ST[7:0]
+				 ST[7:0] <= C<1:0>
+				 join
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CSTEX     | 1111_0110_00 | 1
+\note	In the original NUT implementation this instruction cannot immediately follow an
+arithmetic (type 10) instruction. This restriction is not present in the NEWT implementa-
+tion.
+*/
+bool NewT:: op_CSTEX(const opcode& opc) // CSTEX
+{
+	FUCTRACE;
+	uint8_t t = c_.get(0,1);
+	c_.set(0,1,Register(st_));
+	st_ = (st_ & 0xFF00) | t;
+	return false;
+}
+
+/* \brief INCPT
+																		   Increment Pointer
+INCPT
+
+\paramopc opcode included
+	ptr <= ptr+
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+INCPT     | 1111_0111_00 | 1
+\note	This is not a binary or decimal increment. The pointer increments to the next higher
+digit position.
+				 current ptr     next ptr        current digit -> next digit
+					0000          0001             3 (Mantissa digit 0) -> 4
+					0001          0010             4 (Mantissa digit 1) -> 5
+					0010          0101             5 (Mantissa digit 2) -> 6
+					0011          0110           10 (Mantissa digit 7) -> 11
+					0100          1001             8 (mantissa digit 5) -> 9
+					0101          1010             6 (Mantissa digit 3) -> 7
+					0110          1101           11 (Mantissa digit 8) -> 12
+					0111 Not used
+					1000          0000          2 (Exponent Sign digit) -> 3
+					1001          0011            9 (Mantissa digit 6) -> 10
+					1010          0100             7 (Mantissa digit 4) -> 8
+					1011          1110          13 (Mantissa sign digit) -> 0
+					1100          1000            1 (Exponent digit 1) -> 2
+					1101          1011           12 (Mantissa digit 9) -> 13
+					1110          1100            0 (Exponent digit 0) -> 1
+*/
+bool NewT:: op_INCPT(const opcode& opc) // INCPT
+{
+	FUCTRACE;
+	pt((pt() + 1) % REG_SIZE);
+	return false;
+}
+
+/* \brief RTN
+													 Return from subroutine
+RTN
+
+\paramopc opcode included
+	PC <= STK0
+			 STK0 <= STK1
+			 STK1 <= STK2
+			 STK2 <= STK3
+			 STK3 <= 0000
+\return	 false  => (carry)
+\remarks	Dec/Hex     Independent
+\remarks	Turbo 	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+RTN     | 1111_1000_00 | 1
+*/
+bool NewT:: op_RTN(const opcode& opc) // RTN
+{
+	FUCTRACE;
+	pc_ = apop();
+	return false;
+}
+
+/* \brief CSR
+Shift Right C
+CSR
+
+\paramopc opcode included Time Enable Field
+	C<time_enable_field> <= C<time_enable_field> >> 1
+\return	 false  => (carry)
+\remarks	Dec/Hex  	Independent
+\remarks	Turbo    	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+CSR TEF                                1111_0TEF_10                1
+*/
+bool NewT:: op_CSR(const opcode& opc) // CSR
+{
+	FUCTRACE;
+	unsigned f = first(opc);
+	unsigned l = last(opc);
+	c_.set(f, l, c_.get(f, l)>>4);
+	return false;
+}
+
+/* \brief ASL
+Shift Left A
+ASL
+
+\paramopc opcode included Time Enable Field
+	A<time_enable_field> <= A<time_enable_field> << 1
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent (no decimal adjust)
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+ASL TEF                                  1111_1TEF_10                1
+*/
+bool NewT:: op_ASL(const opcode& opc) // ASL
+{
+	FUCTRACE;
+	a_.sl(first(opc),last(opc));
+	return false;
+}
+
+/* \brief GOLC
+																  Branch (Long) on Carry
+GOLC
+
+\paramopc opcode included jump address
+	if CY (PC <= jump_addr)
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GOLC jump_addr     | aaaa_aaaa_01 | 2
+													 aaaa_aaaa_11
+\note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
+ond word of the instruction contains bits 15-8 of the jump address.
+The sync signal is suppressed during the fetch of the second word of the instruction to pre-
+vent external devices from incorrectly interpreting the contents of the isa_bus during the
+second machine cycle as an instruction.
+*/
+bool NewT:: op_GOLC(const opcode& opc, const opcode& addr) // GOLC
+{
+	FUCTRACE;
+	if(carry_)
+		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
+
+	return false;
+}
+
+/* \brief GOLNC
+Branch (Long) on No Carry
+GOLNC
+
+\paramopc opcode included jump address
+	if !CY (PC <= jump_addr)
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GOLCNC jump_addr     | aaaa_aaaa_01 | 2
+													 aaaa_aaaa_10
+\note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
+ond word of the instruction contains bits 15-8 of the jump address.
+The sync signal is suppressed during the fetch of the second word of the instruction to pre-
+vent external devices from incorrectly interpreting the contents of the isa_bus during the
+second machine cycle as an instruction.
+*/
+bool NewT:: op_GOLNC(const opcode& opc, const opcode& addr) // GOLNC
+{
+	FUCTRACE;
+	if(!carry_)
+		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
+	return false;
+}
+
+/* \brief  GSUBC
+														Branch (to Subroutine) on Carry
+GSUBC
+
+\paramopc opcode included jump address
+	if CY begin
+				  STK3 <= STK2
+				  STK2 <= STK1
+				  STK1 <= STK0
+				  STK0 <= PC
+				  PC <= jump_addr
+				  end
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GSUBC jump_addr     | aaaa_aaaa_01 | 2
+													 aaaa_aaaa_01
+\note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
+ond word of the instruction contains bits 15-8 of the jump address.
+The sync signal is suppressed during the fetch of the second word of the instruction to pre-
+vent external devices from incorrectly interpreting the contents of the isa_bus during the
+second machine cycle as an instruction.
+The PC pushed onto the return stack is the PC of the instruction following the second
+word of this instruction.
+If the instruction at jump_addr is NOP, it is automatically executed as RET to protect
+against executing from a non-existent ROM.
+*/
+bool NewT:: op_GSUBC(const opcode& opc, const opcode& addr) // GSUBC
+{
+	FUCTRACE;
+	if(carry_)
+	{
+		apush(pc_);
+		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
+		nop_ret_ = 2;
+	}
+	return false;
+}
+
+/* \brief GSUBNC
+Branch (to Subroutine) on No Carry
+GSUBNC
+
+\paramopc opcode included jump address
+	if !CY begin
+				  STK3 <= STK2
+				  STK2 <= STK1
+				  STK1 <= STK0
+				  STK0 <= PC
+				  PC <= jump_addr
+				  end
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GSUB jump_addr     | aaaa_aaaa_01 | 2
+													 aaaa_aaaa_00
+\note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
+ond word of the instruction contains bits 15-8 of the jump address.
+The sync signal is suppressed during the fetch of the second word of the instruction to pre-
+vent external devices from incorrectly interpreting the contents of the isa_bus during the
+second machine cycle as an instruction.
+The PC pushed onto the return stack is the PC of the instruction following the second
+word of this instruction.
+If the instruction at jump_addr is NOP, it is automatically executed as RET to protect
+against executing from a non-existent ROM.
+*/
+bool NewT:: op_GSUBNC(const opcode& opc, const opcode& addr) // GSUBNC
+{
+	FUCTRACE;
+	if(!carry_)
+	{
+		apush(pc_);
+		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
+		nop_ret_ = 2;
+	}
+	return false;
+}
+
+/* \brief GONC
+Branch (Relative) on No Carry
+GONC
+
+\paramopc opcode included relative offset
+	if !CY (PC <= PC + rel_offset)
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GONC rel_offset     | aaaa_aaa0_11 | 1
+\note	The relative offset is a 7-bit 2’s complement number that is sign-extended to 16 bits
+and added to the PC of this instruction if the CY flag is false. This allows a jump in the
+range of -64 to +63 from the address of this instruction.
+*/
+bool NewT:: op_GONC(const opcode& opc) // GONC
+{
+	FUCTRACE;
+	if(!carry_)
+	{
+		int dis = ((int)opc >> 3) & 0x3f;
+		if (opc.row() > 7)
+			dis -= 64;
+		pc_ = pc_ + dis -1;
+	}
+	return false;
+}
+
+/* \brief GOC
+																  Branch (Relative) on Carry
+GOC
+
+\paramopc opcode included relative offset
+	if CY (PC <= PC + rel_offset)
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+GOC rel_offset     | aaaa_aaa1_11 | 1
+\note	The relative offset is a 7-bit 2’s complement number that is sign-extended to 16 bits
+and added to the PC of this instruction if the CY flag is true. This allows a jump in the
+range of -64 to +63 from the address of this instruction.
+*/
+bool NewT:: op_GOC(const opcode& opc) // GOC
+{
+	FUCTRACE;
+	int dis = ((int)opc >> 3) & 0x3f;
+	if ((int)opc & 0x200)
+		dis = dis - 64;
+	if(carry_)
+		pc_ = (int)pc_ + dis -1;
+	return false;
+}
+bool NewT:: op_SD_equ_0(const opcode& opc) // SD=0
+{
+	FUCTRACE;
+	st_ &= ~(1 << tmap_[opc.row()]);
+	return false;
+}
+bool NewT:: op_SD_equ_1(const opcode& opc) // SD=1
+{
+	FUCTRACE;
+	st_ |= (1 << tmap_[opc.row()]);
+	return false;
+}
+bool NewT:: op_if_SD_eq_1(const opcode& opc) // ?SD=1
+{
+	FUCTRACE;
+	return st_ & (1 << tmap_[opc.row()]);
+}
+bool NewT:: op_if_PT_eq_D(const opcode& opc) // ?PT=D
+{
+	FUCTRACE;
+	return (int)pt() == tmap_[opc.row()];
+}
+bool NewT:: op_PT_equ_D(const opcode& opc) // PT=D
+{
+	FUCTRACE;
+	pt(tmap_[opc.row()]);
+	return false;
+}
+bool NewT:: op_if_Fd_eq_1(const opcode& opc) // ?Fd=1
+{
+	FUCTRACE;
+	return fo_ & (1 << opc.row());
+}
+bool NewT:: op_RCRD(const opcode& opc) // RCRD
+{
+	FUCTRACE;
+	int count, i, j;
+	Register t;
+	count = tmap_[opc.row()];
+	for (i = 0; i < REG_SIZE; i++)
+	{
+		j = (i + count) % REG_SIZE;
+		t.set(i, c_.get(j));
+	}
+	c_ = t;
+	return false;
+}
+
+/* \brief LC
+Load Constant
+LC
+
+\paramopc opcode included immediate nibble
+	C<ptr> <= nnnn
+			   ptr <= ptr-1
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo   	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+LC n     | nnnn_0100_00 | 1
+\note	The pointer decrements to the next lower digit position.
+				 current ptr     next ptr       current digit -> next digit
+					0000          1000            3 (Mantissa digit 0) -> 2
+					0001          0000            4 (Mantissa digit 1) -> 3
+					0010          0001            5 (Mantissa digit 2) -> 4
+					0011          1001           10 (Mantissa digit 7) -> 9
+					0100          1010            8 (mantissa digit 5) -> 7
+					0101          0010            6 (Mantissa digit 3) -> 5
+					0110          0011           11 (Mantissa digit 8) -> 10
+					1000          1100          2 (Exponent Sign digit) -> 1
+					1001          0100            9 (Mantissa digit 6) -> 8
+					1010          0101            7 (Mantissa digit 4) -> 6
+					1011          1101         13 (Mantissa sign digit) -> 12
+					1100          1110            1 (Exponent digit 1) -> 0
+					1101          0110           12 (Mantissa digit 9) -> 11
+					1110          1011           0 (Exponent digit 0) -> 13
+*/
+bool NewT:: op_LC(const opcode& opc) // LC
+{
+	FUCTRACE;
+	c_.set(pt(), opc.row());
+	pt((pt() ? (int)pt():REG_SIZE) -1);
+	return false;
+}
+
+/* \brief SELPF
+																			   Select Peripheral
+SELPF
+
+\paramopc opcode included peripheral number
+	transfer control to peripheral n
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+\remarks	Turbo         Automatically fetched and executed at bus speed
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+SELPF n     | nnnn_1001_00 | 2 or more
+\note	This instruction transfers control from the CPU to an intelligent peripheral. The
+CPU continues to fetch instructions, incrementing the PC with each fetch, but in general
+ignores the instructions fetched from the isa_bus. Control is returned to the CPU when the
+instruction fetched has the LSB set to one. All of these fetches are executed at normal bus
+speed, including the first fetch after control is returned to the CPU.
+Two instructions are available to transfer information from the peripheral back to the
+CPU: First, the ?PFLGn=1 instruction transfers the contents of one of sixteen flags inter-
+nal to the peripheral back to the CY flag during the first clock cycle of the following
+instruction (which is executed by the CPU). Second, the C=DATAPn instruction sets the
+data_bus as an input and the contents of the data_bus during the execution of this
+instruction is loaded into the C register. With these two instructions, either status informa-
+tion or data may be communicated from the peripheral to the CPU.
+*/
+bool NewT:: op_SELPF(const opcode& opc) // SELPF
+{
+	FUCTRACE;
+	// Todo:???
+	return false;
+}
+
+
+address_t NewT::step(void)
+{
+	return process(ropc(pc_++));
+}
+
+address_t NewT::apop(void)
+{
+	address_t res = stack_[stacktop_];
+	stack_[stacktop_++] = 0;
+	stacktop_ %= STACK_DEPTH;
+	return res;
+}
+
+void NewT::apush(address_t addr)
+{
+
+	if(!stacktop_)
+		stacktop_ = STACK_DEPTH;
+	stacktop_--;
+	stack_[stacktop_] = addr;
+}
+
+
+/* \brief map from high opcode bits to register index */
+const int NewT::tmap_[16] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0, -1 };
+
+
+/* \brief map from register index to high opcode bits */
+const int NewT::itmap_[REG_SIZE] = { 0xe, 0xc, 0x8, 0x0, 0x1, 0x2, 0x5, 0xa, 0x4, 0x9, 0x3, 0x6, 0xd, 0xb };
+
+address_t NewT::process(opcode opc)
+{
+	nop_ret_ >>= 1;
+	switch(opc.set())
+	{
+	case 0:
+		switch(opc.col())
+		{
+		case 0:
+			switch (opc.row())
+			{
+			case 0: /* OPC_0000_0000_00 */ carry_ = op_NOP(opc); 	break; //NOP
+			case 1: /* OPC_0001_0000_00 */ carry_ = op_WROM(opc); 	break; //WROM
+			case 2: /* OPC_0010_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 3: /* OPC_0011_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 4: /* OPC_0100_0000_00 */ carry_ = op_ENROM1(opc); break; //ENROM1
+			case 5: /* OPC_0101_0000_00 */ carry_ = op_ENROM3(opc); break; //ENROM3
+			case 6: /* OPC_0110_0000_00 */ carry_ = op_ENROM2(opc); break; //ENROM2
+			case 7: /* OPC_0111_0000_00 */ carry_ = op_ENROM4(opc); break; //ENROM4
+			case 8: /* OPC_1000_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 9: /* OPC_1001_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 10:/* OPC_1010_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 11:/* OPC_1011_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 12:/* OPC_1100_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 13:/* OPC_1101_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 14:/* OPC_1110_0000_00 */ carry_ = op_invalid(opc); break; //
+			case 15:/* OPC_1111_0000_00 */ carry_ = op_invalid(opc); break; //
+			}
+			break;
+		case 1:
+		{
+			if(7 != (opc.row() & 7)) 	// OPC_dddd_0001_00:
+				carry_ = op_SD_equ_0(opc); //SD=0
+			else if(!(opc.row() & 8)) 	//OPC_0111_0001_00:
+				carry_ = op_invalid(opc);
+			else 					// OPC_1111_0001_00:
+				carry_ = op_CLRST(opc); //CLRST
+		}
+			break;
+		case 2:
+		{
+			if(7 != (opc.row() & 7))	// OPC_dddd_0010_00:
+				carry_ = op_SD_equ_1(opc); //SD=1
+			else if(!(opc.row() & 8))	// OPC_0111_0010_00:
+				carry_ = op_invalid(opc);
+			else					// OPC_1111_0010_00:
+				carry_ = op_RSTKB(opc); //RSTKB
+		}
+			break;
+		case 3:
+		{
+			if(7 != (opc.row() & 7))	// OPC_dddd_0011_00
+				carry_ = op_if_SD_eq_1(opc);//?SD=1
+			else if(!(opc.row() & 8))	// OPC_0111_0011_00
+				carry_ = op_invalid(opc);
+			else					// OPC_1111_0011_00
+				carry_ = op_CHKKB(opc);//CHKKB
+		}
+			break;
+		case 4:
+		{
+			// OPC_nnnn_0100_00:
+			carry_ = op_LC(opc); //LC
+		}
+			break;
+		case 5:
+		{
+			if(7 != (opc.row() & 7))	// OPC_dddd_0101_00:
+				carry_ = op_if_PT_eq_D(opc);//?PT=D
+			else if(!(opc.row() & 8))// OPC_0111_0101_00:
+				carry_ = op_invalid(opc);
+			else// OPC_1111_0101_00:
+				carry_ = op_DECPT(opc);//DECPT
+		}
+			break;
+		case 6:
+			switch (opc.row())
+			{
+			case 0: /* OPC_0000_0110_00 */ carry_ = op_invalid(opc); break; //
+			case 1: /* OPC_0001_0110_00 */ carry_ = op_G_equ_C(opc); break; //G=C
+			case 2: /* OPC_0010_0110_00 */ carry_ = op_C_equ_G(opc); break; //C=G
+			case 3: /* OPC_0011_0110_00 */ carry_ = op_CGEX(opc); break; //CGEX
+			case 4: /* OPC_0100_0110_00 */ carry_ = op_invalid(opc); break; //
+			case 5: /* OPC_0101_0110_00 */ carry_ = op_M_equ_C(opc); break; //M=C
+			case 6: /* OPC_0110_0110_00 */ carry_ = op_C_equ_M(opc); break; //C=M
+			case 7: /* OPC_0111_0110_00 */ carry_ = op_CMEX(opc); break; //CMEX
+			case 8: /* OPC_1000_0110_00 */ carry_ = op_invalid(opc); break; //
+			case 9: /* OPC_1001_0110_00 */ carry_ = op_F_equ_SB(opc); break; //F=SB
+			case 10:/* OPC_1010_0110_00 */ carry_ = op_SB_equ_F(opc); break; //SB=F
+			case 11:/* OPC_1011_0110_00 */ carry_ = op_FEXSB(opc); break; //FEXSB
+			case 12:/* OPC_1100_0110_00 */ carry_ = op_invalid(opc); break; //
+			case 13:/* OPC_1101_0110_00 */ carry_ = op_ST_equ_C(opc); break; //ST=C
+			case 14:/* OPC_1110_0110_00 */ carry_ = op_C_equ_ST(opc); break; //C=ST
+			case 15:/* OPC_1111_0110_00 */ carry_ = op_CSTEX(opc); break; //CSTEX
+			}
+			break;
+		case 7:
+		{
+			if(7 != (opc.row() & 7))	// OPC_dddd_0111_00:
+				carry_ = op_PT_equ_D(opc); //PT=D
+			else if(!(opc.row() & 8))	// OPC_0111_0111_00:
+				carry_ = op_invalid(opc);
+			else					// OPC_1111_0111_00:
+				carry_ = op_INCPT(opc); //INCPT
+		}
+			break;
+		case 8:
+			switch(opc.row())
+			{
+			case 0: /*OPC_0000_1000_00 */ carry_ = op_SPOPND(opc); break; //SPOPND
+			case 1: /*OPC_0001_1000_00 */ carry_ = op_POWOFF(opc); break; //POWOFF
+			case 2: /*OPC_0010_1000_00 */ carry_ = op_SELP(opc); break; //SELP
+			case 3: /*OPC_0011_1000_00 */ carry_ = op_SELQ(opc); break; //SELQ
+			case 4: /*OPC_0100_1000_00 */ carry_ = op_if_P_eq_Q(opc); break; //?P=Q
+			case 5: /*OPC_0101_1000_00 */ carry_ = op_if_LLD(opc); break; //?LLD
+			case 6: /*OPC_0110_1000_00 */ carry_ = op_CLRABC(opc); break; //CLRABC
+			case 7: /*OPC_0111_1000_00 */ carry_ = op_GOTOC(opc); break; //GOTOC
+			case 8: /*OPC_1000_1000_00 */ carry_ = op_C_equ_KEYS(opc); break; //C=KEYS
+			case 9: /*OPC_1001_1000_00 */ carry_ = op_SETHEX(opc); break; //SETHEX
+			case 10: /*OPC_1010_1000_00 */ carry_ = op_SETDEC(opc); break; //SETDEC
+			case 11: /*OPC_1011_1000_00 */ carry_ = op_DISOFF(opc); break; //DISOFF
+			case 12: /*OPC_1100_1000_00 */ carry_ = op_DISTOG(opc); break; //DISTOG
+			case 13: /*OPC_1101_1000_00 */ carry_ = op_RTNC(opc); break; //RTNC
+			case 14: /*OPC_1110_1000_00 */ carry_ = op_RTNNC(opc); break; //RTNNC
+			case 15: /*OPC_1111_1000_00 */ carry_ = op_RTN(opc); break; //RTN
+			}
+			break;
+		case 9:
+		{
+			// OPC_nnnn_1001_00:
+			carry_ = op_SELPF(opc); //SELPF
+		}
+			break;
+		case 10:
+		{
+			// OPC_nnnn_1010_00:
+			carry_ = op_REGN_equ_C(opc); //REGN=C
+		}
+			break;
+		case 11:
+		{
+			if(7 != (opc.row() & 7))	// OPC_dddd_1011_00:
+				carry_ = op_if_Fd_eq_1(opc);  //?Fd=1
+			else 					// OPC_0111_1011_00: OPC_1111_1011_00:
+				carry_ = op_invalid(opc);
+		}
+			break;
+		case 12:
+			switch (opc.row())
+			{
+			case 0: /*OPC_0000_1100_00 */ carry_ = op_invalid(opc); break; //
+			case 1: /*OPC_0001_1100_00 */ carry_ = op_N_equ_C(opc); break; //N=C
+			case 2: /*OPC_0010_1100_00 */ carry_ = op_C_equ_N(opc); break; //C=N
+			case 3: /*OPC_0011_1100_00 */ carry_ = op_CNEX(opc); break; //CNEX
+			case 4: /*OPC_0100_1100_00 */ carry_ = op_LDI(opc); break; //LDI
+			case 5: /*OPC_0101_1100_00 */ carry_ = op_STK_equ_C(opc); break; //STK=C
+			case 6: /*OPC_0110_1100_00 */ carry_ = op_C_equ_STK(opc); break; //C=STK
+			case 7: /*OPC_0111_1100_00 */ carry_ = op_invalid(opc); break; //
+			case 8: /*OPC_1000_1100_00 */ carry_ = op_GOKEYS(opc); break; //GOKEYS
+			case 9: /*OPC_1001_1100_00 */ carry_ = op_DADD_equ_C(opc); break; //DADD=C
+			case 10: /*OPC_1010_1100_00 */ carry_ = op_CLRDATA(opc); break; //CLRDATA
+			case 11: /*OPC_1011_1100_00 */ carry_ = op_DATA_equ_C(opc); break; //DATA=C
+			case 12: /*OPC_1100_1100_00 */ carry_ = op_CXISA(opc); break; //CXISA
+			case 13: /*OPC_1101_1100_00 */ carry_ = op_C_equ_C_or_A(opc); break; //C=C|A
+			case 14: /*OPC_1110_1100_00 */ carry_ = op_C_equ_C_and_A(opc); break; //C=C&A
+			case 15: /*OPC_1111_1100_00 */ carry_ = op_PFAD_equ_C(opc); break; // PFAD=c
+			}
+			break;
+		case 13:
+		{
+			// OPC_nnnn_1101_00:
+			carry_ = op_invalid(opc);
+		}
+			break;
+		case 14:
+		{
+			if(!opc.row())	// OPC_0000_1110_00:
+				carry_ = op_C_equ_DATA(opc); //C=DATA
+			else			// OPC_nnnn_1110_00:
+				carry_ = op_C_equ_REGN(opc); //C=REGN
+		}
+			break;
+		case 15:
+		{
+			if(7 != (opc.row() & 7))	// OPC_dddd_1111_00:
+				carry_ = op_RCRD(opc); //RCRD
+			else if(!(opc.row() & 8))	// OPC_0111_1111_00:
+				carry_ = op_WCMD(opc); //WCMD
+			else					//OPC_1111_1111_00:
+				carry_ = op_invalid(opc);
+		}
+			break;
+		}
+		break;
+	case 1:
+	{
+		// OPC_aaaa_aaaa_01
+		opcode addr = rom1(bank_| pc_++);
+		switch(addr.set())
+		{
+		case 3: // OPC_aaaa_aaaa_01:
+			carry_ = op_GOLC(opc,addr); //GOLC
+			break;
+		case 2: // OPC_aaaa_aaaa_01:
+			carry_ = op_GOLNC(opc,addr);  //GOLNC
+			break;
+		case 1: // OPC_aaaa_aaaa_01:
+			carry_ = op_GSUBC(opc,addr); //GSUBC
+			break;
+		case 0: // OPC_aaaa_aaaa_00:
+			carry_ = op_GSUBNC(opc,addr); //GSUBNC
+			break;
+		}
+	}
+		break;
+	case 2:
+		switch (opc.row())
+		{
+		case 0: // OPC_0000_0ttt_10:OPC_0000_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_A_equ_0(opc): //A=0
+						 op_B_equ_0(opc); //B=0
+			break;
+		case 1: // OPC_0001_0ttt_10:OPC_0001_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_C_equ_0(opc) : //C=0
+						 op_ABEX(opc); //ABEX
+			break;
+		case 2: // OPC_0010_0ttt_10:OPC_0010_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_B_equ_A(opc) : //B=A
+						 op_ACEX(opc); //ACEX
+			break;
+		case 3: // OPC_0011_0ttt_10:OPC_0011_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_C_equ_B(opc) : //C=B
+						 op_BCEX(opc); //BCEX
+			break;
+		case 4: // OPC_0100_0ttt_10:OPC_0100_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_A_equ_C(opc) : //A=C
+						 op_A_equ_A_adc_B(opc); //A=A+B
+			break;
+		case 5: // OPC_0101_0ttt_10:OPC_0101_1ttt_10
+			carry_ = false;
+			carry_ = (!(8 & opc.col())) ?
+						 op_A_equ_A_adc_C(opc) : //A=A+C
+						 op_A_equ_A_add_1(opc); //A=A+1
+			break;
+		case 6: // OPC_0110_0ttt_10:OPC_0110_1ttt_10
+			carry_ = false;
+			carry_ = (!(8 & opc.col())) ?
+						 op_A_equ_A_sbc_B(opc) : //A=A-B
+						 op_A_equ_A_sub_1(opc);//A=A-1
+			break;
+		case 7: // OPC_0111_0ttt_10:OPC_0111_1ttt_10
+			carry_ = false;
+			carry_ = (!(8 & opc.col())) ?
+						 op_A_equ_A_sbc_C(opc) : //A=A-C
+						 op_C_equ_C_adc_C(opc);//C=C+C
+			break;
+		case 8: // OPC_1000_0ttt_10:OPC_1000_1ttt_10
+			carry_ = false;
+			carry_ = (!(8 & opc.col())) ?
+						 op_C_equ_A_adc_C(opc) : //C=A+C
+						 op_C_equ_C_add_1(opc);//C=C+1
+			break;
+		case 9: // OPC_1001_0ttt_10:OPC_1001_1ttt_10
+			carry_ = false;
+			carry_ = (!(8 & opc.col())) ?
+						 op_C_equ_A_sbc_C(opc) : //C=A-C
+						 op_C_equ_C_sub_1(opc); //C=C-1
+			break;
+		case 10: // OPC_1010_0ttt_10:OPC_1010_1ttt_10
+			carry_ = false;
+			carry_ = (!(8 & opc.col())) ?
+						 op_C_equ_0_sbc_C(opc) : //C=-C
+						 op_C_equ_0_sbc_C_sub_1(opc); //C=-C-1
+			break;
+		case 11: // OPC_1011_0ttt_10:OPC_1011_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_if_B_neq_0(opc) : //?B#0
+						 op_if_C_neq_0(opc); //?C#0
+			break;
+		case 12: // OPC_1100_0ttt_10:OPC_1100_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_if_A_less_C(opc) : //?A<C
+						 op_if_A_less_B(opc);//?A<B
+			break;
+		case 13: // OPC_1101_0ttt_10:OPC_1101_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_if_A_neq_0(opc) : //?A#0
+						 op_if_A_neq_C(opc);//?A#C
+			break;
+		case 14: // OPC_1110_0ttt_10:OPC_1110_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_ASR(opc) : //ASR
+						 op_BSR(opc); //BSR
+			break;
+		case 15: // OPC_1111_0ttt_10:OPC_1111_1ttt_10
+			carry_ = (!(8 & opc.col())) ?
+						 op_CSR(opc) : //CSR
+						 op_ASL(opc); //ASL
+			break;
+		}
+		break;
+	case 3:
+	{
+		// OPC_aaaa_aaa0_11:OPC_aaaa_aaa1_11
+		carry_ = !(1 & opc.col()) ?
+					 op_GONC(opc) : //GONC
+					 op_GOC(opc); //GOC
+	}
+		break;
+	}
+	return 0;
+}
+
+ostream& operator << (ostream& os, const NewT& nut)
+{
+	os << "<NewT version=\"" << nut.nutversion_ << "\">" << endl
+			<< "\t<REG name=\"a\">" << nut.a_ << " </REG>" << endl
+			<< "\t<REG name=\"b\">" << nut.b_ << " </REG>" << endl
+			<< "\t<REG name=\"c\">" << nut.c_ << " </REG>" << endl
+			<< "\t<REG name=\"m\">" << nut.m_ << " </REG>" << endl
+			<< "\t<REG name=\"n\">" << nut.n_ << " </REG>" << endl
+			<< "\t<REG name=\"g\">" << (unsigned)nut.g_[0] << ", " << (unsigned)nut.g_[1] << " </REG>" << endl
+			<< "\t<REG name=\"fo\">" << hex << showbase << (unsigned)nut.fo_ << " </REG>" << endl
+			<< "\t<CFG carry=\"" << (unsigned)nut.carry_ << "\""
+			<< ", base=\"" << dec << (unsigned)nut.numbase_ << "\""
+			<< ", bank=\"" << dec << nut.bank_ << "\"/>" << endl
+			<< "\t<FLAGS> " << hex << showbase << nut.st_ << " </FLAGS>" << endl
+			<< "\t<STACK top=\"" << nut.stacktop_ << "\">"
+			<< " " << hex <<  nut.stack_[nut.stacktop_]
+			<< ", " << hex << nut.stack_[(nut.stacktop_+1) % 3]
+			<< ", " << hex << nut.stack_[(nut.stacktop_+2) % 3]
+			<< ", " << hex <<  nut.stack_[(nut.stacktop_+3) % 3]
+			<< " </STACK>" << endl
+			<< "\t<PQ> pt=\"" << (char)(nut.pqsel_? 'q' : 'p') << "\""
+			<< ", p=\"" << dec << nut.p() << "\""
+			<< ", q=\"" << dec << nut.q() << "\" </PQ>" << endl
+			<< "</ NewT>" << endl;
+	return os;
+}
+
+ostream& operator << (ostream &os, const opcode& opc)
+{
+	os	<< "<HPOPC> "
+		<< ((opc.row()>>3)&1)
+		<< ((opc.row()>>2)&1)
+		<< ((opc.row()>>1)&1)
+		<< ((opc.row()>>0)&1) << '_'
+		<< ((opc.col()>>3)&1)
+		<< ((opc.col()>>2)&1)
+		<< ((opc.col()>>1)&1)
+		<< ((opc.col()>>0)&1) << '_'
+		<< ((opc.set()>>1)&1)
+		<< ((opc.set()>>0)&1)
+		<< " </HPOPC>";
+	return os;
+}
+} // namespace NEWT
