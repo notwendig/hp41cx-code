@@ -76,7 +76,7 @@ void reg::zero(void)
 
 ostream& operator << (ostream& os, const reg& reg)
 {
-	os << setfill('0');
+	os << "0x" << noshowbase;
 	for(int i = reg.size()-1; i >= 0; i--)
 		os << hex << setw(1) << (uint16_t)reg.m_data[i];
 	return os;
@@ -98,7 +98,7 @@ ostream& operator << (ostream& os, const hpram& ram)
 	os << setfill('0');
 	for(address i = 0; i < ram.m_max; i++)
 		if(ram.exists(i))
-			os << hex << setw(3) << i << ram.m_ram[i] << endl;
+			os << hex << setw(3) << i << ':' << ram.m_ram[i] << endl;
 	return os;
 }
 
@@ -132,7 +132,8 @@ void reg::rot (direction_t dir)
 
 bool reg::parse_reg(char *buf)
 {
-	unsigned i, t;
+	int i;
+	uint64_t t;
 	char *s;
 
 	s = strchr(buf, ':');	// skip label
@@ -142,15 +143,11 @@ bool reg::parse_reg(char *buf)
 	while (*buf == ' ')		// skip spaces
 		buf++;
 
-	if (strlen(buf) < size())	// no value
-		return false;
+	sscanf(buf,"%lx",&t);
 
-	for (i = 0; i < size(); i++)
+	for (i = size()-1; i >= 0; i--, t >>= 4)
 	{
-		if (sscanf(buf, "%1x", &t) != 1)
-			return (0);
-		m_data[size() - 1 - i] = t;
-		buf++;
+		m_data[size() - 1 - i] = t&0xF;
 	}
 
 	return true;

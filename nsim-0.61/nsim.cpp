@@ -1147,6 +1147,9 @@ int nsim::parse_flags(char *buf)
 
 bool nsim::parse_stack(char *buf)
 {
+	char *tmp =  strchr(buf,':');
+	if(tmp) buf = tmp+1;
+
 	for (int i = 0; i < STACK_DEPTH; i++)
 	{
 		if (!parse_hex(&buf, &m_stack[i], 4))
@@ -1195,7 +1198,7 @@ bool nsim::parse_status(char *buf)
 
 bool nsim::read_ram_file(void)
 {
-	return true;
+
 	ifstream f(m_ramfn);
 	address addr;
 	int t;
@@ -1319,7 +1322,6 @@ void nsim::write_status(ostream &f)
 
 bool nsim::write_ram_file()
 {
-	return true;
 	ofstream f(m_ramfn);
 	address addr;
 
@@ -1327,14 +1329,14 @@ bool nsim::write_ram_file()
 		return false;
 	f << "f: ";
 	write_flags(f);
-	f << 'a' << m_a << endl;
-	f << 'b' << m_b << endl;
-	f << 'c' << m_c << endl;
-	f << 'm' << m_m << endl;
-	f << 'n' << m_n << endl;
-	f << 'g' << m_g << endl;
-	f << 'p' << m_p << endl;
-	f << 'q' << m_q << endl;
+	f << "a:" << m_a << endl;
+	f << "b:" << m_b << endl;
+	f << "c:" << m_c << endl;
+	f << "m:" << m_m << endl;
+	f << "n:" << m_n << endl;
+	f << "g:" << m_g << endl;
+	f << "p:" << m_p << endl;
+	f << "q:" << m_q << endl;
 	write_status(f);
 	f << "P: " << setw(4) << hex << setfill('0') << m_pc << endl;
 	f << "S:";
@@ -1636,6 +1638,7 @@ nsim::nsim(int argc, char **argv)
 	, m_s(SSIZE)
 	, m_carry(0)
 	, m_prev_carry(0)
+	, m_stack{0,0,0,0}
 	, m_stacktop(0)
 	, m_run(false)
 	, m_step(0)

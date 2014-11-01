@@ -9,6 +9,8 @@
 
 namespace NEWT {
 
+using namespace std;
+
 const int REG_SIZE    =14;
 
 typedef uint8_t digit;
@@ -35,7 +37,8 @@ public:
 
 	void clr(void) { data_ = 0;}
 
-	friend std::ostream& operator << (std::ostream &os, const Register& d);
+	friend ostream& operator << (ostream &os, const Register& d);
+	friend istream& operator >> (istream &is,       Register& d);
 	static const regvalue_t MAX_REG;
 protected:
 	regvalue_t fmsk( unsigned first, unsigned last) const;

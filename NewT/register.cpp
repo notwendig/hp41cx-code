@@ -96,12 +96,15 @@ void Register::set(unsigned first, unsigned last, const Register& d)
 // s.MMMMMMMMMM.s.XX
 ostream& operator << (ostream &os, const Register& d)
 {
-	os << hex << setw(14) << setfill('0') << (regvalue_t) d;
-//	for(int i = REG_SIZE-1; i >= 0; i--)
-//	{
-//		os << hex << setw(1) << (unsigned) d.get(i);
-//	}
+	os << noshowbase << "0x" << hex << setw(14) << setfill('0') << (regvalue_t) d ;
 	return os;
 }
 
+istream& operator >> (istream &is,       Register& d)
+{
+	regvalue_t val;
+	is >> hex >> showbase >> val;
+	d = val;
+	return is;
+}
 } // namespace NEWT

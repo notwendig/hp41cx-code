@@ -23,8 +23,8 @@ class HP41TextDisplay: public QObject, public NewTPeriphery
 public:
 	HP41TextDisplay(address_t  start, address_t size);
 	virtual ~HP41TextDisplay();
-	void off() { status_ = false; show();}
-	void toggle() { status_ = !status_; show();}
+	void off();
+	void toggle();
 	void show(void);
 	bool status(void) const { return status_;}
 
@@ -58,6 +58,10 @@ public:
 	const unsigned short* display_to_buf(void) const;
 	ann_t ann_to_buf() const;
 
+	friend ostream& operator << (ostream& os, const HP41TextDisplay& lcd);
+	friend istream& operator >> (istream& is,       HP41TextDisplay& lcd);
+
+
 signals:
 	void    sig_display(const unsigned short *bin);
 	void    sig_mode(NEWT::HP41TextDisplay::ann_t ann);
@@ -76,12 +80,13 @@ protected:
 
 	static int row_map_[8];
 	static int punct_map_[4];
-private:
+protected:
 	bool status_;
 	Register lcd_a;
 	Register lcd_b;
 	Register lcd_c;
 	address_t lcd_ann;
+private:
 };
 
 } /* namespace NEWT */

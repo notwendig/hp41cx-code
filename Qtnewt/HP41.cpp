@@ -12,6 +12,7 @@
 #include <fstream>
 #include <unistd.h>
 #include <QCoreApplication>
+#include <cstring>
 
 
 namespace NEWT
@@ -50,6 +51,7 @@ HP41::HP41(qtio* parent)
 	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
 
 	loadRom(ROMCODE);
+	loadRam(RAMCODE);
 
 	qRegisterMetaType<NEWT::HP41TextDisplay::ann_t>("NEWT::HP41TextDisplay::ann_t");
 	qRegisterMetaType<const unsigned short*>("const unsigned short*");
@@ -81,7 +83,7 @@ void HP41::run ()
 		step();
 		QCoreApplication::processEvents();
 	}while (run_);
-	saveRam("ram.xml");
+	saveRam(RAMCODE);
 	emit sig_hpquit();
 }
 
@@ -133,109 +135,60 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 
 bool HP41::loadRam(const char* file)
 {
-//	ifstream f(file);
-//	address_t addr;
-//	int t;
 	bool ok = false;
-//	char buf[81];
+	char buffer[80];
+	ifstream f(file);
+	if(f)
+	{
 
-//	if (!f)
-//	{
-//		cerr << "Error opening RAM file " << file << endl;
-//		return ok;
-//	}
-//	do
-//	{
-//		f.getline(buf, sizeof(buf));
-//		if (!f)
-//			break;
-//		switch (buf[0])
-//		{
-//			case '0':
-//			case '1':
-//			case '2':
-//			case '3':
-//				if (sscanf(buf, "%3hx: ", &addr) != 1)
-//					cerr << "badly formatted line" << endl;
-//				else if ((addr >= MAX_RAM) || !m_ram.exists(addr))
-//					cerr << "Non-existent RAM address " << hex << setfill('0') << setw(3) << addr << endl;
-//				else
-//					ok = m_ram[addr].parse_reg(buf);
-//				break;
-//			case 'f':
-//				ok = parse_flags(buf);
-//				break;
-//			case 'g':
-//				ok = m_g.parse_reg(buf);
-//				break;
-//			case 'p':
-//				ok = m_p.parse_reg(buf);
-//				break;
-//			case 'q':
-//				ok = m_q.parse_reg(buf);
-//				break;
-//			case 's':
-//				ok = parse_status(buf);
-//				break;
-//			case 'P':
-//				if (sscanf(buf, "P: %4x", &t) == 1)
-//				{
-//					m_pc = t;
-//					ok = true;
-//				}
-//				break;
-//			case 'S':
-//				ok = nsim::parse_stack(buf);
-//				break;
-//			case 'a':
-//				ok = m_a.parse_reg(buf);
-//				break;
-//			case 'b':
-//				ok = m_b.parse_reg(buf);
-//				break;
-//			case 'c':
-//				ok = m_c.parse_reg(buf);
-//				break;
-//			case 'm':
-//				ok = m_m.parse_reg(buf);
-//				break;
-//			case 'n':
-//				ok = m_n.parse_reg(buf);
-//				break;
-//			case 'x':
-//				if (sscanf(buf, "x%2hx-", &addr) == 1)
-//				{
-//					if (m_pf[addr])
-//						ok = m_pf[addr]->load_fcn(buf + 4);
-//					else
-//					{
-//						cerr << "error reading \'" << buf << "\'" << endl;
-//						ok = true;
-//					}
-//				}
-//				break;
-//		}
-//		if (!ok)
-//			cerr << "error parsing \'" << buf << "\'" << endl;
-//	} while (f);
-//	f.close();
+		while(f) {
+			f.getline(buffer,sizeof buffer);
+			if(!strcasecmp(buffer,"RAM"))
+			{
+				NewTRam *r = new NewTRam(0,0);
+				f >> *r;
+				addRam(r->start(),r);
+			}
+			else if(!strcasecmp("NUT-CORE",buffer))
+			{
+				f >> *(NewT*) this;
+			}
+			else if(!strcasecmp("NUT-LCD",buffer))
+			{
+				f >> *hp41txtDipl_;
+			}
+			else if(!strcasecmp("NUT-LCDHALF",buffer))
+			{
+				f >> *hp41txtDiplhalfnut_;
+			}
+		}
+	}
+
+	f.close();
 	return ok;
 }
 
 bool HP41::saveRam(const char* file)
 {
 	ofstream f(file);
-	//address_t addr;
 	map<address_t, NewTRam* >::iterator it;
 
 	if (!f)
 		return false;
-	f << *(NewT*)this << endl;
 
+	f << "NUT-CORE" << endl
+	  << *(NewT*)this << "END" << endl << endl;
+
+	f << "NUT-LCD" << endl
+	  << *hp41txtDipl_ << "END" << endl << endl;
+
+	f << "NUT-LCDHALF" << endl
+	  << *hp41txtDiplhalfnut_ << "END" << endl << endl;
 
 	for( it = ram_.begin(); it != ram_.end(); it++)
 		if(it->second)
-			f << *it->second << endl;
+			f << "RAM" << endl << *it->second << "END" << endl << endl;
+
 	f.close();
 	return true;
 }
@@ -293,7 +246,9 @@ opcode 	HP41::rom(unsigned long addr)
 
 	if(!nop_ret_ || (int)ret)
 	{
-		trf << dec << setw(6) << cur << ", a=" << hex << setw(4) << addr << ", o=" << hex << setw(3) << (int)ret << ", r=" << *this << endl;
+		trf << dec << setw(6) << cur << ", a=" << hex << setw(4) << addr << ", o=" << hex << setw(3) << (int)ret << ", r=";
+		dump(trf);
+		trf << endl;
 		cur++;
 	}
 	return ret;
@@ -335,9 +290,15 @@ void HP41::addDev(address_t addr, NewTPeriphery* dev)
 
 void HP41::addRam(address_t addr, NewTRam* ram)
 {
+	NewTRam *tmp = ram_[addr];
 	if(ram_[addr])
-		cerr << "Warning device overwrite" << endl;
-	ram_[addr] = ram;
+	{
+		qDebug() << "Warning replace RAM at " << hex << addr << " size " << dec << tmp->size()
+				 << "by " << hex << addr << " size " << dec << ram->size() << endl;
+		ram_[addr] = 0;
+		delete tmp;
+	}
+	ram_.at(addr) = ram;
 }
 
 /*

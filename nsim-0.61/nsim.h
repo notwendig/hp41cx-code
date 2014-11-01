@@ -157,34 +157,49 @@ public:
 
 	friend ostream& operator << (ostream& os, const nsim& nut)
 	{
+
+		#define LINEBRK << ", "
+
+		uint16_t st =
+		((nut.m_s[13] ? 1 : 0) << 13)
+		|((nut.m_s[12] ? 1 : 0) << 12)
+		|((nut.m_s[11] ? 1 : 0) << 11)
+		|((nut.m_s[10] ? 1 : 0) << 10)
+		|((nut.m_s[9] ? 1 : 0) << 9)
+		|((nut.m_s[8] ? 1 : 0) << 8)
+		|((nut.m_s[7] ? 1 : 0) << 7)
+		|((nut.m_s[6] ? 1 : 0) << 6)
+		|((nut.m_s[5] ? 1 : 0) << 5)
+		|((nut.m_s[4] ? 1 : 0) << 4)
+		|((nut.m_s[3] ? 1 : 0) << 3)
+		|((nut.m_s[2] ? 1 : 0) << 2)
+		|((nut.m_s[1] ? 1 : 0) << 1)
+		|((nut.m_s[0] ? 1 : 0) << 0);
+
+
 		os
-		   << " cy:" << hex << setw(1) << (unsigned)(nut.m_carry)
-		   << " a:" << nut.m_a
-		   << " b:" << nut.m_b
-		   << " c:" << nut.m_c
-		   << " m:" << nut.m_m
-		   << " n:" << nut.m_n
-		   << " g:" << (unsigned)nut.m_g[0] << (unsigned)nut.m_g[1]
-		   << " ba:" << dec << setw(2) << (unsigned) nut.m_arith_base
-		   << " st:"
-				<< (char)(nut.m_s[13] ? '1' : '0')
-				<< (char)(nut.m_s[12] ? '1' : '0')
-				<< (char)(nut.m_s[11] ? '1' : '0')
-				<< (char)(nut.m_s[10] ? '1' : '0')
-				<< (char)(nut.m_s[9] ? '1' : '0')
-				<< (char)(nut.m_s[8] ? '1' : '0')
-				<< (char)(nut.m_s[7] ? '1' : '0')
-				<< (char)(nut.m_s[6] ? '1' : '0')
-				<< (char)(nut.m_s[5] ? '1' : '0')
-				<< (char)(nut.m_s[4] ? '1' : '0')
-				<< (char)(nut.m_s[3] ? '1' : '0')
-				<< (char)(nut.m_s[2] ? '1' : '0')
-				<< (char)(nut.m_s[1] ? '1' : '0')
-				<< (char)(nut.m_s[0] ? '1' : '0')
-		   << " fo:" << hex << setw(2) << setfill('0') << (unsigned)nut.m_fo
-		   << " pt->" << (char)(nut.m_pt == &nut.m_q[0] ? 'q' : 'p')
-		   << " p:" << dec << setw(2) << setfill(' ') << (unsigned)nut.m_p[0]
-		   << " q:" << dec << setw(2) << setfill(' ') << (unsigned)nut.m_q[0];
+		   << "cy " << hex << setw(1) << (unsigned)(nut.m_carry)	LINEBRK
+		   << "ra " << nut.m_a										LINEBRK
+		   << "rb " << nut.m_b										LINEBRK
+		   << "rc " << nut.m_c										LINEBRK
+		   << "rm " << nut.m_m										LINEBRK
+		   << "rn " << nut.m_n										LINEBRK
+		   << "rg " << (unsigned)nut.m_g[0] << (unsigned)nut.m_g[1]	LINEBRK
+		   << "ba " << dec << setw(2) << (unsigned) nut.m_arith_base LINEBRK
+		   << "st " << hex << setw(4) << setfill('0') << st			LINEBRK
+
+		   << "sp " << dec << nut.m_stacktop << ", "
+		   << hex << setw(4) << setfill('0') << nut.m_stack[0] << ", "
+		   << hex << setw(4) << setfill('0') << nut.m_stack[1] << ", "
+		   << hex << setw(4) << setfill('0') << nut.m_stack[2] << ", "
+		   << hex << setw(4) << setfill('0') << nut.m_stack[3]	LINEBRK
+
+
+		   << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.m_fo		LINEBRK
+		   << "pt " << (char)(nut.m_pt == &nut.m_q[0] ? 'q' : 'p')				LINEBRK
+		   << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.m_p[0]	LINEBRK
+		   << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.m_q[0]
+				LINEBRK;
 		return os;
 	}
 protected:

@@ -14,6 +14,8 @@
 namespace NEWT
 {
 
+using namespace std;
+
 class NewTPeriphery
 {
 public:
@@ -23,14 +25,14 @@ public:
 	virtual void      set(address_t addr, const Register& reg) = 0;
 	virtual address_t size(void) const { return size_;}
 	virtual address_t start(void) const { return start_;}
-	friend std::ostream& operator << (std::ostream& os, const NewTPeriphery& obj)
-	{
-		os << "addr=" << std::hex << std::showbase << obj.start_
-		   << ", size=" << std::dec << obj.size_;
-		return os;
-	}
+
+	friend istream& operator >> (istream& is,       NewTPeriphery& opj);
+	friend ostream& operator << (ostream& os, const NewTPeriphery& obj);
 
 protected:
+	static const char* ifmt_;
+	static const char* ofmt_;
+
 private:
 	address_t size_;
 	address_t start_;

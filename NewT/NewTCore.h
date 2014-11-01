@@ -93,9 +93,11 @@ public:
 	address_t process(opcode opc);
 
 
-	friend std::ostream& operator << (std::ostream& os, const NewT& nut);
+	friend ostream& operator << (ostream& os, const NewT& nut);
+	friend istream& operator >> (istream& is,       NewT& nut);
 
 	static const char nutversion_[];
+	ostream& dump(ostream& os);
 
 protected:
 	//virtual Register* 	ext(address_t addr) = 0;

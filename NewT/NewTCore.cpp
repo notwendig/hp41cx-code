@@ -2598,37 +2598,134 @@ address_t NewT::process(opcode opc)
 	return 0;
 }
 
+ostream& NewT::dump(ostream& os)
+{
+const NewT& nut = *this;
+
+#define LINEBRK << ", "
+
+		os
+		   << "cy " << hex << setw(1) << (unsigned)(nut.carry_) LINEBRK
+		   << "ra " << nut.a_									LINEBRK
+		   << "rb " << nut.b_									LINEBRK
+		   << "rc " << nut.c_									LINEBRK
+		   << "rm " << nut.m_									LINEBRK
+		   << "rn " << nut.n_									LINEBRK
+		   << "rg " << (unsigned)nut.g_[0] << (unsigned)nut.g_[1] LINEBRK
+		   << "ba " << dec << setw(2) << (unsigned) nut.numbase_ LINEBRK
+		   << "st " << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
+
+		   << "sp " << dec << nut.stacktop_ << ", "
+		   << hex << setw(4) << setfill('0') << nut.stack_[0] << ", "
+		   << hex << setw(4) << setfill('0') << nut.stack_[1] << ", "
+		   << hex << setw(4) << setfill('0') << nut.stack_[2] << ", "
+		   << hex << setw(4) << setfill('0') << nut.stack_[3]	LINEBRK
+
+		   << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ LINEBRK
+		   << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			LINEBRK
+		   << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	LINEBRK
+		   << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
+		   LINEBRK;
+
+		return os;
+#undef LINEBRK
+}
+
 ostream& operator << (ostream& os, const NewT& nut)
 {
-	os
-	   << " cy:" << hex << setw(1) << (unsigned)(nut.carry_)
-	   << " a:" << nut.a_
-	   << " b:" << nut.b_
-	   << " c:" << nut.c_
-	   << " m:" << nut.m_
-	   << " n:" << nut.n_
-	   << " g:" << (unsigned)nut.g_[0] << (unsigned)nut.g_[1]
-	   << " ba:" << dec << setw(2) << (unsigned) nut.numbase_
-	   << " st:"
-			<< (char)(nut.st_ & ( 1 << 13) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 12) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 11) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 10) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 9) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 8) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 7) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 6) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 5) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 4) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 3) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 2) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 1) ? '1' : '0')
-			<< (char)(nut.st_ & ( 1 << 0) ? '1' : '0')
-	   << " fo:" << hex << setw(2) << setfill('0') << (unsigned)nut.fo_
-	   << " pt->" << (char)(nut.pqsel_ ? 'q' : 'p')
-	   << " p:" << dec << setw(2) << setfill(' ') << (unsigned)nut.p()
-	   << " q:" << dec << setw(2) << setfill(' ') << (unsigned)nut.q();
-	return os;
+#define LINEBRK << endl
+
+		os << showbase
+		   << "cy " << setw(1) << (unsigned)(nut.carry_)		LINEBRK
+		   << "ra " << nut.a_									LINEBRK
+		   << "rb " << nut.b_									LINEBRK
+		   << "rc " << nut.c_									LINEBRK
+		   << "rm " << nut.m_									LINEBRK
+		   << "rn " << nut.n_									LINEBRK
+		   << "rg " << (unsigned)nut.g_[0] << ' ' << (unsigned)nut.g_[1] LINEBRK
+		   << "ba " << dec << setw(2) << (unsigned) nut.numbase_ LINEBRK
+		   << "st 0x" << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
+
+		   << "sp " << dec << nut.stacktop_ << " 0x"
+		   << hex << setw(4) << setfill('0') << nut.stack_[0] << " 0x"
+		   << hex << setw(4) << setfill('0') << nut.stack_[1] << " 0x"
+		   << hex << setw(4) << setfill('0') << nut.stack_[2] << " 0x"
+		   << hex << setw(4) << setfill('0') << nut.stack_[3]	LINEBRK
+
+		   << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ LINEBRK
+		   << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			LINEBRK
+		   << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	LINEBRK
+		   << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
+		   LINEBRK;
+
+		return os;
+#undef LINEBRK
+}
+
+istream& operator >> (istream& is,       NewT& nut)
+{
+static const char token[] = {
+	"cy "
+	"ra "
+	"rb "
+	"rc "
+	"rm "
+	"rn "
+	"rg "
+	"ba "
+	"st "
+	"sp "
+	"fo "
+	"pt "
+	"px "
+	"qx "
+	"END"
+	};
+char buffer[80];
+char *ptr;
+char c;
+	do{
+		is.getline(buffer,sizeof buffer);
+		ptr = strchr(buffer,' ');
+
+		if(ptr)
+			*ptr++ =0;
+		else
+			ptr = buffer;
+
+		const char *tmp = *buffer ? strstr(token, buffer):0;
+		if(tmp)
+		{
+			stringstream ss(ptr);
+			switch((tmp-token)/3)
+			{
+			case 0:	ss >> (unsigned short&) nut.carry_; break;	// "cy "
+			case 1: ss >> nut.a_; break;		// "ra "
+			case 2: ss >> nut.b_; break;		// "rb "
+			case 3: ss >> nut.c_; break;		// "rc "
+			case 4: ss >> nut.m_; break;		// "rm "
+			case 5: ss >> nut.n_; break;		// "rn "
+			case 6: ss >> (unsigned short&)nut.g_[0]
+						>> (unsigned short&)nut.g_[1]; break;	// "rg "
+			case 7: ss >> (unsigned short&)nut.numbase_; break;		// "ba "
+			case 8: ss >> hex >> showbase >> nut.st_; break;// "st "
+			case 9: ss >> dec >> nut.stacktop_
+					   >>  hex >> showbase >> nut.stack_[0]
+						>>  hex >> showbase >> nut.stack_[1]
+						>>  hex >> showbase >> nut.stack_[2]
+						>>  hex >> showbase >> nut.stack_[3];
+						break;		// "sp "
+			case 10: ss >> (unsigned short&)nut.fo_; break;		// "fo "
+			case 11: ss >> c;
+				nut.pqsel_ = c == 'p' ? 0:1; break;		// "pt "
+			case 12: ss >> nut.pq_[0]; break;		// "px "
+			case 13: ss >> nut.pq_[1]; break;		// "qx "
+			case 14: return is;
+			default: throw;
+			}
+		}
+	}while(is);
+	return is;
 }
 
 ostream& operator << (ostream &os, const opcode& opc)

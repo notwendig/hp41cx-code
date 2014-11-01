@@ -9,6 +9,7 @@
 #define NEWTRAM_H_
 
 #include <stdexcept>
+#include <iostream>
 #include <deque>
 #include <algorithm>
 
@@ -25,27 +26,12 @@ public:
 	NewTRam(address_t start, address_t size);
 	virtual ~NewTRam();
 	virtual const Register& get(address_t addr);
-	virtual void      set(address_t addr, const Register& reg);
-	friend ostream& operator << (ostream& os, const NewTRam& ram)
-	{
-		int n = 0;
-		os << "<RAM " << *(NewTPeriphery*)&ram << " >" << endl;
-		for_each(
-			ram.data_.begin(),
-			ram.data_.end(),
-			[&os,&n](Register r)
-			{
-			if((regvalue_t) r)
-			  os << "\t<CELL offset=\"" << dec << setw(5) << setfill(' ') << n << "\"> "
-				 << r << " </CELL>" << endl;
-			n++;
-			}
-		);
-		os << " </RAM>" << endl;
-		return os;
-	}
-
+	virtual void    set(address_t addr, const Register& reg);
+	friend ostream& operator << (ostream& os, const NewTRam& ram);
+	friend istream& operator >> (istream& is,       NewTRam& ram);
 protected:
+	static const char *ifmt_;
+	static const char *ofmt_;
 private:
 	std::deque<Register>  data_;
 };

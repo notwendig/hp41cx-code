@@ -32,7 +32,7 @@ enum {
 };
 
 #define ROMCODE "../hp41_rom"
-#define RAMCODE "../hp41_rom"
+#define RAMCODE "../hp41_ram"
 
 const unsigned ram_size = 320;
 

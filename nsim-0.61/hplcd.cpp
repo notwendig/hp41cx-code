@@ -292,9 +292,9 @@ bool hplcd::load_fcn(char *buf)
 void hplcd::save_fcn(ostream &f)
 {
 	f << prefix << "-e: " << (char)(display_enable ? 'e' : 'd') << endl
-	  << prefix << "-a" << lcd_a << endl
-	  << prefix << "-b" << lcd_b << endl
-	  << prefix << "-c" << lcd_c << endl
+	  << prefix << "-a:" << lcd_a << endl
+	  << prefix << "-b:" << lcd_b << endl
+	  << prefix << "-c:" << lcd_c << endl
 	  << prefix << "-f: " << hex << setw(3) << setfill('0') << (unsigned)lcd_ann << endl;
 }
 

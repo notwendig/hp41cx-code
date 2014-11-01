@@ -7,6 +7,8 @@
 
 #include "HP41TextDisplay.h"
 #include <iostream>
+#include <sstream>
+#include <iomanip>
 
 namespace NEWT
 {
@@ -21,6 +23,80 @@ HP41TextDisplay::HP41TextDisplay(address_t  start, address_t size)
 HP41TextDisplay::~HP41TextDisplay()
 {
 }
+
+//bool status_;
+//Register lcd_a;
+//Register lcd_b;
+//Register lcd_c;
+//address_t lcd_ann;
+
+ostream& operator << (ostream& os, const HP41TextDisplay& lcd)
+{
+
+	os << *(const NewTPeriphery*) &lcd << endl
+	   << "st " << lcd.status_ << endl
+	   << "ra  " << lcd.lcd_a << endl
+	   << "rb  " << lcd.lcd_a << endl
+	   << "rc  " << lcd.lcd_a << endl
+	   << "an  " << hex << showbase << setw(4) << setfill('0') << lcd.lcd_ann << endl;
+	return os;
+}
+
+istream& operator >> (istream& is, HP41TextDisplay& lcd)
+{
+	static const char token[] = {
+		"st "
+		"ra "
+		"rb "
+		"rc "
+		"an "
+		"END"
+	};
+	char buffer[80];
+	char *ptr;
+	lcd.off();
+
+	is >> *(NewTPeriphery*) &lcd;
+
+	while(is){
+		is.getline(buffer, sizeof buffer);
+		ptr = strchr(buffer,' ');
+
+		if(ptr)
+			*ptr++ =0;
+		else
+			ptr = buffer;
+
+		const char *tmp = strstr(token, buffer);
+		stringstream ss(ptr);
+		if(tmp)
+			switch((tmp-token)/3)
+			{
+			case 0: ss >> lcd.status_;break; // "st "
+			case 1: ss >> lcd.lcd_a; break;	// "ra "
+			case 2: ss >> lcd.lcd_b; break;	// "rb "
+			case 3: ss >> lcd.lcd_c; break;	// "rc "
+			case 4: ss >> hex >> showbase >> lcd.lcd_ann; break;	// "an "
+			case 5: lcd.show();return is; // "END"
+			default:  break;
+			}
+	};
+
+	return is;
+}
+
+void HP41TextDisplay::off()
+{
+	status_ = false;
+	show();
+}
+
+void HP41TextDisplay::toggle()
+{
+	status_ = !status_;
+	show();
+}
+
 
 void HP41TextDisplay::lcd_rot(Register &reg, dir_t dir)
 {
@@ -289,6 +365,7 @@ void HP41TextDisplay::show(void)
 {
 	char buf[80];
 
+
 	std::cout << "LCD " << (status_ ? "on" : "off")
 			  << " [" << display_to_buf(buf) << "], ";
 	std::cout << "ann"
@@ -301,7 +378,6 @@ void HP41TextDisplay::show(void)
 
 	emit sig_display(display_to_buf());
 	emit sig_mode(ann_to_buf());
-
 }
 
 int HP41TextDisplay::row_map_[8] = { 0x40, 0x50, 0x20, 0x30, 0x60, -1, -1, -1 };
@@ -310,7 +386,7 @@ int HP41TextDisplay::punct_map_[4] = { ' ', '.', ':', ',' };
 
 HP41TextDisplay::ann_t HP41TextDisplay::ann_to_buf(void) const
 {
-	return (ann_t) lcd_ann;
+	return (ann_t) (status() ? lcd_ann : 0);
 }
 
 const unsigned short* HP41TextDisplay::display_to_buf(void) const
@@ -335,7 +411,10 @@ const unsigned short* HP41TextDisplay::display_to_buf(void) const
 
 			 buf[b] = tmp + ((lcd_b.get(i) >> 2) << 8);
 		}
-	} else for (i = 0; i < (signed)DSIZE; i++) buf[i] = 0x20;
+	}
+	else
+		for (i = 0; i < (signed)DSIZE; i++)
+			buf[i] = 0x20;
 	return buf;
 }
 
