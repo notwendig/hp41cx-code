@@ -34,11 +34,12 @@ ostream& operator << (ostream& os, const HP41TextDisplay& lcd)
 {
 
 	os << *(const NewTPeriphery*) &lcd << endl
-	   << "st " << lcd.status_ << endl
+	   << "st " << dec << 1 /*lcd.status_*/ << endl
 	   << "ra  " << lcd.lcd_a << endl
-	   << "rb  " << lcd.lcd_a << endl
-	   << "rc  " << lcd.lcd_a << endl
-	   << "an  " << hex << showbase << setw(4) << setfill('0') << lcd.lcd_ann << endl;
+	   << "rb  " << lcd.lcd_b << endl
+	   << "rc  " << lcd.lcd_c << endl
+	   << "an  " << hex << showbase << setw(4) << setfill('0') << lcd.lcd_ann << endl
+	   << "END" << endl;
 	return os;
 }
 
@@ -54,7 +55,6 @@ istream& operator >> (istream& is, HP41TextDisplay& lcd)
 	};
 	char buffer[80];
 	char *ptr;
-	lcd.off();
 
 	is >> *(NewTPeriphery*) &lcd;
 
@@ -77,13 +77,14 @@ istream& operator >> (istream& is, HP41TextDisplay& lcd)
 			case 2: ss >> lcd.lcd_b; break;	// "rb "
 			case 3: ss >> lcd.lcd_c; break;	// "rc "
 			case 4: ss >> hex >> showbase >> lcd.lcd_ann; break;	// "an "
-			case 5: lcd.show();return is; // "END"
+			case 5: return is; // "END"
 			default:  break;
 			}
 	};
 
 	return is;
 }
+
 
 void HP41TextDisplay::off()
 {

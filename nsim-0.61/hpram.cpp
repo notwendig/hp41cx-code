@@ -84,12 +84,6 @@ ostream& operator << (ostream& os, const reg& reg)
 
 istream& operator >> (istream& is, reg& reg)
 {
-	char c[2];
-
-	assert( 2 == is.readsome(static_cast<char*>(c),2) && c[0] == ':' && c[1] == ' ');
-
-	for(int i = reg.size()-1; i >= 0; i--)
-		is >> hex >> setw(1) >> reg[i];
 	return is;
 }
 
@@ -97,9 +91,19 @@ ostream& operator << (ostream& os, const hpram& ram)
 {
 	os << setfill('0');
 	for(address i = 0; i < ram.m_max; i++)
-		if(ram.exists(i))
+		if(ram.exists(i) && !const_cast<hpram&>(ram)[i].isnull())
+		{
 			os << hex << setw(3) << i << ':' << ram.m_ram[i] << endl;
+		}
 	return os;
+}
+
+bool reg::isnull()const
+{
+	for (unsigned i = 0; i < size(); i++)
+		if(m_data[i])
+			return false;
+	return true;
 }
 
 void reg::rot (direction_t dir)

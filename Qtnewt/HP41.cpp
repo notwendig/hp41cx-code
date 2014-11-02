@@ -33,7 +33,7 @@ HP41::HP41(qtio* parent)
 	,curSchablone_(0)
 	,parent_(parent)
 	,hp41txtDipl_(new HP41TextDisplay((NEWT::address_t)NEWT::LCD_DISPLAY,1))
-	,hp41txtDiplhalfnut_(new HP41TextDisplay((NEWT::address_t)NEWT::HALFNUT,1))
+	,hp41txtDiplhalfnut_(new HP41TextHalfDisplay((NEWT::address_t)NEWT::HALFNUT,1))
 	,key_(HPK_NONE)
 	,keyf_(false)
 	,poweron_(0)
@@ -71,20 +71,28 @@ HP41::HP41(qtio* parent)
 
 HP41::~HP41()
 {
+	if(isRunning())
+		quit();
 }
 
 
 void HP41::run ()
 {
 	pc_ = 0;
-	carry_ = 1;
-	run_ = true;
+	run_= 1;
+	hp41txtDipl_->off();
+	hp41txtDipl_->toggle();
+	hp41txtDiplhalfnut_->show();
 	do {
 		step();
 		QCoreApplication::processEvents();
-	}while (run_);
+	}while (run_ == 1);
+	hp41txtDipl_->off();
+	hp41txtDiplhalfnut_->off();
 	saveRam(RAMCODE);
-	emit sig_hpquit();
+	if(	run_== -1)
+		emit sig_hpquit();
+	run_= 0;
 }
 
 void HP41::poweron()
@@ -107,29 +115,38 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 		return;
 #endif // TKEYFAKE
 
-	if(key == HPK_MODUL)
+	switch(key)
 	{
+
+	case HPK_MODUL:
 		curSchablone_++;
 		curSchablone_ %= 3;
 		emit sig_schablone(schablone_[curSchablone_]);
 		return;
-	}
+	case HPK_ON:
+		if(!run_)
+		{
+			parent_->start();
+			return;
+		}
+		run_ = 2;
+		break;
 
-	if(key == HPK_ESC)
-	{
-		run_ = false;
-		key_ = HPK_NONE;
-	}
-
-	pthread_mutex_lock(&keymutex_);
-	key_ = key;
-	keyf_= true;
-
+	case HPK_ESC:
+		if(!run_)
+			emit sig_hpquit();
+		run_ = -1;
+		break;
+	default:
+		pthread_mutex_lock(&keymutex_);
+		key_ = key;
+		keyf_= true;
 #ifdef TKEYFAKE
-	t = 0;
+		t = 0;
 #endif // TKEYFAKE
-
-	pthread_mutex_unlock(&keymutex_);
+		pthread_mutex_unlock(&keymutex_);
+		break;
+	}
 	poweron();
 }
 
@@ -143,21 +160,22 @@ bool HP41::loadRam(const char* file)
 
 		while(f) {
 			f.getline(buffer,sizeof buffer);
-			if(!strcasecmp(buffer,"RAM"))
+			int n  = strlen(buffer);
+			if(n == 3 && !strcasecmp(buffer,"RAM"))
 			{
 				NewTRam *r = new NewTRam(0,0);
 				f >> *r;
 				addRam(r->start(),r);
 			}
-			else if(!strcasecmp("NUT-CORE",buffer))
+			else if(n == 8 && !strcasecmp("NUT-CORE",buffer))
 			{
 				f >> *(NewT*) this;
 			}
-			else if(!strcasecmp("NUT-LCD",buffer))
+			else if(n == 7 && !strcasecmp("NUT-LCD",buffer))
 			{
 				f >> *hp41txtDipl_;
 			}
-			else if(!strcasecmp("NUT-LCDHALF",buffer))
+			else if(n == 11 && !strcasecmp("NUT-LCDHALF",buffer))
 			{
 				f >> *hp41txtDiplhalfnut_;
 			}
@@ -177,17 +195,17 @@ bool HP41::saveRam(const char* file)
 		return false;
 
 	f << "NUT-CORE" << endl
-	  << *(NewT*)this << "END" << endl << endl;
-
-	f << "NUT-LCD" << endl
-	  << *hp41txtDipl_ << "END" << endl << endl;
+	  << *(NewT*)this << endl;
 
 	f << "NUT-LCDHALF" << endl
-	  << *hp41txtDiplhalfnut_ << "END" << endl << endl;
+	  << *hp41txtDiplhalfnut_ << endl;
+
+	f << "NUT-LCD" << endl
+	  << *hp41txtDipl_ << endl;
 
 	for( it = ram_.begin(); it != ram_.end(); it++)
 		if(it->second)
-			f << "RAM" << endl << *it->second << "END" << endl << endl;
+			f << "RAM" << endl << *it->second << endl;
 
 	f.close();
 	return true;
@@ -697,21 +715,20 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	int    rc;
 	struct timespec timeToWait;
 	pc_ = 0;
+
 	do {
 		timeToWait.tv_sec = time(NULL) + 30;
 		timeToWait.tv_nsec = 0ULL;
 
 		pthread_mutex_lock(&mutex_);
 		rc = pthread_cond_timedwait(&cond_, &mutex_, &timeToWait);
-		if(rc != ETIMEDOUT)
-			poweron_ = 0;
+
+		if(rc == ETIMEDOUT)
+			hp41txtDipl_->off();
 
 		pthread_mutex_unlock(&mutex_);
 
-		hp41txtDipl_->off();
-	} while(rc == ETIMEDOUT);
-	hp41txtDipl_->off();
-	hp41txtDipl_->toggle();
+	} while( rc == ETIMEDOUT);
 
 	qDebug() << "POWERON";
 	return false;

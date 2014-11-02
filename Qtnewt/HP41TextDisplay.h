@@ -89,6 +89,40 @@ protected:
 private:
 };
 
+class HP41TextHalfDisplay: public QObject, public NewTPeriphery
+{
+	Q_OBJECT
+public:
+	HP41TextHalfDisplay(address_t  start, address_t size)
+		:NewTPeriphery(start, size){};
+	virtual ~HP41TextHalfDisplay(){};
+	void off(){};
+	void toggle(){};
+	void show(void){};
+	bool status(void) const { return false;}
+
+	virtual const Register& get(address_t addr){static Register n; return n;}
+	virtual void      set(address_t addr, const Register& reg){};
+
+	friend istream& operator >> (istream& is, HP41TextHalfDisplay& lcd)
+	{
+		is >> *(NewTPeriphery*) &lcd;
+		is.ignore(80,'\n');
+		return is;
+	}
+	friend ostream& operator << (ostream& os, const HP41TextHalfDisplay& lcd)
+	{
+
+		os << *(const NewTPeriphery*) &lcd << endl
+		   << "END" << endl;
+		return os;
+	}
+
+protected:
+private:
+};
+
+
 } /* namespace NEWT */
 
 #endif /* HP41TEXTDISPLAY_H_ */

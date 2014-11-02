@@ -79,6 +79,12 @@ public:
 	hpkey* findKey(const QPoint &p);
 	hpkey* findPressedKey(void);
 
+	void start()
+	{
+		if(hp41_->isFinished())
+			hp41_->start();
+	}
+
 signals:
 	void sig_onkey(NEWT::keycode_t key);
 private slots:
@@ -122,6 +128,7 @@ protected:
 	QRect   m_numbRect;
 	QString m_numbDisplay;
 	unsigned short m_binDisplay[NEWT::HP41TextDisplay::DSIZE];
+	NEWT::HP41TextDisplay::ann_t m_mode;
 	QRect   m_modeRect;
 	QString m_modeDisplay;
 	QFont   m_modeFont;

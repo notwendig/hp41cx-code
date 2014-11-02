@@ -27,8 +27,10 @@ public:
 	virtual ~NewTRam();
 	virtual const Register& get(address_t addr);
 	virtual void    set(address_t addr, const Register& reg);
+
 	friend ostream& operator << (ostream& os, const NewTRam& ram);
 	friend istream& operator >> (istream& is,       NewTRam& ram);
+
 protected:
 	static const char *ifmt_;
 	static const char *ofmt_;

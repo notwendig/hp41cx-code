@@ -67,7 +67,7 @@ NewT::NewT()
 	,pc_(0)
 	,st_(0)
 	,fo_(0)
-	,carry_(0)
+	,carry_(1)
 	,bank_(0)
 	,pqsel_(0)
 	,pq_{0,0}
@@ -2635,29 +2635,28 @@ ostream& operator << (ostream& os, const NewT& nut)
 {
 #define LINEBRK << endl
 
-		os << showbase
-		   << "cy " << setw(1) << (unsigned)(nut.carry_)		LINEBRK
-		   << "ra " << nut.a_									LINEBRK
-		   << "rb " << nut.b_									LINEBRK
-		   << "rc " << nut.c_									LINEBRK
-		   << "rm " << nut.m_									LINEBRK
-		   << "rn " << nut.n_									LINEBRK
-		   << "rg " << (unsigned)nut.g_[0] << ' ' << (unsigned)nut.g_[1] LINEBRK
-		   << "ba " << dec << setw(2) << (unsigned) nut.numbase_ LINEBRK
-		   << "st 0x" << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
+	os << showbase
+	   << "cy " << setw(1) << (unsigned)(nut.carry_)		LINEBRK
+	   << "ra " << nut.a_									LINEBRK
+	   << "rb " << nut.b_									LINEBRK
+	   << "rc " << nut.c_									LINEBRK
+	   << "rm " << nut.m_									LINEBRK
+	   << "rn " << nut.n_									LINEBRK
+	   << "rg " << (unsigned)nut.g_[0] << ' ' << (unsigned)nut.g_[1] LINEBRK
+	   << "ba " << dec << setw(2) << (unsigned) nut.numbase_ LINEBRK
+	   << "st 0x" << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
 
-		   << "sp " << dec << nut.stacktop_ << " 0x"
-		   << hex << setw(4) << setfill('0') << nut.stack_[0] << " 0x"
-		   << hex << setw(4) << setfill('0') << nut.stack_[1] << " 0x"
-		   << hex << setw(4) << setfill('0') << nut.stack_[2] << " 0x"
-		   << hex << setw(4) << setfill('0') << nut.stack_[3]	LINEBRK
+	   << "sp " << dec << nut.stacktop_ << " 0x"
+	   << hex << setw(4) << setfill('0') << nut.stack_[0] << " 0x"
+	   << hex << setw(4) << setfill('0') << nut.stack_[1] << " 0x"
+	   << hex << setw(4) << setfill('0') << nut.stack_[2] << " 0x"
+	   << hex << setw(4) << setfill('0') << nut.stack_[3]	LINEBRK
 
-		   << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ LINEBRK
-		   << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			LINEBRK
-		   << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	LINEBRK
-		   << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
-		   LINEBRK;
-
+	   << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ LINEBRK
+	   << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			LINEBRK
+	   << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	LINEBRK
+	   << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
+	   << endl << "END" << endl;
 		return os;
 #undef LINEBRK
 }

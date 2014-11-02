@@ -1150,12 +1150,14 @@ bool nsim::parse_stack(char *buf)
 	char *tmp =  strchr(buf,':');
 	if(tmp) buf = tmp+1;
 
+	if (!parse_hex(&buf, &m_stacktop, 4))
+		return false;
+
 	for (int i = 0; i < STACK_DEPTH; i++)
 	{
 		if (!parse_hex(&buf, &m_stack[i], 4))
 			return (false);
 	}
-	m_stacktop = 0;
 	return true;
 }
 
@@ -1304,9 +1306,9 @@ void nsim::write_flags(ostream &f)
 void nsim::write_stack(ostream &f)
 {
 	int i;
-
+	f << ' ' << hex << setw(4) << setfill('0') << m_stacktop;
 	for (i = 0; i < STACK_DEPTH; i++)
-		f << ' ' << hex << setw(4) << setfill('0') << m_stack[(m_stacktop +i) % STACK_DEPTH];
+		f << ' ' << hex << setw(4) << setfill('0') << m_stack[i];
 	f << endl;
 }
 

@@ -129,7 +129,7 @@ protected:
 private:
 	qtio* parent_;
 	HP41TextDisplay *hp41txtDipl_;
-	HP41TextDisplay *hp41txtDiplhalfnut_;
+	HP41TextHalfDisplay *hp41txtDiplhalfnut_;
 	address_t pfadc_;
 	address_t reg_addr_;
 
@@ -164,8 +164,7 @@ private:
 	pthread_cond_t      cond_;
 	pthread_mutex_t     mutex_;
 	pthread_mutex_t     keymutex_;
-	bool				run_;
-
+	volatile int		run_;
 };
 
 } /* namespace NEWT */

@@ -46,6 +46,7 @@ qtio::qtio(int argc, char **argv, QWidget *parent)
 	,m_numbRect(m_key[0])
 	,m_numbDisplay("")
 	,m_binDisplay{NOTWENDIG}
+	,m_mode(NEWT::HP41TextDisplay::ann_NONE)
 	,m_modeRect(m_key[0])
 	,m_modeDisplay("")
 	,m_modeFont{"FreeMono", 10, QFont::Bold, false}
@@ -87,13 +88,13 @@ qtio::qtio(int argc, char **argv, QWidget *parent)
 
 qtio::~qtio()
 {
-//	future_.waitForFinished();
-
 	delete ui;
+
 	for( int i = 0; i < 17; i++)
 	{
 		delete m_14seg[i];
 	}
+	delete hp41_;
 }
 
 void    qtio::slot_schablone(const QPixmap* schablone)
@@ -104,31 +105,38 @@ void    qtio::slot_schablone(const QPixmap* schablone)
 
 void    qtio::slot_display(const unsigned short *bin)
 {
-	memcpy(m_binDisplay,bin,sizeof(m_binDisplay));
-	update(m_numbRect);
-	usleep(200);
+	if(memcmp(m_binDisplay,bin,sizeof(m_binDisplay)))
+	{
+		memcpy(m_binDisplay,bin,sizeof(m_binDisplay));
+		update(m_numbRect);
+		usleep(200);
+	}
 }
 
 void    qtio::slot_mode(NEWT::HP41TextDisplay::ann_t mode)
 {
-	m_modeDisplay.clear();
-	QTextStream ann(&m_modeDisplay);
+	if(m_mode != mode)
+	{
+		m_mode = mode;
+		m_modeDisplay.clear();
+		QTextStream ann(&m_modeDisplay);
 
-	ann	<< (mode & NEWT::HP41TextDisplay::ann_BAT ? "BAT":"   ") << ' '
-		<< (mode & NEWT::HP41TextDisplay::ann_USER ? "USER":"    ") << ' '
-		<< (mode & NEWT::HP41TextDisplay::ann_G ? 'G':' ')
-		<< (mode & NEWT::HP41TextDisplay::ann_RAD ? "RAD":"   ") << ' '
-		<< (mode & NEWT::HP41TextDisplay::ann_SHIFT ? "SHIFT":"     ") << ' '
-		<< (mode & NEWT::HP41TextDisplay::ann_0 ? '0':' ')
-		<< (mode & NEWT::HP41TextDisplay::ann_1 ? '1':' ')
-		<< (mode & NEWT::HP41TextDisplay::ann_2 ? '2':' ')
-		<< (mode & NEWT::HP41TextDisplay::ann_3 ? '3':' ')
-		<< (mode & NEWT::HP41TextDisplay::ann_4 ? '4':' ') << ' '
-		<< (mode & NEWT::HP41TextDisplay::ann_PRGM ? "PRGM":"    ") << ' '
-		<< (mode & NEWT::HP41TextDisplay::ann_ALPHA ? "ALPHA":"     ");
+		ann	<< (mode & NEWT::HP41TextDisplay::ann_BAT ? "BAT":"   ") << ' '
+			<< (mode & NEWT::HP41TextDisplay::ann_USER ? "USER":"    ") << ' '
+			<< (mode & NEWT::HP41TextDisplay::ann_G ? 'G':' ')
+			<< (mode & NEWT::HP41TextDisplay::ann_RAD ? "RAD":"   ") << ' '
+			<< (mode & NEWT::HP41TextDisplay::ann_SHIFT ? "SHIFT":"     ") << ' '
+			<< (mode & NEWT::HP41TextDisplay::ann_0 ? '0':' ')
+			<< (mode & NEWT::HP41TextDisplay::ann_1 ? '1':' ')
+			<< (mode & NEWT::HP41TextDisplay::ann_2 ? '2':' ')
+			<< (mode & NEWT::HP41TextDisplay::ann_3 ? '3':' ')
+			<< (mode & NEWT::HP41TextDisplay::ann_4 ? '4':' ') << ' '
+			<< (mode & NEWT::HP41TextDisplay::ann_PRGM ? "PRGM":"    ") << ' '
+			<< (mode & NEWT::HP41TextDisplay::ann_ALPHA ? "ALPHA":"     ");
 
-	update(m_modeRect);
-	usleep(200);
+		update(m_modeRect);
+		usleep(200);
+	}
 }
 
 void qtio::paintEvent(QPaintEvent *e)

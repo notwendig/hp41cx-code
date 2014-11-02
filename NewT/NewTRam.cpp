@@ -46,6 +46,7 @@ istream& operator >> (istream& is, NewTRam& ram)
 	while( is && is.getline(buffer,sizeof buffer))
 	{
 		if( !strcmp(buffer,"END"))
+
 			break;
 		int rc = sscanf(buffer,ram.ifmt_, &o, &v);
 		if( 2 == rc)
@@ -74,10 +75,11 @@ ostream& operator << (ostream& os, const NewTRam& ram)
 		{
 			snprintf(buffer, sizeof buffer, ram.ofmt_, n , (regvalue_t) r);
 			os << buffer << endl;
-			n++;
 		}
+		n++;
 		}
 	);
+	os << "END" << endl;
 	return os;
 }
 

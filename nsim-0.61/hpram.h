@@ -43,18 +43,19 @@ typedef uint8_t digit;
 class reg
 {
 public:
-    explicit reg(unsigned wsize=WSIZE);
-    explicit reg(const digit *d, unsigned wsize);
-    explicit reg(const reg&);
+	explicit reg(unsigned wsize=WSIZE);
+	explicit reg(const digit *d, unsigned wsize);
+	explicit reg(const reg&);
 	~reg();
 
 	digit& operator [] (unsigned i);
-    operator const digit*(void) const { return m_data;}
+	operator const digit*(void) const { return m_data;}
 	reg& operator = (const reg& from);
 	void zero(void);
+	bool isnull()const;
 	unsigned size(void) const {return m_wsize;}
 	friend ostream& operator << (ostream& os, const reg& reg);
-    friend istream& operator >> (istream& is, reg& reg);
+	friend istream& operator >> (istream& is, reg& reg);
 
 	typedef enum {
 		LEFT,
