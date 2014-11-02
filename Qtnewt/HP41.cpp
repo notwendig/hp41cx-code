@@ -41,11 +41,11 @@ HP41::HP41(qtio* parent)
 	,mutex_(PTHREAD_MUTEX_INITIALIZER)
 	,keymutex_(PTHREAD_MUTEX_INITIALIZER)
 {
-	addRam((NEWT::address_t)0x000, new NEWT::NewTRam(0x000,   16)); /* status registers */
-	addRam((NEWT::address_t)0x040, new NEWT::NewTRam(0x040,  128)); /* extended function module */
-	addRam((NEWT::address_t)0x0c0, new NEWT::NewTRam(0x0c0, ram_size)); /* main RAM */
-	addRam((NEWT::address_t)0x201, new NEWT::NewTRam(0x201,  239)); /* extended memory module 1 */
-	addRam((NEWT::address_t)0x301, new NEWT::NewTRam(0x301,  239)); /* extended memory module 2 */
+	addRam((NEWT::address_t)0x000, 16); /* status registers */
+	addRam((NEWT::address_t)0x040, 128); /* extended function module */
+	addRam((NEWT::address_t)0x0c0, ram_size); /* main RAM */
+	addRam((NEWT::address_t)0x201, 239); /* extended memory module 1 */
+	addRam((NEWT::address_t)0x301, 239); /* extended memory module 2 */
 
 	addDev((NEWT::address_t)NEWT::LCD_DISPLAY, hp41txtDipl_);
 	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
@@ -155,17 +155,32 @@ bool HP41::loadRam(const char* file)
 	bool ok = false;
 	char buffer[80];
 	ifstream f(file);
+
 	if(f)
 	{
-
 		while(f) {
 			f.getline(buffer,sizeof buffer);
 			int n  = strlen(buffer);
 			if(n == 3 && !strcasecmp(buffer,"RAM"))
 			{
-				NewTRam *r = new NewTRam(0,0);
-				f >> *r;
-				addRam(r->start(),r);
+				address_t addr;
+				regvalue_t val;
+
+				while(f)
+				{
+					f >> hex >> showbase >> addr
+					  >> hex >> showbase >> val;
+					if( f.fail())
+					{
+						char tmp[4];
+						f.clear();
+						f.getline(tmp,3);
+						if(!f || !strcasecmp(tmp,"END"))
+							throw;
+						break;
+					}
+					ram_.at(addr) = val;
+				}
 			}
 			else if(n == 8 && !strcasecmp("NUT-CORE",buffer))
 			{
@@ -189,7 +204,7 @@ bool HP41::loadRam(const char* file)
 bool HP41::saveRam(const char* file)
 {
 	ofstream f(file);
-	map<address_t, NewTRam* >::iterator it;
+	hram it;
 
 	if (!f)
 		return false;
@@ -203,30 +218,23 @@ bool HP41::saveRam(const char* file)
 	f << "NUT-LCD" << endl
 	  << *hp41txtDipl_ << endl;
 
+	f << "RAM" << endl;
 	for( it = ram_.begin(); it != ram_.end(); it++)
-		if(it->second)
-			f << "RAM" << endl << *it->second << endl;
+	{
+		if((regvalue_t) it->second)
+			f << "0x" << hex << noshowbase << setw(6) << it->first << ' '
+			  << "0x" << hex << noshowbase << setw(16) << (regvalue_t) it->second << endl;
+	}
+	f << "END" << endl << endl;
 
 	f.close();
 	return true;
 }
 
-NewTRam* 	HP41::ram(address_t addr)
-{
-	map<address_t, NewTRam* >::iterator it;
-
-	for( it = ram_.begin(); it != ram_.end(); it++)
-	{
-		address_t raddr = it->first;
-		NewTRam*   ram = it->second;
-		unsigned n = addr - raddr;
-		if(ram && (raddr <= addr) && (n < ram->size()))
-			break;
-	}
-
-	return it != ram_.end() ? it->second : 0;
-
-}
+//NEWT::regvalue_t HP41::ram(address_t addr)
+//{
+//	return ram_.at(addr)
+//}
 
 NewTPeriphery* 	HP41::dev(address_t addr)
 {
@@ -306,17 +314,10 @@ void HP41::addDev(address_t addr, NewTPeriphery* dev)
 	dev_[addr] = dev;
 }
 
-void HP41::addRam(address_t addr, NewTRam* ram)
+void HP41::addRam(address_t addr, address_t size)
 {
-	NewTRam *tmp = ram_[addr];
-	if(ram_[addr])
-	{
-		qDebug() << "Warning replace RAM at " << hex << addr << " size " << dec << tmp->size()
-				 << "by " << hex << addr << " size " << dec << ram->size() << endl;
-		ram_[addr] = 0;
-		delete tmp;
-	}
-	ram_.at(addr) = ram;
+	for( address_t i = addr; i < (addr+size); i++)
+		ram_[i] = 0;
 }
 
 /*
@@ -365,10 +366,10 @@ bool HP41::op_REGN_equ_C(const opcode& opc) // REGN=C
 	FUCTRACE;
 	unsigned n = opc.row();
 	address_t addr = reg_addr_ = (reg_addr_ & ~0xF) | n;
-	NewTRam*        pRam = ram(addr);
+	hram      pRam = ram(addr);
 	NewTPeriphery * pDev = dev(pfadc_);
 
-	if (pRam && pDev)
+	if (pRam != ram_.end() && pDev)
 		cerr << "warning: conflicting write RAM " << reg_addr_
 			 << " PF " << pfadc_
 			 << " reg " << n;
@@ -381,8 +382,8 @@ bool HP41::op_REGN_equ_C(const opcode& opc) // REGN=C
 				 << " reg " << n;
 #endif
 
-	if(pRam)
-		pRam->set(addr - pRam->start(), c_);
+	if(pRam != ram_.end())
+		pRam->second = c_;
 
 	if( pDev)
 		pDev->set(n, c_);
@@ -421,18 +422,18 @@ bool HP41::op_C_equ_REGN(const opcode& opc) // C=REGN
 	unsigned n = opc.row();
 	address_t addr = reg_addr_ = (reg_addr_ & ~0xF) | n;
 
-	NewTRam*        pRam = ram(addr);
+	hram            pRam = ram(addr);
 	NewTPeriphery*  pDev = dev(pfadc_);
 
-	if (pRam && pDev)
+	if (pRam != ram_.end() && pDev)
 	{
 		cerr << "warning: conflicting read RAM " << reg_addr_
 			 << " PF " << pfadc_
 			 << " reg " << n;
 	}
 
-	if(pRam)
-		c_ = pRam->get(addr - pRam->start());
+	if(pRam != ram_.end())
+		c_ = pRam->second;
 	if( pDev)
 		c_ = pDev->get(n);
 
@@ -464,17 +465,17 @@ bool HP41::op_C_equ_DATA(const opcode& opc) // C=DATA
 {
 	FUCTRACE;
 
-	NewTRam*        pRam = ram(reg_addr_);
+	hram            pRam = ram(reg_addr_);
 	NewTPeriphery*  pDev = dev(pfadc_);
 
-	if (pRam && pDev)
+	if (pRam != ram_.end() && pDev)
 	{
 		cerr << "warning: conflicting read RAM " << reg_addr_
 			 << " PF " << pfadc_;
 	}
 
-	if(pRam)
-		c_ = pRam->get(reg_addr_ - pRam->start());
+	if(pRam != ram_.end())
+		c_ = pRam->second;
 	if( pDev)
 		c_ = pDev->get(0x10);
 
@@ -528,10 +529,10 @@ RAM chip select.
 bool HP41::op_DATA_equ_C(const opcode& opc) // DATA=C
 {
 	FUCTRACE;
-	NewTRam*        pRam = ram(reg_addr_);
+	hram            pRam = ram(reg_addr_);
 	NewTPeriphery * pDev = dev(pfadc_);
 
-	if (pRam && pDev)
+	if (pRam != ram_.end() && pDev)
 		cerr << "warning: conflicting write RAM " << reg_addr_
 			 << " PF " << pfadc_;
 
@@ -542,8 +543,8 @@ bool HP41::op_DATA_equ_C(const opcode& opc) // DATA=C
 				 << " PF " << pfadc_;
 #endif
 
-	if(pRam)
-		pRam->set(reg_addr_ - pRam->start(), c_);
+	if(pRam != ram_.end())
+		pRam->second =  c_;
 
 	if( pDev)
 		pDev->set(0x10, c_);
@@ -708,7 +709,7 @@ bool HP41:: op_invalid(const opcode& opc)
 bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 {
 	FUCTRACE;
-
+	mcycles_++;
 	opcode opc2 = rom1(bank_ | pc_++);
 	if( 0 != (int)opc2)
 		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;

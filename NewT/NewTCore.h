@@ -78,7 +78,14 @@ protected:
 	};
 };
 
-
+/*
+ * The buses ran at about 355KHz, but each machine cycle was 56
+ * clock pulses long; the machine would execute about 6300 machine
+ * instructions per second. Needless to say
+ *
+ * The calculator had just 12K of 10bit words worth of ROM (20K for the
+ * HP41CX, since it included the x-functions and the time modules).
+ */
 
 class NewT
 {
@@ -135,8 +142,10 @@ protected:
 	void        pt(int n) { pq_[pqsel_] = n;}
 
 	unsigned long bank_;
+	uint64_t	mcycles_;
 
 private:
+
 	int pqsel_;
 	unsigned pq_[2];
 

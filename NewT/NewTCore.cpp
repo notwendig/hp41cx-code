@@ -69,6 +69,7 @@ NewT::NewT()
 	,fo_(0)
 	,carry_(1)
 	,bank_(0)
+	,mcycles_(0)
 	,pqsel_(0)
 	,pq_{0,0}
 
@@ -732,6 +733,7 @@ the contents of the isa_bus during the second machine cycle as an instruction.
 bool NewT:: op_LDI(const opcode& opc) // LDI
 {
 	FUCTRACE;
+	mcycles_++;
 	uint16_t constante = rom1(bank_| pc_++);
 
 	c_.set(0, 2, Register(constante));
@@ -793,7 +795,7 @@ M=C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-M=C     | 0101_0110_00 | 1
+		M=C     | 0101_0110_00 | 1
 */
 bool NewT:: op_M_equ_C(const opcode& opc) // M=C
 {
@@ -814,7 +816,7 @@ Low Level Detect
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?LLD     | 0101_1000_00 | 1
+	   ?LLD     | 0101_1000_00 | 1
 */
 bool NewT:: op_if_LLD(const opcode& opc) // ?LLD
 {
@@ -839,7 +841,7 @@ STK=C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-STK=C     | 0101_1100_00 | 1
+	  STK=C     | 0101_1100_00 | 1
 */
 bool NewT:: op_STK_equ_C(const opcode& opc) // STK=C
 {
@@ -861,7 +863,7 @@ A=A+C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-A=A+C TEF                                   0101_0TEF_10                   1
+	A=A+C TEF   | 0101_0TEF_10 |      1
 */
 bool NewT:: op_A_equ_A_adc_C(const opcode& opc) // A=A+C
 {
@@ -881,7 +883,7 @@ A=A-1
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-A=A-1 TEF                                   0110_1TEF_10                1
+	A=A-1 TEF   | 0110_1TEF_10 |     1
 */
 bool NewT:: op_A_equ_A_add_1(const opcode& opc) // A=A+1
 {
@@ -903,7 +905,7 @@ C=M
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=M     | 0110_0110_00 | 1
+		C=M     | 0110_0110_00 |    1
 */
 bool NewT:: op_C_equ_M(const opcode& opc) // C=M
 {
@@ -927,7 +929,7 @@ bool NewT:: op_C_equ_M(const opcode& opc) // C=M
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CLRABC     | 0110_1000_00 | 1
+	 CLRABC     | 0110_1000_00 | 1
 */
 bool NewT:: op_CLRABC(const opcode& opc) // CLRABC
 {
@@ -952,7 +954,7 @@ bool NewT:: op_CLRABC(const opcode& opc) // CLRABC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=STK     | 0110_1100_00 | 1
+	  C=STK     | 0110_1100_00 | 1
 */
 bool NewT:: op_C_equ_STK(const opcode& opc) // C=STK
 {
@@ -973,7 +975,7 @@ A=A-B
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-A=A-B TEF                                   0110_0TEF_10                   1
+   A=A-B TEF    | 0110_0TEF_10 |       1
 */
 bool NewT:: op_A_equ_A_sbc_B(const opcode& opc) // A=A-B
 {
@@ -993,7 +995,7 @@ A=A-1
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-A=A-1 TEF                                   0110_1TEF_10                1
+A=A-1 TEF       | 0110_1TEF_10 |     1
 */
 bool NewT:: op_A_equ_A_sub_1(const opcode& opc) // A=A-1
 {
@@ -1018,7 +1020,7 @@ CMEX
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CMEX     | 0111_0110_00 | 1
+	   CMEX     | 0111_0110_00 | 1
 */
 bool NewT:: op_CMEX(const opcode& opc) // CMEX
 {
@@ -1040,7 +1042,7 @@ GOTOC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GOTOC     | 0111_1000_00 | 1
+	  GOTOC     | 0111_1000_00 | 1
 */
 bool NewT:: op_GOTOC(const opcode& opc) // GOTOC
 {
@@ -1061,7 +1063,8 @@ WCMD
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-WCMD     | 0111_1111_00 | 1
+	   WCMD     | 0111_1111_00 | 1
+
 \note	This instruction is a NOP as far as the processor is concerned, but is interpreted by
 the Memory Management Unit or Turbo Control Unit. Writes automatically transfer the
 contents of the C register to the destination. Reads latch the relevant data, which can then
@@ -1125,7 +1128,7 @@ A=A-B
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-A=A-C TEF                                   0111_0TEF_10                1
+	A=A-C TEF   | 0111_0TEF_10 |      1
 */
 bool NewT:: op_A_equ_A_sbc_C(const opcode& opc) // A=A-C
 {
@@ -1145,7 +1148,7 @@ C=C+C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=C+C TEF                                   0111_1TEF_10                1
+   C=C+C TEF    | 0111_1TEF_10 |     1
 */
 bool NewT:: op_C_equ_C_adc_C(const opcode& opc) // C=C+C
 {
@@ -1166,7 +1169,7 @@ C=A+C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=A+C TEF                                   1000_0TEF_10                1
+	 C=A+C TEF  | 1000_0TEF_10 |    1
 */
 bool NewT:: op_C_equ_A_adc_C(const opcode& opc) // C=A+C
 {
@@ -1186,7 +1189,7 @@ C=C+1
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=C+1 TEF                                   1000_1TEF_10                1
+	 C=C+1 TEF  | 1000_1TEF_10 |      1
 */
 bool NewT:: op_C_equ_C_add_1(const opcode& opc) // C=C+1
 {
@@ -1207,7 +1210,8 @@ F=SB
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-F=SB     | 1001_0110_00 | 1
+	   F=SB     | 1001_0110_00 | 1
+
 \note	The fo_bus output timing is not independent of the Turbo mode, so the timing is
 identical to normal operation only during the execution of this instruction. Thus a timing
 loop that times the duration of the fo_bus output should be tagged to execute at normal
@@ -1232,7 +1236,7 @@ SETHEX
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-SETHEX     | 1001_1000_00 | 1
+	 SETHEX     | 1001_1000_00 | 1
 */
 bool NewT:: op_SETHEX(const opcode& opc) // SETHEX
 {
@@ -1253,7 +1257,7 @@ C=A-C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=A-C TEF                                   1001_0TEF_10                   1
+	C=A-C TEF   | 1001_0TEF_10 |     1
 */
 bool NewT:: op_C_equ_A_sbc_C(const opcode& opc) // C=A-C
 {
@@ -1273,7 +1277,7 @@ C=C-1
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=C-1 TEF                                   1001_1TEF_10                1
+	 C=C-1 TEF  | 1001_1TEF_10 |     1
 */
 bool NewT:: op_C_equ_C_sub_1(const opcode& opc) // C=C-1
 {
@@ -1294,7 +1298,7 @@ SB=F
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-SB=F     | 1010_0110_00 | 1
+	   SB=F     | 1010_0110_00 | 1
 */
 bool NewT:: op_SB_equ_F(const opcode& opc) // SB=F
 {
@@ -1316,7 +1320,7 @@ SETDEC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-SETDEC     | 1010_1000_00 | 1
+	 SETDEC     | 1010_1000_00 | 1
 */
 bool NewT:: op_SETDEC(const opcode& opc) // SETDEC
 {
@@ -1337,7 +1341,8 @@ CLRDATA
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CLRDATA     | 1010_1100_00 | 1
+	CLRDATA     | 1010_1100_00 | 1
+
 \note	This instruction is a NOP for the processor. The original data storage chips used in
 the HP-41 series cleared all 16 registers on the selected data storage chip as a result of this
 instruction. Because the NEWT design uses standard parallel RAM devices this function
@@ -1362,7 +1367,7 @@ C=-C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=-C TEF                                    1010_0TEF_10                1
+	 C=-C TEF   | 1010_0TEF_10 |     1
 */
 bool NewT:: op_C_equ_0_sbc_C(const opcode& opc) // C=-C
 {
@@ -1383,7 +1388,7 @@ C=-C-1
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=-C-1 TEF                                  1010_1TEF_10                1
+   C=-C-1 TEF   | 1010_1TEF_10 |   1
 */
 bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
 {
@@ -1407,7 +1412,7 @@ FEXSB
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-FEXSB     | 1011_0110_00 | 1
+	  FEXSB     | 1011_0110_00 | 1
 */
 bool NewT:: op_FEXSB(const opcode& opc) // FEXSB
 {
@@ -1431,7 +1436,7 @@ bool NewT:: op_FEXSB(const opcode& opc) // FEXSB
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?B#0 TEF                                    1011_0TEF_10                      1
+	 ?B#0 TEF   | 1011_0TEF_10 |     1
 */
 bool NewT:: op_if_B_neq_0(const opcode& opc) // ?B#0
 {
@@ -1451,7 +1456,7 @@ bool NewT:: op_if_B_neq_0(const opcode& opc) // ?B#0
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?C#0 TEF                                    1011_0TEF_10                      1
+	 ?C#0 TEF   | 1011_0TEF_10 |     1
 */
 bool NewT:: op_if_C_neq_0(const opcode& opc) // ?C#0
 {
@@ -1472,7 +1477,8 @@ CXISA
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CXISA     | 1100_1100_00 | 2
+	  CXISA     | 1100_1100_00 | 2
+
 \note	During the second machine cycle of this instruction the contents of C<6:3> are used
 as a program memory address on isa_bus. The contents of this program memory location
 are then loaded into C<2:0>, right-justified, with the two most significant bits set to 0.
@@ -1497,7 +1503,7 @@ Test A Less Than C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?A<C TEF                                     1100_0TEF_10                       1
+	 ?A<C TEF   | 1100_0TEF_10 |     1
 */
 bool NewT:: op_if_A_less_C(const opcode& opc) // ?A<C
 {
@@ -1517,7 +1523,7 @@ Test A Less Than C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?A<B TEF                                     1100_0TEF_10                       1
+	  ?A<B TEF  | 1100_0TEF_10 |     1
 */
 bool NewT:: op_if_A_less_B(const opcode& opc) // ?A<B
 {
@@ -1537,7 +1543,7 @@ ST=C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-ST=C     | 1101_0110_00 | 1
+	   ST=C     | 1101_0110_00 | 1
 */
 bool NewT:: op_ST_equ_C(const opcode& opc) // ST=C
 {
@@ -1564,7 +1570,7 @@ RTNC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-RTNC     | 1101_1000_00 | 1
+	   RTNC     | 1101_1000_00 | 1
 */
 bool NewT:: op_RTNC(const opcode& opc) // RTNC
 {
@@ -1586,7 +1592,8 @@ C=C&A
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=C|A     | 1110_1100_00 | 1
+	  C=C|A     | 1110_1100_00 | 1
+
 \note	In the original NUT implementation this instruction cannot immediately follow an
 arithmetic (type 10) instruction. This restriction is not present in the NEWT implementa-
 tion.
@@ -1610,7 +1617,7 @@ bool NewT:: op_C_equ_C_or_A(const opcode& opc) // C=C|A
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?A#0 TEF                                    1101_0TEF_10                      1
+	 ?A#0 TEF   | 1101_0TEF_10 |      1
 */
 bool NewT:: op_if_A_neq_0(const opcode& opc) // ?A#0
 {
@@ -1630,7 +1637,7 @@ Test A Not Equal To C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-?A#C TEF                                    1101_1TEF_10                      1
+	?A#C TEF    | 1101_1TEF_10 |    1
 */
 bool NewT:: op_if_A_neq_C(const opcode& opc) // ?A#C
 {
@@ -1650,7 +1657,7 @@ C=ST
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=ST     | 1110_0110_00 | 1
+	   C=ST     | 1110_0110_00 | 1
 */
 bool NewT:: op_C_equ_ST(const opcode& opc) // C=ST
 {
@@ -1677,7 +1684,7 @@ RTNNC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-RTNNC     | 1110_1000_00 | 1
+	  RTNNC     | 1110_1000_00 | 1
 */
 bool NewT:: op_RTNNC(const opcode& opc) // RTNNC
 {
@@ -1699,7 +1706,7 @@ C=C&A
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-C=C&A     | 1110_1100_00 | 1
+	  C=C&A     | 1110_1100_00 | 1
 */
 bool NewT:: op_C_equ_C_and_A(const opcode& opc) // C=C&A
 {
@@ -1720,7 +1727,7 @@ ASR
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-ASR TEF                                  1110_0TEF_10                1
+	ASR TEF     | 1110_0TEF_10 |    1
 */
 bool NewT:: op_ASR(const opcode& opc) // ASR
 {
@@ -1741,7 +1748,7 @@ BSR
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-BSR TEF                                  1110_1TEF_10                1
+BSR TEF         | 1110_1TEF_10 |     1
 */
 bool NewT:: op_BSR(const opcode& opc) // BSR
 {
@@ -1763,7 +1770,7 @@ CLRST
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CLRST     | 1111_0001_00 | 1
+CLRST           | 1111_0001_00 | 1
 */
 bool NewT:: op_CLRST(const opcode& opc) // CLRST
 {
@@ -1785,7 +1792,7 @@ DECPT
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-DECPT     | 1111_0101_00 | 1
+DECPT           | 1111_0101_00 | 1
 */
 bool NewT:: op_DECPT(const opcode& opc) // DECPT
 {
@@ -1809,7 +1816,7 @@ CSTEX
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CSTEX     | 1111_0110_00 | 1
+CSTEX           | 1111_0110_00 | 1
 \note	In the original NUT implementation this instruction cannot immediately follow an
 arithmetic (type 10) instruction. This restriction is not present in the NEWT implementa-
 tion.
@@ -1836,6 +1843,7 @@ INCPT
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
 INCPT     | 1111_0111_00 | 1
+
 \note	This is not a binary or decimal increment. The pointer increments to the next higher
 digit position.
 				 current ptr     next ptr        current digit -> next digit
@@ -1878,7 +1886,7 @@ RTN
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-RTN     | 1111_1000_00 | 1
+RTN             | 1111_1000_00 | 1
 */
 bool NewT:: op_RTN(const opcode& opc) // RTN
 {
@@ -1899,7 +1907,7 @@ CSR
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-CSR TEF                                1111_0TEF_10                1
+CSR TEF         | 1111_0TEF_10 |     1
 */
 bool NewT:: op_CSR(const opcode& opc) // CSR
 {
@@ -1922,7 +1930,7 @@ ASL
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-ASL TEF                                  1111_1TEF_10                1
+ASL TEF         | 1111_1TEF_10 |    1
 */
 bool NewT:: op_ASL(const opcode& opc) // ASL
 {
@@ -1943,7 +1951,7 @@ GOLC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GOLC jump_addr     | aaaa_aaaa_01 | 2
+GOLC jump_addr  | aaaa_aaaa_01 | 2
 													 aaaa_aaaa_11
 \note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
 ond word of the instruction contains bits 15-8 of the jump address.
@@ -1954,6 +1962,7 @@ second machine cycle as an instruction.
 bool NewT:: op_GOLC(const opcode& opc, const opcode& addr) // GOLC
 {
 	FUCTRACE;
+	mcycles_++;
 	if(carry_)
 		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
 
@@ -1972,7 +1981,7 @@ GOLNC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GOLCNC jump_addr     | aaaa_aaaa_01 | 2
+GOLCNC jump_addr| aaaa_aaaa_01 | 2
 													 aaaa_aaaa_10
 \note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
 ond word of the instruction contains bits 15-8 of the jump address.
@@ -1983,6 +1992,7 @@ second machine cycle as an instruction.
 bool NewT:: op_GOLNC(const opcode& opc, const opcode& addr) // GOLNC
 {
 	FUCTRACE;
+	mcycles_++;
 	if(!carry_)
 		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
 	return false;
@@ -2006,7 +2016,7 @@ GSUBC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GSUBC jump_addr     | aaaa_aaaa_01 | 2
+GSUBC jump_addr | aaaa_aaaa_01 | 2
 													 aaaa_aaaa_01
 \note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
 ond word of the instruction contains bits 15-8 of the jump address.
@@ -2021,6 +2031,7 @@ against executing from a non-existent ROM.
 bool NewT:: op_GSUBC(const opcode& opc, const opcode& addr) // GSUBC
 {
 	FUCTRACE;
+	mcycles_++;
 	if(carry_)
 	{
 		apush(pc_);
@@ -2048,7 +2059,7 @@ GSUBNC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GSUB jump_addr     | aaaa_aaaa_01 | 2
+GSUB jump_addr  | aaaa_aaaa_01 | 2
 													 aaaa_aaaa_00
 \note	The first word of the instruction contains bits 7-0 of the jump address, and the sec-
 ond word of the instruction contains bits 15-8 of the jump address.
@@ -2063,6 +2074,7 @@ against executing from a non-existent ROM.
 bool NewT:: op_GSUBNC(const opcode& opc, const opcode& addr) // GSUBNC
 {
 	FUCTRACE;
+	mcycles_++;
 	if(!carry_)
 	{
 		apush(pc_);
@@ -2084,7 +2096,7 @@ GONC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GONC rel_offset     | aaaa_aaa0_11 | 1
+GONC rel_offset | aaaa_aaa0_11 | 1
 \note	The relative offset is a 7-bit 2’s complement number that is sign-extended to 16 bits
 and added to the PC of this instruction if the CY flag is false. This allows a jump in the
 range of -64 to +63 from the address of this instruction.
@@ -2114,7 +2126,7 @@ GOC
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-GOC rel_offset     | aaaa_aaa1_11 | 1
+GOC rel_offset  | aaaa_aaa1_11 | 1
 \note	The relative offset is a 7-bit 2’s complement number that is sign-extended to 16 bits
 and added to the PC of this instruction if the CY flag is true. This allows a jump in the
 range of -64 to +63 from the address of this instruction.
@@ -2129,6 +2141,7 @@ bool NewT:: op_GOC(const opcode& opc) // GOC
 		pc_ = (int)pc_ + dis -1;
 	return false;
 }
+
 bool NewT:: op_SD_equ_0(const opcode& opc) // SD=0
 {
 	FUCTRACE;
@@ -2228,7 +2241,8 @@ SELPF
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-SELPF n     | nnnn_1001_00 | 2 or more
+SELPF n         | nnnn_1001_00 | 2 or more
+
 \note	This instruction transfers control from the CPU to an intelligent peripheral. The
 CPU continues to fetch instructions, incrementing the PC with each fetch, but in general
 ignores the instructions fetched from the isa_bus. Control is returned to the CPU when the
@@ -2245,6 +2259,7 @@ tion or data may be communicated from the peripheral to the CPU.
 bool NewT:: op_SELPF(const opcode& opc) // SELPF
 {
 	FUCTRACE;
+	mcycles_++;
 	// Todo:???
 	return false;
 }
@@ -2282,6 +2297,7 @@ const int NewT::itmap_[REG_SIZE] = { 0xe, 0xc, 0x8, 0x0, 0x1, 0x2, 0x5, 0xa, 0x4
 
 address_t NewT::process(opcode opc)
 {
+	mcycles_++;
 	nop_ret_ >>= 1;
 	switch(opc.set())
 	{

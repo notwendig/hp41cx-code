@@ -14,8 +14,6 @@ QMAKE_CXXFLAGS += -std=gnu++11 -Wno-unused-parameter -DTKEYFAKE
 SOURCES += \
 	NewTCore.cpp \
 	NewTPeriphery.cpp \
-	NewTRam.cpp \
-	NewTRam_test.cpp \
 	NewTRom.cpp \
 	NewTRom_test.cpp \
 	NutRegister.cpp \
@@ -24,7 +22,6 @@ SOURCES += \
 HEADERS += \
 	NewTCore.h \
 	NewTPeriphery.h \
-	NewTRam.h \
 	NewTRom.h \
 	NutRegister.h \
 	register.h

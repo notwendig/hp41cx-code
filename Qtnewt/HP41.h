@@ -10,7 +10,6 @@
 
 #include "register.h"
 #include "NewTRom.h"
-#include "NewTRam.h"
 #include "HP41TextDisplay.h"
 #include "NewTCore.h"
 
@@ -105,7 +104,7 @@ public:
 	bool saveRam(const char* file);
 
 	void addDev(address_t addr, NewTPeriphery* dev);
-	void addRam(address_t addr, NewTRam* ram);
+	void addRam(address_t addr, address_t size);
 	void onkey(keycode_t key);
 
 public slots:
@@ -118,10 +117,14 @@ signals:
 protected:
 	void run ();
 
-	NewTRam *ram(address_t addr);
 	NewTPeriphery *dev(address_t addr);
-	virtual opcode 		rom(unsigned long addr);
-	virtual opcode 		rom1(unsigned long addr);
+	virtual opcode rom(unsigned long addr);
+	virtual opcode rom1(unsigned long addr);
+	typedef map<address_t, Register>::iterator hram;
+	hram ram(address_t addr)
+	{
+		return ram_.find(addr);
+	}
 
 	const QPixmap *schablone_[3];
 	unsigned curSchablone_;
@@ -158,7 +161,8 @@ private:
 
 	map<address_t, NewTPeriphery* > dev_;
 	map<unsigned long, NewTRom*> rom_;
-	map<address_t, NewTRam* > ram_;
+	//map<address_t, NewTRam* > ram_;
+	map<address_t, Register > ram_;
 
 	int                 poweron_;
 	pthread_cond_t      cond_;
