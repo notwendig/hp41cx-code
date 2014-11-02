@@ -94,7 +94,7 @@ unsigned NewT::first(const opcode& tef) const
 	case X:     return 0;
 	case WPT:   return 0;
 	case W:     return 0;
-	case PQ:    return p();
+	case PQ:    return q();
 	case XS:    return 2;
 	case M:     return 3;
 	case S:     return 13;
@@ -111,7 +111,7 @@ unsigned NewT::last(const opcode& tef) const
 	case X:     return 2;
 	case WPT:   return p();
 	case W:     return 13;
-	case PQ:    return q();
+	case PQ:    return p() > q() ? 13: q();
 	case XS:    return 2;
 	case M:     return 12;
 	case S:     return 13;
@@ -1486,6 +1486,7 @@ are then loaded into C<2:0>, right-justified, with the two most significant bits
 bool NewT:: op_CXISA(const opcode& opc) // CXISA
 {
 	FUCTRACE;
+	mcycles_++;
 	address_t a = c_.get(3,6);
 	c_.set(0,2, Register(rom1(bank_| a)));
 	return false;
