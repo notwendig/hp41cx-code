@@ -141,6 +141,7 @@ Register HP41TextDisplay::lcd_rd(regid_t reg, int chars, dir_t dir)
 			lcd_rot(lcd_c, dir);
 		}
 	}
+	show();
 	return ret;
 }
 

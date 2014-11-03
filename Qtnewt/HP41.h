@@ -10,6 +10,7 @@
 
 #include "register.h"
 #include "NewTRom.h"
+#include "NewTPhineas.h"
 #include "HP41TextDisplay.h"
 #include "NewTCore.h"
 
@@ -119,7 +120,6 @@ protected:
 
 	NewTPeriphery *dev(address_t addr);
 	virtual opcode rom(unsigned long addr);
-	virtual opcode rom1(unsigned long addr);
 	typedef map<address_t, Register>::iterator hram;
 	hram ram(address_t addr)
 	{
@@ -133,6 +133,7 @@ private:
 	qtio* parent_;
 	HP41TextDisplay *hp41txtDipl_;
 	HP41TextHalfDisplay *hp41txtDiplhalfnut_;
+	NewTPhineas *phineas_;
 	address_t pfadc_;
 	address_t reg_addr_;
 
@@ -169,6 +170,12 @@ private:
 	pthread_mutex_t     mutex_;
 	pthread_mutex_t     keymutex_;
 	volatile int		run_;
+
+#ifdef 	TRACEFILE
+	ofstream traceout;
+	virtual void	trace(address_t addr, const opcode& opc);
+#endif
+
 };
 
 } /* namespace NEWT */

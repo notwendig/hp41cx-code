@@ -9,7 +9,7 @@ TARGET = NewT
 TEMPLATE = lib
 CONFIG += staticlib
 
-QMAKE_CXXFLAGS += -std=gnu++11 -Wno-unused-parameter -DTKEYFAKE
+include(../QtCommon.pri)
 
 SOURCES += \
 	NewTCore.cpp \
@@ -17,18 +17,21 @@ SOURCES += \
 	NewTRom.cpp \
 	NewTRom_test.cpp \
 	NutRegister.cpp \
-	register.cpp
+	register.cpp \
+    NewTPhineas.cpp
 
 HEADERS += \
 	NewTCore.h \
 	NewTPeriphery.h \
 	NewTRom.h \
 	NutRegister.h \
-	register.h
+	register.h \
+    NewTPhineas.h
 unix {
 	target.path = $(HOME)/lib
 	INSTALLS += target
 }
 
 OTHER_FILES += \
-	libNewT.doxyfile
+	libNewT.doxyfile \
+	../QtCommon.pri

@@ -104,9 +104,14 @@ public:
 	friend istream& operator >> (istream& is,       NewT& nut);
 
 	static const char nutversion_[];
-	ostream& dump(ostream& os);
+
 
 protected:
+
+#ifdef 	TRACEFILE
+	void trace(ostream& os);
+#endif
+
 	//virtual Register* 	ext(address_t addr) = 0;
 	opcode ropc(address_t addr);
 
@@ -152,11 +157,10 @@ private:
 	static const int tmap_[16];
 	static const int itmap_[REG_SIZE];
 
+	virtual opcode	rom(unsigned long addr) = 0;
+	virtual void	trace(address_t addr, const opcode& opc){};
 
-
-	virtual opcode 	 rom(unsigned long addr) = 0;
-	virtual opcode 	 rom1(unsigned long addr) = 0;
-
+	// NUT Core Interface
 	virtual bool op_invalid(const opcode& opc)=0;
 	virtual bool op_PFAD_equ_C(const opcode& opc)=0; // PFAD=C
 	virtual bool op_REGN_equ_C(const opcode& opc)=0; // REGN=C
@@ -172,6 +176,7 @@ private:
 	virtual bool op_DISTOG(const opcode& opc)=0; // DISTOG
 	virtual bool op_POWOFF(const opcode& opc)=0; // POWOFF
 
+	// NUT Core implementation
 	bool op_NOP(const opcode& opc); // NOP
 	bool op_N_equ_C(const opcode& opc); // N=C
 	bool op_SPOPND(const opcode& opc); // SPOPND
@@ -195,35 +200,35 @@ private:
 	bool op_if_P_eq_Q(const opcode& opc); // ?P=Q
 	bool op_LDI(const opcode& opc); // LDI
 	bool op_A_equ_C(const opcode& opc); // A=C
-	bool op_A_equ_A_adc_B(const opcode& opc); // A=A+B
+	bool op_A_equ_A_add_B(const opcode& opc); // A=A+B
 	bool op_ENROM3(const opcode& opc); // ENROM3
 	bool op_M_equ_C(const opcode& opc); // M=C
 	bool op_if_LLD(const opcode& opc); // ?LLD
 	bool op_STK_equ_C(const opcode& opc); // STK=C
-	bool op_A_equ_A_adc_C(const opcode& opc); // A=A+C
+	bool op_A_equ_A_add_C(const opcode& opc); // A=A+C
 	bool op_A_equ_A_add_1(const opcode& opc); // A=A+1
 	bool op_ENROM2(const opcode& opc); // ENROM2
 	bool op_C_equ_M(const opcode& opc); // C=M
 	bool op_CLRABC(const opcode& opc); // CLRABC
 	bool op_C_equ_STK(const opcode& opc); // C=STK
-	bool op_A_equ_A_sbc_B(const opcode& opc); // A=A-B
+	bool op_A_equ_A_sub_B(const opcode& opc); // A=A-B
 	bool op_A_equ_A_sub_1(const opcode& opc); // A=A-1
 	bool op_ENROM4(const opcode& opc); // ENROM4
 	bool op_CMEX(const opcode& opc); // CMEX
 	bool op_GOTOC(const opcode& opc); // GOTOC
 	bool op_WCMD(const opcode& opc); // WCMD
-	bool op_A_equ_A_sbc_C(const opcode& opc); // A=A-C
-	bool op_C_equ_C_adc_C(const opcode& opc); // C=C+C
-	bool op_C_equ_A_adc_C(const opcode& opc); // C=A+C
+	bool op_A_equ_A_sub_C(const opcode& opc); // A=A-C
+	bool op_C_equ_C_add_C(const opcode& opc); // C=C+C
+	bool op_C_equ_A_add_C(const opcode& opc); // C=A+C
 	bool op_C_equ_C_add_1(const opcode& opc); // C=C+1
 	bool op_F_equ_SB(const opcode& opc); // F=SB
 	bool op_SETHEX(const opcode& opc); // SETHEX
-	bool op_C_equ_A_sbc_C(const opcode& opc); // C=A-C
+	bool op_C_equ_A_sub_C(const opcode& opc); // C=A-C
 	bool op_C_equ_C_sub_1(const opcode& opc); // C=C-1
 	bool op_SB_equ_F(const opcode& opc); // SB=F
 	bool op_SETDEC(const opcode& opc); // SETDEC
 	bool op_CLRDATA(const opcode& opc); // CLRDATA
-	bool op_C_equ_0_sbc_C(const opcode& opc); // C=-C
+	bool op_C_equ_0_sub_C(const opcode& opc); // C=-C
 	bool op_C_equ_0_sbc_C_sub_1(const opcode& opc); // C=-C-1
 	bool op_FEXSB(const opcode& opc); // FEXSB
 	bool op_if_B_neq_0(const opcode& opc); // ?B#0

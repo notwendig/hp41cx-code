@@ -83,7 +83,9 @@ NewT::~NewT()
 
 opcode NewT::ropc(address_t addr)
 {
-	return rom(bank_ | addr);
+	opcode opc = rom(bank_ | addr);
+	trace(addr, opc);
+	return opc;
 }
 
 unsigned NewT::first(const opcode& tef) const
@@ -94,7 +96,7 @@ unsigned NewT::first(const opcode& tef) const
 	case X:     return 0;
 	case WPT:   return 0;
 	case W:     return 0;
-	case PQ:    return q();
+	case PQ:    return p();
 	case XS:    return 2;
 	case M:     return 3;
 	case S:     return 13;
@@ -734,7 +736,7 @@ bool NewT:: op_LDI(const opcode& opc) // LDI
 {
 	FUCTRACE;
 	mcycles_++;
-	uint16_t constante = rom1(bank_| pc_++);
+	uint16_t constante = rom(bank_| pc_++);
 
 	c_.set(0, 2, Register(constante));
 	return false;
@@ -777,10 +779,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 	A=A+B TEF   | 0100_1TEF_10 |      1
 
 */
-bool NewT:: op_A_equ_A_adc_B(const opcode& opc) // A=A+B
+bool NewT:: op_A_equ_A_add_B(const opcode& opc) // A=A+B
 {
 	FUCTRACE;
-	return a_.adc(first(opc), last(opc), b_, carry_, numbase_);
+	return a_.adc(first(opc), last(opc), b_, 0, numbase_);
 }
 
 /* \brief M from C
@@ -865,10 +867,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
 	A=A+C TEF   | 0101_0TEF_10 |      1
 */
-bool NewT:: op_A_equ_A_adc_C(const opcode& opc) // A=A+C
+bool NewT:: op_A_equ_A_add_C(const opcode& opc) // A=A+C
 {
 	FUCTRACE;
-	return a_.adc(first(opc), last(opc),c_,carry_,numbase_);
+	return a_.adc(first(opc), last(opc),c_,0,numbase_);
 }
 
 /* \brief A=A-1
@@ -977,10 +979,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
    A=A-B TEF    | 0110_0TEF_10 |       1
 */
-bool NewT:: op_A_equ_A_sbc_B(const opcode& opc) // A=A-B
+bool NewT:: op_A_equ_A_sub_B(const opcode& opc) // A=A-B
 {
 	FUCTRACE;
-	return a_.sbc(first(opc), last(opc),b_,carry_,numbase_);
+	return a_.sbc(first(opc), last(opc),b_,0,numbase_);
 }
 
 /* \brief A=A-1
@@ -1130,7 +1132,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
 	A=A-C TEF   | 0111_0TEF_10 |      1
 */
-bool NewT:: op_A_equ_A_sbc_C(const opcode& opc) // A=A-C
+bool NewT:: op_A_equ_A_sub_C(const opcode& opc) // A=A-C
 {
 	FUCTRACE;
 	return a_.sbc(first(opc),last(opc),c_,0,numbase_);
@@ -1150,10 +1152,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
    C=C+C TEF    | 0111_1TEF_10 |     1
 */
-bool NewT:: op_C_equ_C_adc_C(const opcode& opc) // C=C+C
+bool NewT:: op_C_equ_C_add_C(const opcode& opc) // C=C+C
 {
 	FUCTRACE;
-	return c_.adc(first(opc),last(opc),c_,carry_,numbase_);
+	return c_.adc(first(opc),last(opc),c_,0,numbase_);
 }
 
 
@@ -1171,10 +1173,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
 	 C=A+C TEF  | 1000_0TEF_10 |    1
 */
-bool NewT:: op_C_equ_A_adc_C(const opcode& opc) // C=A+C
+bool NewT:: op_C_equ_A_add_C(const opcode& opc) // C=A+C
 {
 	FUCTRACE;
-	return c_.adc(first(opc),last(opc),a_,carry_,numbase_);
+	return c_.adc(first(opc),last(opc),a_,0,numbase_);
 }
 
 /* \brief C=C+1
@@ -1259,7 +1261,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
 	C=A-C TEF   | 1001_0TEF_10 |     1
 */
-bool NewT:: op_C_equ_A_sbc_C(const opcode& opc) // C=A-C
+bool NewT:: op_C_equ_A_sub_C(const opcode& opc) // C=A-C
 {
 	FUCTRACE;
 	return c_.xsbc(first(opc),last(opc),a_,0,numbase_);
@@ -1369,11 +1371,11 @@ Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
 	 C=-C TEF   | 1010_0TEF_10 |     1
 */
-bool NewT:: op_C_equ_0_sbc_C(const opcode& opc) // C=-C
+bool NewT:: op_C_equ_0_sub_C(const opcode& opc) // C=-C
 {
 	FUCTRACE;
 	Register reg;
-	return c_.xsbc(first(opc),last(opc),reg,carry_,numbase_);
+	return c_.xsbc(first(opc),last(opc),reg,0,numbase_);
 }
 
 /* \brief C=-C-1
@@ -1394,7 +1396,7 @@ bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
 {
 	FUCTRACE;
 	carry_ = 1;
-	return op_C_equ_0_sbc_C(opc);
+	return op_C_equ_0_sub_C(opc);
 }
 
 /* \brief FEXSB
@@ -1488,7 +1490,7 @@ bool NewT:: op_CXISA(const opcode& opc) // CXISA
 	FUCTRACE;
 	mcycles_++;
 	address_t a = c_.get(3,6);
-	c_.set(0,2, Register(rom1(bank_| a)));
+	c_.set(0,2, Register(rom(bank_| a)));
 	return false;
 }
 
@@ -2257,7 +2259,7 @@ data_bus as an input and the contents of the data_bus during the execution of th
 instruction is loaded into the C register. With these two instructions, either status informa-
 tion or data may be communicated from the peripheral to the CPU.
 */
-bool NewT:: op_SELPF(const opcode& opc) // SELPF
+bool NewT::op_SELPF(const opcode& opc) // SELPF
 {
 	FUCTRACE;
 	mcycles_++;
@@ -2494,7 +2496,7 @@ address_t NewT::process(opcode opc)
 	case 1:
 	{
 		// OPC_aaaa_aaaa_01
-		opcode addr = rom1(bank_| pc_++);
+		opcode addr = rom(bank_| pc_++);
 		switch(addr.set())
 		{
 		case 3: // OPC_aaaa_aaaa_01:
@@ -2538,42 +2540,42 @@ address_t NewT::process(opcode opc)
 		case 4: // OPC_0100_0ttt_10:OPC_0100_1ttt_10
 			carry_ = (!(8 & opc.col())) ?
 						 op_A_equ_C(opc) : //A=C
-						 op_A_equ_A_adc_B(opc); //A=A+B
+						 op_A_equ_A_add_B(opc); //A=A+B
 			break;
 		case 5: // OPC_0101_0ttt_10:OPC_0101_1ttt_10
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
-						 op_A_equ_A_adc_C(opc) : //A=A+C
+						 op_A_equ_A_add_C(opc) : //A=A+C
 						 op_A_equ_A_add_1(opc); //A=A+1
 			break;
 		case 6: // OPC_0110_0ttt_10:OPC_0110_1ttt_10
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
-						 op_A_equ_A_sbc_B(opc) : //A=A-B
+						 op_A_equ_A_sub_B(opc) : //A=A-B
 						 op_A_equ_A_sub_1(opc);//A=A-1
 			break;
 		case 7: // OPC_0111_0ttt_10:OPC_0111_1ttt_10
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
-						 op_A_equ_A_sbc_C(opc) : //A=A-C
-						 op_C_equ_C_adc_C(opc);//C=C+C
+						 op_A_equ_A_sub_C(opc) : //A=A-C
+						 op_C_equ_C_add_C(opc);//C=C+C
 			break;
 		case 8: // OPC_1000_0ttt_10:OPC_1000_1ttt_10
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
-						 op_C_equ_A_adc_C(opc) : //C=A+C
+						 op_C_equ_A_add_C(opc) : //C=A+C
 						 op_C_equ_C_add_1(opc);//C=C+1
 			break;
 		case 9: // OPC_1001_0ttt_10:OPC_1001_1ttt_10
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
-						 op_C_equ_A_sbc_C(opc) : //C=A-C
+						 op_C_equ_A_sub_C(opc) : //C=A-C
 						 op_C_equ_C_sub_1(opc); //C=C-1
 			break;
 		case 10: // OPC_1010_0ttt_10:OPC_1010_1ttt_10
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
-						 op_C_equ_0_sbc_C(opc) : //C=-C
+						 op_C_equ_0_sub_C(opc) : //C=-C
 						 op_C_equ_0_sbc_C_sub_1(opc); //C=-C-1
 			break;
 		case 11: // OPC_1011_0ttt_10:OPC_1011_1ttt_10
@@ -2615,38 +2617,6 @@ address_t NewT::process(opcode opc)
 	return 0;
 }
 
-ostream& NewT::dump(ostream& os)
-{
-const NewT& nut = *this;
-
-#define LINEBRK << ", "
-
-		os
-		   << "cy " << hex << setw(1) << (unsigned)(nut.carry_) LINEBRK
-		   << "ra " << nut.a_									LINEBRK
-		   << "rb " << nut.b_									LINEBRK
-		   << "rc " << nut.c_									LINEBRK
-		   << "rm " << nut.m_									LINEBRK
-		   << "rn " << nut.n_									LINEBRK
-		   << "rg " << (unsigned)nut.g_[0] << (unsigned)nut.g_[1] LINEBRK
-		   << "ba " << dec << setw(2) << (unsigned) nut.numbase_ LINEBRK
-		   << "st " << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
-
-		   << "sp " << dec << nut.stacktop_ << ", "
-		   << hex << setw(4) << setfill('0') << nut.stack_[0] << ", "
-		   << hex << setw(4) << setfill('0') << nut.stack_[1] << ", "
-		   << hex << setw(4) << setfill('0') << nut.stack_[2] << ", "
-		   << hex << setw(4) << setfill('0') << nut.stack_[3]	LINEBRK
-
-		   << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ LINEBRK
-		   << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			LINEBRK
-		   << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	LINEBRK
-		   << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
-		   LINEBRK;
-
-		return os;
-#undef LINEBRK
-}
 
 ostream& operator << (ostream& os, const NewT& nut)
 {

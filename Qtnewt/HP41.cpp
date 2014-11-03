@@ -40,6 +40,9 @@ HP41::HP41(qtio* parent)
 	,cond_(PTHREAD_COND_INITIALIZER)
 	,mutex_(PTHREAD_MUTEX_INITIALIZER)
 	,keymutex_(PTHREAD_MUTEX_INITIALIZER)
+#ifdef 	TRACEFILE
+	,traceout(TRACEFILE)
+#endif
 {
 	addRam((NEWT::address_t)0x000, 16); /* status registers */
 	addRam((NEWT::address_t)0x040, 128); /* extended function module */
@@ -49,6 +52,7 @@ HP41::HP41(qtio* parent)
 
 	addDev((NEWT::address_t)NEWT::LCD_DISPLAY, hp41txtDipl_);
 	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
+	addDev((NEWT::address_t)NEWT::PHINEAS, phineas_);
 
 	loadRom(ROMCODE);
 	loadRam(RAMCODE);
@@ -75,7 +79,6 @@ HP41::~HP41()
 		quit();
 }
 
-
 void HP41::run ()
 {
 	pc_ = 0;
@@ -86,6 +89,7 @@ void HP41::run ()
 	do {
 		step();
 		QCoreApplication::processEvents();
+		usleep(60);
 	}while (run_ == 1);
 	hp41txtDipl_->off();
 	hp41txtDiplhalfnut_->off();
@@ -103,18 +107,11 @@ void HP41::poweron()
 	pthread_mutex_unlock(&mutex_);
 }
 
-#ifdef TKEYFAKE
-int t = 0;
-#endif // TKEYFAKE
-
+//! \brief called on Key-board or mouse-key presssed/released.
+//! \param
 void HP41::slot_onkey(NEWT::keycode_t key)
 {
 	qDebug() << key;
-#ifdef TKEYFAKE
-	if(key == HPK_NONE)
-		return;
-#endif // TKEYFAKE
-
 	switch(key)
 	{
 
@@ -131,7 +128,9 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 		}
 		run_ = 2;
 		break;
-
+	case HPK_NONE:
+		key_ = key;
+		break;
 	case HPK_ESC:
 		if(!run_)
 			emit sig_hpquit();
@@ -139,11 +138,11 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 		break;
 	default:
 		pthread_mutex_lock(&keymutex_);
-		key_ = key;
-		keyf_= true;
-#ifdef TKEYFAKE
-		t = 0;
-#endif // TKEYFAKE
+		if(key_ == HPK_NONE)
+		{
+			key_ = key;
+			keyf_= true;
+		}
 		pthread_mutex_unlock(&keymutex_);
 		break;
 	}
@@ -251,34 +250,13 @@ NewTPeriphery* 	HP41::dev(address_t addr)
 
 #define EMBED_BREAKPOINT  asm volatile ("int3;")
 
-opcode 	HP41::rom1(unsigned long addr)
+opcode 	HP41::rom(unsigned long addr)
 {
 	const NewTRom *rom = rom_[addr/DEF_PAGE_SIZE];
 	opcode ret = rom ? (*const_cast<NewTRom*>(rom))[addr%DEF_PAGE_SIZE]:0;
 	return ret;
 }
 
-static ofstream trf("/tmp/NewT.txt");
-//static ofstream trf("/dev/null");
-opcode 	HP41::rom(unsigned long addr)
-{
-	static int cur = 0;
-	opcode ret = rom1(addr);
-
-#ifdef BREAK
-	if(cur == BREAK)
-		EMBED_BREAKPOINT;
-#endif
-
-	if(!nop_ret_ || (int)ret)
-	{
-		trf << dec << setw(6) << cur << ", a=" << hex << setw(4) << addr << ", o=" << hex << setw(3) << (int)ret << ", r=";
-		dump(trf);
-		trf << endl;
-		cur++;
-	}
-	return ret;
-}
 
 void HP41::loadRom(const char* file) throw()
 {
@@ -354,7 +332,8 @@ REGN=C
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-REGN=C n     | nnnn_1010_00 | 1
+REGN=C n        | nnnn_1010_00 | 1
+
 \note	Bits 11-4 of the register address must have been previously loaded into reg_addr by
 a DADD=C instruction. The data is actually written to the parallel memory bus using the
 RAM chip select.
@@ -650,11 +629,7 @@ bool HP41:: op_RSTKB(const opcode& opc) // RSTKB
 {
 	FUCTRACE;
 	pthread_mutex_lock(&keymutex_);
-	if(key_ != HPK_NONE
-#ifdef TKEYFAKE
-			&& t++ > 5
-#endif //TKEYFAKE
-			)
+	if(key_ == HPK_NONE)
 	{
 		key_ = HPK_NONE;
 		keyf_ = false;
@@ -710,15 +685,16 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 {
 	FUCTRACE;
 	mcycles_++;
-	opcode opc2 = rom1(bank_ | pc_++);
+	opcode opc2 = rom(bank_ | pc_++);
 	if( 0 != (int)opc2)
 		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;
 	int    rc;
 	struct timespec timeToWait;
 	pc_ = 0;
 
+	if(key_ == HPK_NONE)
 	do {
-		timeToWait.tv_sec = time(NULL) + 30;
+		timeToWait.tv_sec = time(NULL) + 90;
 		timeToWait.tv_nsec = 0ULL;
 
 		pthread_mutex_lock(&mutex_);
@@ -730,11 +706,48 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 		pthread_mutex_unlock(&mutex_);
 
 	} while( rc == ETIMEDOUT);
-
 	qDebug() << "POWERON";
 	return false;
 }
 
+
+#ifdef 	TRACEFILE
+
+ofstream HP41::traceout;
+
+void HP41::trace(address_t add, const opcode& opc)
+{
+	static unsigned cur = 0;
+
+	const NewT& nut = *this;
+
+	traceout << dec << setw(6) << cur++
+			 << ", a=" << hex << setw(4) << addr
+			 << ", o=" << hex << setw(3) << (int)opc
+			 << "cy " << hex << setw(1) << (unsigned)(nut.carry_) << ", "
+			 << "ra " << nut.a_									<< ", "
+			 << "rb " << nut.b_									<< ", "
+			 << "rc " << nut.c_									<< ", "
+			 << "rm " << nut.m_									<< ", "
+			 << "rn " << nut.n_									<< ", "
+			 << "rg " << (unsigned)nut.g_[0] << (unsigned)nut.g_[1] << ", "
+			 << "ba " << dec << setw(2) << (unsigned) nut.numbase_ << ", "
+			 << "st " << hex << setw(4) << setfill('0') << nut.st_ << ", "
+
+			 << "sp " << dec << nut.stacktop_ << ", "
+			 << hex << setw(4) << setfill('0') << nut.stack_[0] << ", "
+			 << hex << setw(4) << setfill('0') << nut.stack_[1] << ", "
+			 << hex << setw(4) << setfill('0') << nut.stack_[2] << ", "
+			 << hex << setw(4) << setfill('0') << nut.stack_[3]	<< ", "
+
+			 << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ << ", "
+			 << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			<< ", "
+			 << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	<< ", "
+			 << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
+			 << endl;
+	return os;
+}
+#endif
 
 
 } /* namespace NEWT */
