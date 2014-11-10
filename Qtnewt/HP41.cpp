@@ -283,7 +283,7 @@ void HP41::loadRom(const char* file) throw()
 	addr = 0;
 	while( addr <= amax)
 	{
-		cout << addr << ": " << setw(3) << rom(addr) << " | ";
+		cout << dec << setw(4) << addr << ": " << setw(3) << rom(addr) << " | ";
 		cout << disassemble(addr).c_str() << endl;
 	}
 }

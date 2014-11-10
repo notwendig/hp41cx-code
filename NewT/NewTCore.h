@@ -118,6 +118,8 @@ protected:
 	// get opcode at the given address
 	opcode ropc(address_t addr);
 
+	const char* timefield(opcode opc);
+
 	// Decode partial operation range from opcodes
 	unsigned first(const opcode& tef) const;
 	unsigned last(const opcode& tef) const;
