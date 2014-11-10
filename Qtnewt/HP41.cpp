@@ -275,6 +275,7 @@ void HP41::loadRom(const char* file) throw()
 			if(!rom)
 				rom = rom_[addr / DEF_PAGE_SIZE] = new NewTRom(DEF_PAGE_SIZE);
 			rom->setRom(addr%DEF_PAGE_SIZE,code);
+			cout << disassemble(code).c_str() << endl;
 		}
 		else
 			if(f.eof())

@@ -18,7 +18,8 @@ SOURCES += \
 	NewTRom_test.cpp \
 	NutRegister.cpp \
 	register.cpp \
-    NewTPhineas.cpp
+    NewTPhineas.cpp \
+    NewTDis.cpp
 
 HEADERS += \
 	NewTCore.h \
