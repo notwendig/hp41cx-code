@@ -6,9 +6,10 @@ namespace NEWT {
 
 using namespace std;
 
-string NewT::disassemble(const opcode opc)
+string NewT::disassemble(address_t&pc)
 {
 	stringstream os;
+	opcode opc = rom(pc++);
 
 	switch(opc.set())
 	{
@@ -39,7 +40,7 @@ string NewT::disassemble(const opcode opc)
 		case 1:
 		{
 			if(7 != (opc.row() & 7)) 	// OPC_dddd_0001_00:
-				 os << "SD[" << dec << setw(2) << opc.row() << "] = 0"; //SD=0
+				 os << "SD[" << dec << setw(2) << (int) opc.row() << "] = 0"; //SD=0
 			else if(!(opc.row() & 8)) 	//OPC_0111_0001_00:
 				 os << "???";
 			else 					// OPC_1111_0001_00:
@@ -49,7 +50,7 @@ string NewT::disassemble(const opcode opc)
 		case 2:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0010_00:
-				os << "SD[" << dec << setw(2) << opc.row() << "] = 1"; //SD=1
+				os << "SD[" << dec << setw(2) << (int) opc.row() << "] = 1"; //SD=1
 			else if(!(opc.row() & 8))	// OPC_0111_0010_00:
 				os << "???";
 			else					// OPC_1111_0010_00:
@@ -59,7 +60,7 @@ string NewT::disassemble(const opcode opc)
 		case 3:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0011_00
-				os << "?SD[" << dec << setw(2) << opc.row() << "] == 1";//?SD=1
+				os << "?SD[" << dec << setw(2) << (int)opc.row() << "] == 1";//?SD=1
 			else if(!(opc.row() & 8))	// OPC_0111_0011_00
 				os << "???";
 			else					// OPC_1111_0011_00
@@ -69,13 +70,13 @@ string NewT::disassemble(const opcode opc)
 		case 4:
 		{
 			// OPC_nnnn_0100_00:
-			os << "LC " << dec << setw(2) << opc.row(); //LC
+			os << "LC " << dec << setw(2) << (int)opc.row(); //LC
 		}
 			break;
 		case 5:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0101_00:
-				os << "?PT == " << dec << opc.row();//?PT=D
+				os << "?PT == " << dec << (int)opc.row();//?PT=D
 			else if(!(opc.row() & 8))// OPC_0111_0101_00:
 				os << "???";
 			else// OPC_1111_0101_00:
@@ -107,7 +108,7 @@ string NewT::disassemble(const opcode opc)
 		case 7:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0111_00:
-				os <<  "PT = " << dec << opc.row(); //PT=D
+				os <<  "PT = " << dec << (int)opc.row(); //PT=D
 			else if(!(opc.row() & 8))	// OPC_0111_0111_00:
 				os <<  "???";
 			else					// OPC_1111_0111_00:
@@ -118,7 +119,7 @@ string NewT::disassemble(const opcode opc)
 			switch(opc.row())
 			{
 			case 0: /*OPC_0000_1000_00 */ os << "SPOPND"; break; //SPOPND
-			case 1: /*OPC_0001_1000_00 */ os << "POWOFF" << rom(pc_++); break; //POWOFF
+			case 1: /*OPC_0001_1000_00 */ os << "POWOFF" << rom(pc++); break; //POWOFF
 			case 2: /*OPC_0010_1000_00 */ os << "SELP"; break; //SELP
 			case 3: /*OPC_0011_1000_00 */ os << "SELQ"; break; //SELQ
 			case 4: /*OPC_0100_1000_00 */ os << "?P == Q"; break; //?P=Q
@@ -138,19 +139,19 @@ string NewT::disassemble(const opcode opc)
 		case 9:
 		{
 			// OPC_nnnn_1001_00:
-			os << "SELPF " << dec << opc.row(); //SELPF
+			os << "SELPF " << dec << (int)opc.row(); //SELPF
 		}
 			break;
 		case 10:
 		{
 			// OPC_nnnn_1010_00:
-			os << "REGN[" << dec << opc.row() << "] =C"; //REGN=C
+			os << "REG[" << dec << (int)opc.row() << "] =C"; //REGN=C
 		}
 			break;
 		case 11:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_1011_00:
-				os << "?F[" << dec << opc.row() << "] == 1";  //?Fd=1
+				os << "?F[" << dec << (int)opc.row() << "] == 1";  //?Fd=1
 			else 					// OPC_0111_1011_00: OPC_1111_1011_00:
 				os << "???";
 		}
@@ -162,7 +163,7 @@ string NewT::disassemble(const opcode opc)
 			case 1: /*OPC_0001_1100_00 */ os << "N = C"; break; //N=C
 			case 2: /*OPC_0010_1100_00 */ os << "C = N"; break; //C=N
 			case 3: /*OPC_0011_1100_00 */ os << "CNEX"; break; //CNEX
-			case 4: /*OPC_0100_1100_00 */ os << "LDI " << rom(pc_++); break; //LDI
+			case 4: /*OPC_0100_1100_00 */ os << "LDI " << rom(pc++); break; //LDI
 			case 5: /*OPC_0101_1100_00 */ os << "STK = C"; break; //STK=C
 			case 6: /*OPC_0110_1100_00 */ os << "C = STK"; break; //C=STK
 			case 7: /*OPC_0111_1100_00 */ os << "???"; break; //
@@ -193,9 +194,9 @@ string NewT::disassemble(const opcode opc)
 		case 15:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_1111_00:
-				os << "RCR << " << dec << opc.row(); //RCRD
+				os << "RCR << " << dec << (int)opc.row(); //RCRD
 			else if(!(opc.row() & 8))	// OPC_0111_1111_00:
-				os << "WCM << " << dec << opc.row(); //WCMD
+				os << "WCM << " << dec << (int)opc.row(); //WCMD
 			else					//OPC_1111_1111_00:
 				os << "???";
 		}
@@ -205,21 +206,21 @@ string NewT::disassemble(const opcode opc)
 	case 1:
 	{
 		// OPC_aaaa_aaaa_01
-		opcode opc2 = rom(bank_| pc_++);
-		unsigned addr = (opc.row() << 12) + (opc.col() << 8);
+		opcode opc2 = rom(bank_| pc++);
+		unsigned addr = ((opc2.row() << 4) + (opc2.col())) << 8;
 		switch(opc2.set())
 		{
 		case 3: // OPC_aaaa_aaaa_01:
-			os << "GOLC " << addr + ((opc.row() << 4) | opc.col()); //GOLC
+			os << "GOLC " << addr + (((int)opc.row() << 4) | opc.col()); //GOLC
 			break;
 		case 2: // OPC_aaaa_aaaa_01:
-			os << "GOLNC " << addr + ((opc.row() << 4) | opc.col());  //GOLNC
+			os << "GOLNC " << addr + (((int)opc.row() << 4) | opc.col());  //GOLNC
 			break;
 		case 1: // OPC_aaaa_aaaa_01:
-			os << "GSUBC " << addr + ((opc.row() << 4) | opc.col()); //GSUBC
+			os << "GSUBC " << addr + (((int)opc.row() << 4) | opc.col()); //GSUBC
 			break;
 		case 0: // OPC_aaaa_aaaa_00:
-			os << "GSUBNC " << addr + ((opc.row() << 4) | opc.col()); //GSUBNC
+			os << "GSUBNC " << addr + (((int)opc.row() << 4) | opc.col()); //GSUBNC
 			break;
 		}
 	}
@@ -355,7 +356,7 @@ string NewT::disassemble(const opcode opc)
 	{
 		// OPC_aaaa_aaa0_11:OPC_aaaa_aaa1_11
 		os << (char*) (!(1 & opc.col()) ? "GONC" : "GOC")
-		   << ((opc.row() << 4) | opc.col());
+		   << (((int)opc.row() << 4) | opc.col());
 		break;
 	}
 	}

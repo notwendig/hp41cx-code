@@ -2716,8 +2716,7 @@ char c;
 
 ostream& operator << (ostream &os, const opcode& opc)
 {
-	os	<< "<HPOPC> "
-		<< ((opc.row()>>3)&1)
+	os	<< ((opc.row()>>3)&1)
 		<< ((opc.row()>>2)&1)
 		<< ((opc.row()>>1)&1)
 		<< ((opc.row()>>0)&1) << '_'
@@ -2727,7 +2726,7 @@ ostream& operator << (ostream &os, const opcode& opc)
 		<< ((opc.col()>>0)&1) << '_'
 		<< ((opc.set()>>1)&1)
 		<< ((opc.set()>>0)&1)
-		<< " </HPOPC>";
+		;
 	return os;
 }
 } // namespace NEWT

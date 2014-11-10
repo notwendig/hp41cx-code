@@ -239,12 +239,7 @@ NewTPeriphery* 	HP41::dev(address_t addr)
 {
 	map<address_t, NewTPeriphery* >::iterator it;
 
-	for( it = dev_.begin(); it != dev_.end(); it++)
-	{
-		if(it->second && (it->first <= addr) && ((it->first + it->second->size()) > addr))
-			break;
-	}
-
+	it = dev_.find(addr);
 	return it != dev_.end() ? it->second : 0;
 }
 
@@ -262,20 +257,21 @@ void HP41::loadRom(const char* file) throw()
 {
 
 	romdata_t code;
-	unsigned long addr;
+	address_t addr, amax=0;
 
 	ifstream f(file);
 
 	while(f)
 	{
 		f >> skipws >> hex >> addr >> skipws >> hex >> code;
-		if(f && code <= 1024 && addr < MAX_ROM)
+		if(f && code <= 1024 /* && addr < MAX_ROM */)
 		{
 			NewTRom *rom = rom_[addr / DEF_PAGE_SIZE];
 			if(!rom)
 				rom = rom_[addr / DEF_PAGE_SIZE] = new NewTRom(DEF_PAGE_SIZE);
 			rom->setRom(addr%DEF_PAGE_SIZE,code);
-			cout << disassemble(code).c_str() << endl;
+			if(addr > amax)
+				amax = addr;
 		}
 		else
 			if(f.eof())
@@ -283,7 +279,13 @@ void HP41::loadRom(const char* file) throw()
 			else
 				throw;
 		f.ignore ( numeric_limits<streamsize>::max(), '\n');
-	};
+	}
+	addr = 0;
+	while( addr <= amax)
+	{
+		cout << addr << ": " << setw(3) << rom(addr) << " | ";
+		cout << disassemble(addr).c_str() << endl;
+	}
 }
 
 void HP41::addDev(address_t addr, NewTPeriphery* dev)

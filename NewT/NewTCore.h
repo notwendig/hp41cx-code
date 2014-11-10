@@ -102,7 +102,7 @@ public:
 	friend ostream& operator << (ostream& os, const NewT& nut);
 	friend istream& operator >> (istream& is,       NewT& nut);
 
-	string disassemble(const opcode opc);
+	string disassemble(address_t &pc);
 
 	// verion string
 	static const char nutversion_[];
