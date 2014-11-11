@@ -255,8 +255,8 @@ NewTPeriphery* 	HP41::dev(address_t addr)
 
 opcode 	HP41::rom(address_t bank, address_t addr)
 {
-	map<address_t, opcode>::const_iterator cit = rom_[bank].find(addr);
-	return cit != rom_[bank].end() ? cit->second : opcode(0);
+	map<address_t, opcode>::const_iterator cit = rom_[bank&3].find(addr);
+	return cit != rom_[bank&3].end() ? cit->second : opcode(0);
 }
 
 
@@ -274,10 +274,10 @@ void HP41::loadRom(const QString& file) throw()
 		f >> skipws >> hex >> addr >> skipws >> code;
 		if(f && (unsigned)code <= 1024 /* && addr < MAX_ROM */)
 		{
-			it = rom_[bank_].find(addr);
-			if( it != rom_[bank_].end())
+			it = rom_[bank_&3].find(addr);
+			if( it != rom_[bank_&3].end())
 			{
-				rom_[bank_][addr] = code;
+				rom_[bank_&3][addr] = code;
 				if(addr > amax)
 					amax = addr;
 			}
@@ -316,7 +316,7 @@ void HP41::addRom(address_t bank, address_t addr, address_t size)
 {
 
 	for(address_t n = addr; n < addr+size; n++)
-		rom_[bank][n] = opcode(0);
+		rom_[bank&3][n] = opcode(0);
 }
 
 

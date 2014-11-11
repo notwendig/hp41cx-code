@@ -2717,7 +2717,7 @@ istream& operator >> (istream& is, opcode& o)
 {
 	is >> hex >> setw(3) >> o.val;
 	if(o.val > 0x3FF)
-		qDebug() << "Opcode 0x" << hex << o.val << " out of range.";
+		cerr << "Opcode 0x" << hex << o.val << " out of range.";
 	o.val &= 0x3FF;
 	return is;
 }
