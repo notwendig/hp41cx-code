@@ -9,6 +9,7 @@ namespace NEWT {
 using namespace std;
 
 #define STACK_DEPTH 4
+#define CSROM_MAX   4	// Maximal ROM (bank) selekt value
 
 #define NUTVERSION "NewT 1.0.0"
 
@@ -56,7 +57,8 @@ public:
 	digit tef() const { return tef_;}
 
 	friend ostream& operator << (ostream& os, const opcode& o);
-	operator int () const {return (int)val;};
+	friend istream& operator >> (istream& is,       opcode& o);
+	operator unsigned () const {return (unsigned)val;};
 	operator address_t () const {return val;};
 	operator regvalue_t () const {return val;};
 
@@ -102,7 +104,7 @@ public:
 	friend ostream& operator << (ostream& os, const NewT& nut);
 	friend istream& operator >> (istream& is,       NewT& nut);
 
-	string disassemble(address_t &pc);
+	string disassemble(address_t bank, address_t &pc);
 
 	// verion string
 	static const char nutversion_[];
@@ -124,7 +126,7 @@ protected:
 	unsigned first(const opcode& tef) const;
 	unsigned last(const opcode& tef) const;
 
-	address_t rom_enabled_;	// the current used rom enable line
+	address_t bank_;	// current rom bank
 	uint8_t   numbase_;		// the current number base dec/hex
 	uint8_t   nop_ret_;		// flag for nop as subrotine target, will be interpreted as return
 
@@ -154,7 +156,6 @@ protected:
 	void        q(int n)  { pq_[1] = n;}
 	void        pt(int n) { pq_[pqsel_] = n;}
 
-	unsigned long bank_;	// current rom bank
 	uint64_t	mcycles_;	// cycle counter
 
 private:
@@ -167,7 +168,7 @@ private:
 	static const int itmap_[REG_SIZE];
 
 	// Fetch rom-code at given address
-	virtual opcode	rom(unsigned long addr) = 0;
+	virtual opcode	rom(address_t bank, address_t addr) = 0;
 	// Output a trace line
 	virtual void	trace(address_t addr, const opcode& opc){};
 

@@ -14,8 +14,6 @@ include(../QtCommon.pri)
 SOURCES += \
 	NewTCore.cpp \
 	NewTPeriphery.cpp \
-	NewTRom.cpp \
-	NewTRom_test.cpp \
 	NutRegister.cpp \
 	register.cpp \
     NewTPhineas.cpp \
@@ -24,7 +22,6 @@ SOURCES += \
 HEADERS += \
 	NewTCore.h \
 	NewTPeriphery.h \
-	NewTRom.h \
 	NutRegister.h \
 	register.h \
     NewTPhineas.h

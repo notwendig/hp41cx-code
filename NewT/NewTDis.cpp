@@ -21,10 +21,10 @@ const char* NewT::timefield(opcode opc)
 	return tf[opc.row()&0x7];
 }
 
-string NewT::disassemble(address_t&pc)
+string NewT::disassemble(address_t bank, address_t&pc)
 {
 	stringstream os;
-	opcode opc = rom(pc++);
+	opcode opc = rom(bank, pc++);
 
 	switch(opc.set())
 	{
@@ -137,7 +137,7 @@ string NewT::disassemble(address_t&pc)
 			switch(opc.row())
 			{
 			case 0: /*OPC_0000_1000_00 */ os << "SPOPND"; break; //SPOPND
-			case 1: /*OPC_0001_1000_00 */ os << "POWOFF " << rom(pc++); break; //POWOFF
+			case 1: /*OPC_0001_1000_00 */ os << "POWOFF " << (int)rom(bank, pc++); break; //POWOFF
 			case 2: /*OPC_0010_1000_00 */ os << "SELP"; break; //SELP
 			case 3: /*OPC_0011_1000_00 */ os << "SELQ"; break; //SELQ
 			case 4: /*OPC_0100_1000_00 */ os << "?P == Q"; break; //?P=Q
@@ -181,7 +181,7 @@ string NewT::disassemble(address_t&pc)
 			case 1: /*OPC_0001_1100_00 */ os << "N = C"; break; //N=C
 			case 2: /*OPC_0010_1100_00 */ os << "C = N"; break; //C=N
 			case 3: /*OPC_0011_1100_00 */ os << "CNEX"; break;	//CNEX
-			case 4: /*OPC_0100_1100_00 */ os << "LDI " << rom(pc++); break; //LDI
+			case 4: /*OPC_0100_1100_00 */ os << "LDI " << (int)rom(bank, pc++); break; //LDI
 			case 5: /*OPC_0101_1100_00 */ os << "STK = C"; break; //STK=C
 			case 6: /*OPC_0110_1100_00 */ os << "C = STK"; break; //C=STK
 			case 7: /*OPC_0111_1100_00 */ os << "???"; break;	//
@@ -224,7 +224,7 @@ string NewT::disassemble(address_t&pc)
 	case 1:
 	{
 		// OPC_aaaa_aaaa_01
-		opcode opc2 = rom(bank_| pc++);
+		opcode opc2 = rom(bank, pc++);
 		unsigned addr = ((opc2.row() << 4) + (opc2.col())) << 8;
 		switch(opc2.set())
 		{

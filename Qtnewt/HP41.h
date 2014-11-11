@@ -9,7 +9,6 @@
 #define HP41_H_
 
 #include "register.h"
-#include "NewTRom.h"
 #include "NewTPhineas.h"
 #include "HP41TextDisplay.h"
 #include "NewTCore.h"
@@ -106,6 +105,7 @@ public:
 
 	void addDev(address_t addr, NewTPeriphery* dev);
 	void addRam(address_t addr, address_t size);
+	void addRom(address_t bank, address_t addr, address_t size);
 	void onkey(keycode_t key);
 
 public slots:
@@ -119,7 +119,7 @@ protected:
 	void run ();
 
 	NewTPeriphery *dev(address_t addr);
-	virtual opcode rom(unsigned long addr);
+	virtual opcode rom(address_t bank, address_t addr);
 	typedef map<address_t, Register>::iterator hram;
 	hram ram(address_t addr)
 	{
@@ -161,8 +161,7 @@ private:
 	bool      keyf_;
 
 	map<address_t, NewTPeriphery* > dev_;
-	map<unsigned long, NewTRom*> rom_;
-	//map<address_t, NewTRam* > ram_;
+	map<unsigned long, opcode> rom_[CSROM_MAX];
 	map<address_t, Register > ram_;
 
 	int                 poweron_;

@@ -54,7 +54,7 @@ const char NewT::nutversion_[] = NUTVERSION;
 // NewT
 
 NewT::NewT()
-	:rom_enabled_(0)
+	:bank_(0)
 	,numbase_(10)
 	,nop_ret_(0)
 	,stacktop_(0)
@@ -68,7 +68,6 @@ NewT::NewT()
 	,st_(0)
 	,fo_(0)
 	,carry_(1)
-	,bank_(0)
 	,mcycles_(0)
 	,pqsel_(0)
 	,pq_{0,0}
@@ -83,7 +82,7 @@ NewT::~NewT()
 
 opcode NewT::ropc(address_t addr)
 {
-	opcode opc = rom(bank_ | addr);
+	opcode opc = rom(bank_, addr);
 	trace(addr, opc);
 	return opc;
 }
@@ -670,25 +669,25 @@ current machine cycle.
 bool NewT:: op_ENROM1(const opcode& opc) // ENROM1
 {
 	FUCTRACE;
-	rom_enabled_ = 0;
+	bank_ = 0;
 	return false;
 }
 bool NewT:: op_ENROM2(const opcode& opc) // ENROM2
 {
 	FUCTRACE;
-	rom_enabled_ = 1;
+	bank_ = 1;
 	return false;
 }
 bool NewT:: op_ENROM3(const opcode& opc) // ENROM3
 {
 	FUCTRACE;
-	rom_enabled_ = 2;
+	bank_ = 2;
 	return false;
 }
 bool NewT:: op_ENROM4(const opcode& opc) // ENROM4
 {
 	FUCTRACE;
-	rom_enabled_ = 3;
+	bank_ = 3;
 	return false;
 }
 
@@ -736,7 +735,7 @@ bool NewT:: op_LDI(const opcode& opc) // LDI
 {
 	FUCTRACE;
 	mcycles_++;
-	uint16_t constante = rom(bank_| pc_++);
+	uint16_t constante = rom(bank_, pc_++);
 
 	c_.set(0, 2, Register(constante));
 	return false;
@@ -1490,7 +1489,7 @@ bool NewT:: op_CXISA(const opcode& opc) // CXISA
 	FUCTRACE;
 	mcycles_++;
 	address_t a = c_.get(3,6);
-	c_.set(0,2, Register(rom(bank_| a)));
+	c_.set(0,2, Register(rom(bank_, a)));
 	return false;
 }
 
@@ -2496,7 +2495,7 @@ address_t NewT::process(opcode opc)
 	case 1:
 	{
 		// OPC_aaaa_aaaa_01
-		opcode addr = rom(bank_| pc_++);
+		opcode addr = rom(bank_, pc_++);
 		switch(addr.set())
 		{
 		case 3: // OPC_aaaa_aaaa_01:
@@ -2714,9 +2713,19 @@ char c;
 	return is;
 }
 
+istream& operator >> (istream& is, opcode& o)
+{
+	is >> hex >> setw(3) >> o.val;
+	if(o.val > 0x3FF)
+		qDebug() << "Opcode 0x" << hex << o.val << " out of range.";
+	o.val &= 0x3FF;
+	return is;
+}
+
 ostream& operator << (ostream &os, const opcode& opc)
 {
-	os	<< ((opc.row()>>3)&1)
+	os	<< hex << setw(3) << (unsigned) opc << " /* "
+		<< ((opc.row()>>3)&1)
 		<< ((opc.row()>>2)&1)
 		<< ((opc.row()>>1)&1)
 		<< ((opc.row()>>0)&1) << '_'
@@ -2726,7 +2735,7 @@ ostream& operator << (ostream &os, const opcode& opc)
 		<< ((opc.col()>>0)&1) << '_'
 		<< ((opc.set()>>1)&1)
 		<< ((opc.set()>>0)&1)
-		;
+		<< " */";
 	return os;
 }
 } // namespace NEWT

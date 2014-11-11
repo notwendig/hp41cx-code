@@ -50,6 +50,7 @@ HP41::HP41(qtio* parent)
 	addRam((NEWT::address_t)0x201, 239); /* extended memory module 1 */
 	addRam((NEWT::address_t)0x301, 239); /* extended memory module 2 */
 
+	addRom(bank_, 0, 0x3000);
 	addDev((NEWT::address_t)NEWT::LCD_DISPLAY, hp41txtDipl_);
 	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
 	addDev((NEWT::address_t)NEWT::PHINEAS, phineas_);
@@ -245,33 +246,37 @@ NewTPeriphery* 	HP41::dev(address_t addr)
 
 #define EMBED_BREAKPOINT  asm volatile ("int3;")
 
-opcode 	HP41::rom(unsigned long addr)
+opcode 	HP41::rom(address_t bank, address_t addr)
 {
-	const NewTRom *rom = rom_[addr/DEF_PAGE_SIZE];
-	opcode ret = rom ? (*const_cast<NewTRom*>(rom))[addr%DEF_PAGE_SIZE]:0;
-	return ret;
+	map<unsigned long, opcode>::const_iterator cit = rom_[bank].find(addr);
+	return cit != rom_[bank].end() ? cit->second : opcode(0);
 }
 
 
 void HP41::loadRom(const char* file) throw()
 {
 
-	romdata_t code;
+	opcode code;
 	address_t addr, amax=0;
 
 	ifstream f(file);
+	map<unsigned long, opcode>::iterator it;
 
 	while(f)
 	{
-		f >> skipws >> hex >> addr >> skipws >> hex >> code;
-		if(f && code <= 1024 /* && addr < MAX_ROM */)
+		f >> skipws >> hex >> addr >> skipws >> code;
+	//	f.ignore(numeric_limits<streamsize>::max(),'\n');
+		if(f && (unsigned)code <= 1024 /* && addr < MAX_ROM */)
 		{
-			NewTRom *rom = rom_[addr / DEF_PAGE_SIZE];
-			if(!rom)
-				rom = rom_[addr / DEF_PAGE_SIZE] = new NewTRom(DEF_PAGE_SIZE);
-			rom->setRom(addr%DEF_PAGE_SIZE,code);
-			if(addr > amax)
-				amax = addr;
+			it = rom_[bank_].find(addr);
+			if( it != rom_[bank_].end())
+			{
+				rom_[bank_][addr] = code;
+				if(addr > amax)
+					amax = addr;
+			}
+			else
+				qDebug() << "Rom (bank " << bank_ << ", addr " << addr << ") does not exist";
 		}
 		else
 			if(f.eof())
@@ -283,8 +288,8 @@ void HP41::loadRom(const char* file) throw()
 	addr = 0;
 	while( addr <= amax)
 	{
-		cout << dec << setw(4) << addr << ": " << setw(3) << rom(addr) << " | ";
-		cout << disassemble(addr).c_str() << endl;
+		cout << dec << setw(4) << addr << ": " << setw(3) << rom(0, addr) << " | ";
+		cout << disassemble(bank_, addr).c_str() << endl;
 	}
 }
 
@@ -300,6 +305,14 @@ void HP41::addRam(address_t addr, address_t size)
 	for( address_t i = addr; i < (addr+size); i++)
 		ram_[i] = 0;
 }
+
+void HP41::addRom(address_t bank, address_t addr, address_t size)
+{
+
+	for(address_t n = addr; n < addr+size; n++)
+		rom_[bank][n] = opcode(0);
+}
+
 
 /*
 Note: This instruction is a NOP for the processor, but is interpreted by peripheral devices
@@ -688,7 +701,7 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 {
 	FUCTRACE;
 	mcycles_++;
-	opcode opc2 = rom(bank_ | pc_++);
+	opcode opc2 = rom(bank_,  pc_++);
 	if( 0 != (int)opc2)
 		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;
 	int    rc;
