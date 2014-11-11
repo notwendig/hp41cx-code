@@ -12,6 +12,7 @@
 #include <fstream>
 #include <unistd.h>
 #include <QCoreApplication>
+#include <QProcessEnvironment>
 #include <cstring>
 
 
@@ -44,6 +45,12 @@ HP41::HP41(qtio* parent)
 	,traceout(TRACEFILE)
 #endif
 {
+	QProcessEnvironment env(QProcessEnvironment::systemEnvironment ());
+	QString home = env.value ( QString("HOME"), QString("~/"));
+	QString aname = QCoreApplication::applicationName ();
+	romfile_ = home + "/." + aname + "_rom";
+	ramfile_ = home + "/." + aname + "_ram";
+
 	addRam((NEWT::address_t)0x000, 16); /* status registers */
 	addRam((NEWT::address_t)0x040, 128); /* extended function module */
 	addRam((NEWT::address_t)0x0c0, ram_size); /* main RAM */
@@ -55,8 +62,8 @@ HP41::HP41(qtio* parent)
 	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
 	addDev((NEWT::address_t)NEWT::PHINEAS, phineas_);
 
-	loadRom(ROMCODE);
-	loadRam(RAMCODE);
+	loadRom(romfile_);
+	loadRam(ramfile_);
 
 	qRegisterMetaType<NEWT::HP41TextDisplay::ann_t>("NEWT::HP41TextDisplay::ann_t");
 	qRegisterMetaType<const unsigned short*>("const unsigned short*");
@@ -94,7 +101,7 @@ void HP41::run ()
 	}while (run_ == 1);
 	hp41txtDipl_->off();
 	hp41txtDiplhalfnut_->off();
-	saveRam(RAMCODE);
+	saveRam(ramfile_);
 	if(	run_== -1)
 		emit sig_hpquit();
 	run_= 0;
@@ -150,11 +157,11 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 	poweron();
 }
 
-bool HP41::loadRam(const char* file)
+bool HP41::loadRam(const QString& file)
 {
 	bool ok = false;
 	char buffer[80];
-	ifstream f(file);
+	ifstream f(file.toAscii().constData());
 
 	if(f)
 	{
@@ -201,9 +208,9 @@ bool HP41::loadRam(const char* file)
 	return ok;
 }
 
-bool HP41::saveRam(const char* file)
+bool HP41::saveRam(const QString&file)
 {
-	ofstream f(file);
+	ofstream f(file.toAscii().constData());
 	hram it;
 
 	if (!f)
@@ -248,24 +255,23 @@ NewTPeriphery* 	HP41::dev(address_t addr)
 
 opcode 	HP41::rom(address_t bank, address_t addr)
 {
-	map<unsigned long, opcode>::const_iterator cit = rom_[bank].find(addr);
+	map<address_t, opcode>::const_iterator cit = rom_[bank].find(addr);
 	return cit != rom_[bank].end() ? cit->second : opcode(0);
 }
 
 
-void HP41::loadRom(const char* file) throw()
+void HP41::loadRom(const QString& file) throw()
 {
 
 	opcode code;
 	address_t addr, amax=0;
 
-	ifstream f(file);
-	map<unsigned long, opcode>::iterator it;
+	ifstream f(file.toAscii().constData());
+	map<address_t, opcode>::iterator it;
 
 	while(f)
 	{
 		f >> skipws >> hex >> addr >> skipws >> code;
-	//	f.ignore(numeric_limits<streamsize>::max(),'\n');
 		if(f && (unsigned)code <= 1024 /* && addr < MAX_ROM */)
 		{
 			it = rom_[bank_].find(addr);

@@ -32,4 +32,5 @@ unix {
 
 OTHER_FILES += \
 	libNewT.doxyfile \
-	../QtCommon.pri
+	../QtCommon.pri \
+    ../README.TXT

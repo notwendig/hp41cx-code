@@ -37,7 +37,7 @@
 // QFont ( const QString & family, int pointSize = -1, int weight = -1, bool italic = false )
 #define NOTWENDIG 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020, 0x0020
 
-qtio::qtio(int argc, char **argv, QWidget *parent)
+qtio::qtio(QWidget *parent)
 	:QMainWindow(parent, Qt::FramelessWindowHint)
 	,m_bmap_backround(":/pictures/backround.png")
 	,m_bmap_backround_down(":/pictures/backround-down.png")
@@ -534,22 +534,6 @@ const unsigned qtio::m_charmap[0x50] = {
 	,_A|__|__|_D|__|__|__|__|__|__|__|_M|__|_P // xE
 	,__|__|__|_D|__|__|__|_H|__|__|_L|_M|__|__ // xF
 };
-
-void qtio::handle_display(const NEWT::HP41TextDisplay*display)
-{
-//	const unsigned short * p = display->display_to_buf();
-//	NEWT::HP41TextDisplay::ann_t a = display->ann_to_buf();
-
-//	QMetaObject::invokeMethod(this,
-//	"slot_display",
-//	Qt::AutoConnection,
-//	Q_ARG(const unsigned short *, p));
-
-//	QMetaObject::invokeMethod(this,
-//	"slot_mode",
-//	Qt::AutoConnection,
-//	Q_ARG(NEWT::HP41TextDisplay::ann_t, a));
-}
 
 
 hpkey::hpkey(QRect krect, NEWT::keycode_t code)

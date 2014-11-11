@@ -30,9 +30,6 @@ enum {
 	,PHINEAS 	 = 0xfb
 };
 
-#define ROMCODE "../hp41_rom"
-#define RAMCODE "../hp41_ram"
-
 const unsigned ram_size = 320;
 
 /* HP Key code definition
@@ -99,9 +96,9 @@ public:
 	HP41(qtio* parent);
 	virtual ~HP41();
 
-	void loadRom(const char* file) throw();
-	bool loadRam(const char* file);
-	bool saveRam(const char* file);
+	void loadRom(const QString&file) throw();
+	bool loadRam(const QString& file);
+	bool saveRam(const QString& file);
 
 	void addDev(address_t addr, NewTPeriphery* dev);
 	void addRam(address_t addr, address_t size);
@@ -161,7 +158,7 @@ private:
 	bool      keyf_;
 
 	map<address_t, NewTPeriphery* > dev_;
-	map<unsigned long, opcode> rom_[CSROM_MAX];
+	map<address_t, opcode> rom_[CSROM_MAX];
 	map<address_t, Register > ram_;
 
 	int                 poweron_;
@@ -169,6 +166,9 @@ private:
 	pthread_mutex_t     mutex_;
 	pthread_mutex_t     keymutex_;
 	volatile int		run_;
+
+	QString romfile_;
+	QString ramfile_;
 
 #ifdef 	TRACEFILE
 	ofstream traceout;

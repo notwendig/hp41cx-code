@@ -43,8 +43,6 @@ namespace Ui {
 class qtio;
 }
 
-//Q_DECLARE_METATYPE(NEWT::HP41TextDisplay::ann_t)
-//Q_DECLARE_METATYPE(const unsigned short*)
 
 class hpkey : public QRect
 {
@@ -62,7 +60,7 @@ class qtio : public QMainWindow
 	Q_OBJECT
 
 public:
-	explicit qtio(int argc, char **argv, QWidget *parent = 0);
+	explicit qtio(QWidget *parent = 0);
 	~qtio();
 	virtual void paintEvent(QPaintEvent *e);
 
@@ -72,9 +70,6 @@ public:
 	virtual void mouseMoveEvent(QMouseEvent *_event);
 	virtual void mousePressEvent(QMouseEvent *event);
 	virtual void mouseReleaseEvent(QMouseEvent *event);
-
-
-	void handle_display(const NEWT::HP41TextDisplay *display);
 
 	hpkey* findKey(const QPoint &p);
 	hpkey* findPressedKey(void);

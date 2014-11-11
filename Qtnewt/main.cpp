@@ -24,21 +24,12 @@
 #include "qtio.h"
 #include <QApplication>
 
-qtio *w = 0;
-namespace NEWT {
-class HP41TextDisplay;
-
-void display(const HP41TextDisplay* dis)
-{
-	w->handle_display(dis);
-}
-}
 
 int main(int argc, char **argv)
 {
 	QApplication a(argc, argv);
-	w = new qtio(argc, argv);
-	w->show();
+	qtio w;
+	w.show();
 	a.exec();
 }
 
