@@ -116,6 +116,16 @@ signals:
 protected:
 	void run ();
 
+	void	trace(address_t addr, const opcode& opc)
+	{
+		if(addr > 0x5000)
+		{
+			cerr << hex << setw(4) << addr ;
+			cerr <<	": " << disassemble(bank_, addr).c_str() << endl;
+			addr++;
+		}
+	};
+
 	NewTPeriphery *dev(address_t addr);
 	virtual opcode rom(address_t bank, address_t addr);
 	typedef map<address_t, Register>::iterator hram;

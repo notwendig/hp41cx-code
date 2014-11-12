@@ -206,7 +206,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 			if(!opc.row())	// OPC_0000_1110_00:
 				os << "C = DATA"; //C=DATA
 			else			// OPC_nnnn_1110_00:
-				os << "C = REGN"; //C=REGN
+				os << "C = REG[" << dec << (int)opc.row() << "]"; //C=REGN
 		}
 			break;
 		case 15:
@@ -225,20 +225,20 @@ string NewT::disassemble(address_t bank, address_t&pc)
 	{
 		// OPC_aaaa_aaaa_01
 		opcode opc2 = rom(bank, pc++);
-		unsigned addr = ((opc2.row() << 4) + (opc2.col())) << 8;
+		unsigned addr = (opc2.row() << 12) | (opc2.col() << 8) | (opc.col() << 0) | (opc.row() << 4);
 		switch(opc2.set())
 		{
 		case 3: // OPC_aaaa_aaaa_01:
-			os << "GOLC " << addr + (((int)opc.row() << 4) | opc.col()); //GOLC
+			os << "GOLC " << hex << setw(4) << addr; //GOLC
 			break;
 		case 2: // OPC_aaaa_aaaa_01:
-			os << "GOLNC " << addr + (((int)opc.row() << 4) | opc.col());  //GOLNC
+			os << "GOLNC " << hex << setw(4) << addr;  //GOLNC
 			break;
 		case 1: // OPC_aaaa_aaaa_01:
-			os << "GSUBC " << addr + (((int)opc.row() << 4) | opc.col()); //GSUBC
+			os << "GSUBC " << hex << setw(4) << addr; //GSUBC
 			break;
 		case 0: // OPC_aaaa_aaaa_00:
-			os << "GSUBNC " << addr + (((int)opc.row() << 4) | opc.col()); //GSUBNC
+			os << "GSUBNC " << hex << setw(4) << addr; //GSUBNC
 			break;
 		}
 	}
@@ -376,8 +376,11 @@ string NewT::disassemble(address_t bank, address_t&pc)
 	case 3:
 	{
 		// OPC_aaaa_aaa0_11:OPC_aaaa_aaa1_11
-		os << (char*) (!(1 & opc.col()) ? "GONC" : "GOC")
-		   << ' ' << (((int)opc.row() << 4) | opc.col());
+		int dis = ((int)opc >> 3) & 0x3f;
+		if (opc.row() > 7)
+			dis -= 64;
+		os << (char*) (!(1 & opc.col()) ? "GONC " : "GOC ")
+		   << hex << setw(4) << (pc + dis -1) << "; dis=" << dec << dis;
 		break;
 	}
 	}
