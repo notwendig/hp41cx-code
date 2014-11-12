@@ -51,13 +51,15 @@ HP41::HP41(qtio* parent)
 	romfile_ = home + "/." + aname + "_rom";
 	ramfile_ = home + "/." + aname + "_ram";
 
-	addRam((NEWT::address_t)0x000, 16); /* status registers */
-	addRam((NEWT::address_t)0x040, 128); /* extended function module */
+	addRam((NEWT::address_t)0x000, 16);		/* status registers */
+	addRam((NEWT::address_t)0x040, 128);	/* extended function module */
 	addRam((NEWT::address_t)0x0c0, ram_size); /* main RAM */
-	addRam((NEWT::address_t)0x201, 239); /* extended memory module 1 */
-	addRam((NEWT::address_t)0x301, 239); /* extended memory module 2 */
+	addRam((NEWT::address_t)0x201, 239);	/* extended memory module 1 */
+	addRam((NEWT::address_t)0x301, 239);	/* extended memory module 2 */
 
 	addRom(bank_, 0, 0x3000);
+	addRom(bank_, 0x5000, 0x2000);
+
 	addDev((NEWT::address_t)NEWT::LCD_DISPLAY, hp41txtDipl_);
 	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
 	addDev((NEWT::address_t)NEWT::PHINEAS, phineas_);
@@ -282,7 +284,7 @@ void HP41::loadRom(const QString& file) throw()
 					amax = addr;
 			}
 			else
-				qDebug() << "Rom (bank " << bank_ << ", addr " << addr << ") does not exist";
+				cerr << "Rom (bank " << bank_ << ", addr " << addr << ") does not exist";
 		}
 		else
 			if(f.eof())
@@ -366,8 +368,8 @@ bool HP41::op_REGN_equ_C(const opcode& opc) // REGN=C
 {
 	FUCTRACE;
 	unsigned n = opc.row();
-	address_t addr = reg_addr_ = (reg_addr_ & ~0xF) | n;
-	hram      pRam = ram(addr);
+	reg_addr_ = (reg_addr_ & ~0xF) | n;
+	hram      pRam = ram(reg_addr_);
 	NewTPeriphery * pDev = dev(pfadc_);
 
 	if (pRam != ram_.end() && pDev)
@@ -421,9 +423,9 @@ bool HP41::op_C_equ_REGN(const opcode& opc) // C=REGN
 {
 	FUCTRACE;
 	unsigned n = opc.row();
-	address_t addr = reg_addr_ = (reg_addr_ & ~0xF) | n;
+	reg_addr_ = (reg_addr_ & ~0xF) | n;
 
-	hram            pRam = ram(addr);
+	hram            pRam = ram(reg_addr_);
 	NewTPeriphery*  pDev = dev(pfadc_);
 
 	if (pRam != ram_.end() && pDev)
