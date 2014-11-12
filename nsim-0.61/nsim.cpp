@@ -1642,6 +1642,7 @@ nsim::nsim(int argc, char **argv)
 	, m_prev_carry(0)
 	, m_stack{0,0,0,0}
 	, m_stacktop(0)
+	, m_pf_addr(0)
 	, m_run(false)
 	, m_step(0)
 	, m_trace(0)

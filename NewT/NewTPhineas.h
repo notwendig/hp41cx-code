@@ -56,6 +56,22 @@ namespace NEWT {
 #define TIMER_A 0
 #define TIMER_B 1
 
+typedef enum {
+	ALMA	= 0x0001,	// A valid compare flag. 1 on match.
+	DTZA	= 0x0002,	// Set on overflow (or decrement of 10's complement) Clock A
+	ALMB	= 0x0004,	// B valid compare flag. 1 on match.
+	DTZB	= 0x0008,	// Set on overflow (or decrement of 10's complement) Clock B
+	DTZIT	= 0x0010,	// Set by terminal count state of Interval Timer
+	PUS		= 0x0020,	// Low Power or Vcc applied
+	CKAEN	= 0x0040,	// Enables Clock A increment
+	CKBEN	= 0x0080,	// Enables Clock B increment
+	ALAEN	= 0x0100,	// Enable comparator locic between Alarm A and Clock A
+	ALBEN	= 0x0200,	// Enable comparator locic between Alarm B and Clock B
+	ITEN	= 0x0400,	// Enables interval Timer incrementing and comparator locic
+	TESTA	= 0x0800,	// Enable testmode A
+	TESTB	= 0x1000	// Enable testmode B
+} PHINEASFLG_t;
+
 class NewTPhineas: public NewTPeriphery
 {
 public:
@@ -66,6 +82,7 @@ public:
 
 	void	clock(void);
 protected:
+	Register bcd(int digits, regvalue_t val);
 	int timer_reg_sel;
 
 	int clock_enable [TIMER_MAX];
@@ -75,12 +92,12 @@ protected:
 	int min_wakeup;
 	int interval_running;
 
-	Register clock_reg [TIMER_MAX];
-	Register alarm_reg [TIMER_MAX];
-	Register timer_status;
-	Register accuracy_factor;
-	Register interval_timer;
-	Register timer_scratch;
+	regvalue_t clock_reg [TIMER_MAX];
+	regvalue_t alarm_reg [TIMER_MAX];
+	regvalue_t timer_status;
+	regvalue_t accuracy_factor;
+	regvalue_t interval_timer;
+	regvalue_t timer_scratch;
 };
 
 } // namespace NEWT

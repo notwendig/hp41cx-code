@@ -7,6 +7,7 @@
 QT       += core gui
 
 include(../QtCommon.pri)
+QMAKE_CXXFLAGS += -DTKEYFAKE
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 

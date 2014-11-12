@@ -1,4 +1,4 @@
 
-QMAKE_CXXFLAGS += -std=gnu++11 -Wno-unused-parameter
+QMAKE_CXXFLAGS += -std=gnu++11 -Wno-unused-parameter -DTKEYFAKE
 
 

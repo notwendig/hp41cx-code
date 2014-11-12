@@ -5,7 +5,7 @@
 #-------------------------------------------------
 
 include(../QtCommon.pri)
-
+QMAKE_CXXFLAGS += -DTKEYFAKE
 
 TARGET = nsim
 TEMPLATE = lib

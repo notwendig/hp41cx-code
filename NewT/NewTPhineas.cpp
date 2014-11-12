@@ -5,9 +5,54 @@
 #include "NewTPhineas.h"
 namespace NEWT {
 
+/*
+typedef enum {
+	ALMA	= 0x0001,	// A valid compare flag. 1 on match.
+	DTZA	= 0x0002,	// Set on overflow (or decrement of 10's complement) Clock A
+	ALMB	= 0x0004,	// B valid compare flag. 1 on match.
+	DTZB	= 0x0008,	// Set on overflow (or decrement of 10's complement) Clock B
+	DTZIT	= 0x0010,	// Set by terminal count state of Interval Timer
+	PUS		= 0x0020,	// Low Power or Vcc applied
+	CKAEN	= 0x0040,	// Enables Clock A increment
+	CKBEN	= 0x0080,	// Enables Clock B increment
+	ALAEN	= 0x0100,	// Enable comparator locic between Alarm A and Clock A
+	ALBEN	= 0x0200,	// Enable comparator locic between Alarm B and Clock B
+	ITEN	= 0x0400,	// Enables interval Timer incrementing and comparator locic
+	TESTA	= 0x0800,	// Enable testmode A
+	TESTB	= 0x1000	// Enable testmode B
+} PHINEASFLG_t;
+*/
+
 void	NewTPhineas::clock(void)
 {
+	if(timer_status & CKAEN)
+	{
+		clock_reg[0]++;
 
+	}
+	if(timer_status & CKBEN)
+	{
+		clock_reg[1]++;
+
+	}
+}
+
+Register NewTPhineas::bcd(int digits, regvalue_t val)
+{
+	Register res;
+	int cy = 0;
+	for(int i = 0; i < digits; i++)
+	{
+		uint8_t d = (val & 0xF) + cy;
+		val >>= 4;
+		if( d >= 10)
+		{
+			cy = 1;
+			d -= 10;
+		}
+		res.set(i,d);
+	}
+	return res;
 }
 
 //void pf_phineas::rd_n_fcn(int n)
@@ -20,7 +65,7 @@ const Register& NewTPhineas::get(address_t addr)
 	switch (n)
 	{
 	case 0x0: /* 038: RTIME */
-		c = clock_reg[timer_reg_sel];
+		c = bcd(5,clock_reg[timer_reg_sel]);
 		break;
 	case 0x1: /* 078: RTIMEST */
 		c = clock_reg[timer_reg_sel];
@@ -36,7 +81,7 @@ const Register& NewTPhineas::get(address_t addr)
 		c = timer_scratch;
 		break;
 	case 0x5: /* 178: RINT */
-		c = interval_timer;
+		c = bcd(5,interval_timer);
 		break;
 	case 0x6: /* 1b8: ??? */
 	case 0x7: /* 1f8: ??? */
