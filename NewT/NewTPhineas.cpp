@@ -5,6 +5,11 @@
 #include "NewTPhineas.h"
 namespace NEWT {
 
+void	NewTPhineas::clock(void)
+{
+
+}
+
 //void pf_phineas::rd_n_fcn(int n)
 const Register& NewTPhineas::get(address_t addr)
 {

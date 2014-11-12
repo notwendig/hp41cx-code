@@ -64,7 +64,7 @@ public:
 	virtual const Register& get(address_t addr);
 	virtual void  set(address_t addr, const Register& c);
 
-
+	void	clock(void);
 protected:
 	int timer_reg_sel;
 

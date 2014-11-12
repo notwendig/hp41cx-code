@@ -15,6 +15,7 @@
 
 #include <QThread>
 #include <QBitmap>
+#include <QTimer>
 
 #include <map>
 #include <stdexcept>
@@ -107,7 +108,7 @@ public:
 
 public slots:
 	void slot_onkey(NEWT::keycode_t key);
-
+	void slot_clock(void) { if(phineas_) phineas_->clock();}
 signals:
 	void sig_schablone(const QPixmap* schablone);
 	void sig_hpquit(void);
@@ -169,6 +170,7 @@ private:
 
 	QString romfile_;
 	QString ramfile_;
+	QTimer	timer_;
 
 #ifdef 	TRACEFILE
 	ofstream traceout;

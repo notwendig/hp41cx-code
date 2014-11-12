@@ -35,6 +35,7 @@ HP41::HP41(qtio* parent)
 	,parent_(parent)
 	,hp41txtDipl_(new HP41TextDisplay((NEWT::address_t)NEWT::LCD_DISPLAY,1))
 	,hp41txtDiplhalfnut_(new HP41TextHalfDisplay((NEWT::address_t)NEWT::HALFNUT,1))
+	,phineas_(new NewTPhineas((NEWT::address_t)NEWT::PHINEAS,1))
 	,key_(HPK_NONE)
 	,keyf_(false)
 	,poweron_(0)
@@ -81,6 +82,10 @@ HP41::HP41(qtio* parent)
 	{
 		schablone_[i] = new QPixmap(QString(":/pictures/S%1.png") .arg(i-1));
 	}
+
+	connect(&timer_,SIGNAL(timeout()),this,SLOT(slot_clock()));
+	timer_.setInterval(10);
+	timer_.start();
 }
 
 HP41::~HP41()
