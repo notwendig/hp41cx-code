@@ -11,6 +11,7 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 include(../QtCommon.pri)
 
 LIBS += -L ../NewT -lNewT
+#-lrt
 TARGET = qtnewt
 TEMPLATE = app
 INCLUDEPATH += ../NewT

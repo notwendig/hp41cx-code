@@ -27,6 +27,14 @@ namespace NEWT
 #define FUCTRACE
 #endif
 
+HP41	*php41tmp = 0;
+
+void hpint()
+{
+	if(php41tmp)
+		php41tmp->poweron();
+}
+
 using namespace std;
 
 HP41::HP41(qtio* parent)
@@ -51,6 +59,8 @@ HP41::HP41(qtio* parent)
 	QString aname = QCoreApplication::applicationName ();
 	romfile_ = home + "/." + aname + "_rom";
 	ramfile_ = home + "/." + aname + "_ram";
+
+	php41tmp = this;
 
 	addRam((NEWT::address_t)0x000, 16);		/* status registers */
 	addRam((NEWT::address_t)0x040, 128);	/* extended function module */
@@ -85,6 +95,7 @@ HP41::HP41(qtio* parent)
 
 	connect(&timer_,SIGNAL(timeout()),this,SLOT(slot_clock()));
 	timer_.setInterval(10);
+	timer_.setSingleShot(false);
 	timer_.start();
 }
 
@@ -120,6 +131,12 @@ void HP41::poweron()
 	poweron_ = 1;
 	pthread_cond_broadcast(&cond_);
 	pthread_mutex_unlock(&mutex_);
+}
+
+void HP41::slot_clock()
+{
+	if(phineas_->clock())
+		poweron();
 }
 
 //! \brief called on Key-board or mouse-key presssed/released.
@@ -175,7 +192,7 @@ bool HP41::loadRam(const QString& file)
 		while(f) {
 			f.getline(buffer,sizeof buffer);
 			int n  = strlen(buffer);
-			if(n == 3 && !strcasecmp(buffer,"RAM"))
+			if(n == 3 && !strcasecmp(buffer, "RAM"))
 			{
 				address_t addr;
 				regvalue_t val;
@@ -196,17 +213,21 @@ bool HP41::loadRam(const QString& file)
 					ram_.at(addr) = val;
 				}
 			}
-			else if(n == 8 && !strcasecmp("NUT-CORE",buffer))
+			else if(n == 8 && !strcasecmp("NUT-CORE", buffer))
 			{
 				f >> *(NewT*) this;
 			}
-			else if(n == 7 && !strcasecmp("NUT-LCD",buffer))
+			else if(n == 7 && !strcasecmp("NUT-LCD", buffer))
 			{
 				f >> *hp41txtDipl_;
 			}
-			else if(n == 11 && !strcasecmp("NUT-LCDHALF",buffer))
+			else if(n == 11 && !strcasecmp("NUT-LCDHALF", buffer))
 			{
 				f >> *hp41txtDiplhalfnut_;
+			}
+			else if(n == 7 && !strcasecmp("PHINEAS", buffer))
+			{
+				f >> *phineas_;
 			}
 		}
 	}
@@ -231,6 +252,9 @@ bool HP41::saveRam(const QString&file)
 
 	f << "NUT-LCD" << endl
 	  << *hp41txtDipl_ << endl;
+
+	f << "PHINEAS" << endl
+	  << *phineas_ << endl;
 
 	f << "RAM" << endl;
 	for( it = ram_.begin(); it != ram_.end(); it++)
@@ -257,6 +281,17 @@ NewTPeriphery* 	HP41::dev(address_t addr)
 	it = dev_.find(addr);
 	return it != dev_.end() ? it->second : 0;
 }
+
+uint16_t HP41::getst(void) const
+{
+	uint16_t res = 0;
+	map<address_t, NewTPeriphery* >::const_iterator it;
+	for(it = dev_.begin(); it != dev_.end(); it++)
+		res |= it->second->st();
+	return res;
+}
+
+/*res |= p.second->st();*/
 
 #define EMBED_BREAKPOINT  asm volatile ("int3;")
 
@@ -722,7 +757,9 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	pc_ = 0;
 
 	if(key_ == HPK_NONE)
-	do {
+	{
+		qDebug() << "POWEROFF";
+		do {
 		timeToWait.tv_sec = time(NULL) + 90;
 		timeToWait.tv_nsec = 0ULL;
 
@@ -734,7 +771,8 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 
 		pthread_mutex_unlock(&mutex_);
 
-	} while( rc == ETIMEDOUT);
+		} while( rc == ETIMEDOUT);
+	}
 	qDebug() << "POWERON";
 	return false;
 }

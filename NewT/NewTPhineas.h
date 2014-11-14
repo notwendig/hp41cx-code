@@ -47,14 +47,16 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 #include "NewTPeriphery.h"
 
+#include <stdlib.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <signal.h>
+#include <time.h>
+
 namespace NEWT {
 /*
  * Phineas clock chip in Time Module and 41CX
  */
-
-#define TIMER_MAX 2
-#define TIMER_A 0
-#define TIMER_B 1
 
 typedef enum {
 	ALMA	= 0x0001,	// A valid compare flag. 1 on match.
@@ -70,6 +72,8 @@ typedef enum {
 	ITEN	= 0x0400,	// Enables interval Timer incrementing and comparator locic
 	TESTA	= 0x0800,	// Enable testmode A
 	TESTB	= 0x1000	// Enable testmode B
+//	ALM     = 0x2000
+//	SER     = 0x4000
 } PHINEASFLG_t;
 
 class NewTPhineas: public NewTPeriphery
@@ -79,25 +83,31 @@ public:
 
 	virtual const Register& get(address_t addr);
 	virtual void  set(address_t addr, const Register& c);
+	virtual uint16_t	st(void) const;
 
-	void	clock(void);
+	bool	clock();
+
+	friend istream& operator >> (istream& is,       NewTPhineas& opj);
+	friend ostream& operator << (ostream& os, const NewTPhineas& obj);
+
 protected:
 	Register bcd(int digits, regvalue_t val);
-	int timer_reg_sel;
+	regvalue_t bin(int digits, Register val);
 
-	int clock_enable [TIMER_MAX];
-	int alarm_enable [TIMER_MAX];
+	enum {TIMER_A , TIMER_B, TIMER_MAX } timer_reg_sel;
+
 	int clock_decr [TIMER_MAX];  /* count up */
 	int sec_wakeup;
 	int min_wakeup;
-	int interval_running;
 
 	regvalue_t clock_reg [TIMER_MAX];
 	regvalue_t alarm_reg [TIMER_MAX];
-	regvalue_t timer_status;
+	unsigned	timer_status_;
 	regvalue_t accuracy_factor;
-	regvalue_t interval_timer;
+	unsigned	interval_timer_;
+	unsigned	interval_;
 	regvalue_t timer_scratch;
+private:
 };
 
 } // namespace NEWT

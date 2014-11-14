@@ -2175,7 +2175,8 @@ bool NewT:: op_PT_equ_D(const opcode& opc) // PT=D
 bool NewT:: op_if_Fd_eq_1(const opcode& opc) // ?Fd=1
 {
 	FUCTRACE;
-	return fo_ & (1 << opc.row());
+	uint16_t flags = getst();
+	return 	flags & (1 << opc.row());
 }
 bool NewT:: op_RCRD(const opcode& opc) // RCRD
 {

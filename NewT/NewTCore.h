@@ -168,7 +168,8 @@ private:
 	static const int itmap_[REG_SIZE];
 
 	// Fetch rom-code at given address
-	virtual opcode	rom(address_t bank, address_t addr) = 0;
+	virtual opcode	 rom(address_t bank, address_t addr) = 0;
+	virtual uint16_t getst(void) const = 0;
 	// Output a trace line
 	virtual void	trace(address_t addr, const opcode& opc){};
 

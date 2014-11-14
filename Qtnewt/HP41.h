@@ -106,9 +106,12 @@ public:
 	void addRom(address_t bank, address_t addr, address_t size);
 	void onkey(keycode_t key);
 
+	void poweron();
+
 public slots:
 	void slot_onkey(NEWT::keycode_t key);
-	void slot_clock(void) { if(phineas_) phineas_->clock();}
+	void slot_clock();
+
 signals:
 	void sig_schablone(const QPixmap* schablone);
 	void sig_hpquit(void);
@@ -129,6 +132,7 @@ protected:
 	NewTPeriphery *dev(address_t addr);
 	virtual opcode rom(address_t bank, address_t addr);
 	typedef map<address_t, Register>::iterator hram;
+
 	hram ram(address_t addr)
 	{
 		return ram_.find(addr);
@@ -145,7 +149,7 @@ private:
 	address_t pfadc_;
 	address_t reg_addr_;
 
-	void poweron();
+	virtual uint16_t getst(void)const;
 
 	virtual bool op_invalid(const opcode& opc);
 	virtual bool op_DISOFF(const opcode& opc); // DISOFF
