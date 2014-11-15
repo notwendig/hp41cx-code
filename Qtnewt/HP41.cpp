@@ -377,7 +377,8 @@ dev_addr_
 bool HP41::op_PFAD_equ_C(const opcode& opc) // PFAD=C
 {
 	FUCTRACE;
-	pfadc_ = c_.get(0, 1);
+	devinterator_t dit = dev_.find(c_.get(0, 1));
+	device_ = dit != dev_.end() ? dit->second : 0;
 	return false;
 }
 
@@ -410,26 +411,25 @@ bool HP41::op_REGN_equ_C(const opcode& opc) // REGN=C
 	unsigned n = opc.row();
 	reg_addr_ = (reg_addr_ & ~0xF) | n;
 	hram      pRam = ram(reg_addr_);
-	NewTPeriphery * pDev = dev(pfadc_);
 
-	if (pRam != ram_.end() && pDev)
+	if (pRam != ram_.end() && device_)
 		cerr << "warning: conflicting write RAM " << reg_addr_
-			 << " PF " << pfadc_
+			 << " PF " << device_
 			 << " reg " << n;
 
 #ifdef WARN_STRAY_WRITE
 	else
-		if (!pRam && !pDev)
+		if (!pRam && !device_)
 			cerr << "warning: stray write RAM " << reg_addr_
-				 << " PF " << pfadc_
+				 << " PF " << device_
 				 << " reg " << n;
 #endif
 
 	if(pRam != ram_.end())
 		pRam->second = c_;
 
-	if( pDev)
-		pDev->set(n, c_);
+	if( device_)
+		device_->set(n, c_);
 
 	return false;
 }
@@ -466,19 +466,18 @@ bool HP41::op_C_equ_REGN(const opcode& opc) // C=REGN
 	reg_addr_ = (reg_addr_ & ~0xF) | n;
 
 	hram            pRam = ram(reg_addr_);
-	NewTPeriphery*  pDev = dev(pfadc_);
 
-	if (pRam != ram_.end() && pDev)
+	if (pRam != ram_.end() && device_)
 	{
 		cerr << "warning: conflicting read RAM " << reg_addr_
-			 << " PF " << pfadc_
+			 << " PF " << device_
 			 << " reg " << n;
 	}
 
 	if(pRam != ram_.end())
 		c_ = pRam->second;
-	if( pDev)
-		c_ = pDev->get(n);
+	if( device_)
+		c_ = device_->get(n);
 
 	return false;
 }
@@ -509,18 +508,17 @@ bool HP41::op_C_equ_DATA(const opcode& opc) // C=DATA
 	FUCTRACE;
 
 	hram            pRam = ram(reg_addr_);
-	NewTPeriphery*  pDev = dev(pfadc_);
 
-	if (pRam != ram_.end() && pDev)
+	if (pRam != ram_.end() && device_)
 	{
 		cerr << "warning: conflicting read RAM " << reg_addr_
-			 << " PF " << pfadc_;
+			 << " PF " << device_;
 	}
 
 	if(pRam != ram_.end())
 		c_ = pRam->second;
-	if( pDev)
-		c_ = pDev->get(0x10);
+	if( device_)
+		c_ = device_->get(0x10);
 
 	return false;
 }
@@ -573,24 +571,24 @@ bool HP41::op_DATA_equ_C(const opcode& opc) // DATA=C
 {
 	FUCTRACE;
 	hram            pRam = ram(reg_addr_);
-	NewTPeriphery * pDev = dev(pfadc_);
 
-	if (pRam != ram_.end() && pDev)
+
+	if (pRam != ram_.end() && device_)
 		cerr << "warning: conflicting write RAM " << reg_addr_
-			 << " PF " << pfadc_;
+			 << " PF " << device_;
 
 #ifdef WARN_STRAY_WRITE
 	else
-		if (!pRam && !pDev)
+		if (!pRam && !device_)
 			cerr << "warning: stray write RAM " << reg_addr_
-				 << " PF " << pfadc_;
+				 << " PF " << device_;
 #endif
 
 	if(pRam != ram_.end())
 		pRam->second =  c_;
 
-	if( pDev)
-		pDev->set(0x10, c_);
+	if( device_)
+		device_->set(0x10, c_);
 
 	return false;
 }

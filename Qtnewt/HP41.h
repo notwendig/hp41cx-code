@@ -146,7 +146,7 @@ private:
 	HP41TextDisplay *hp41txtDipl_;
 	HP41TextHalfDisplay *hp41txtDiplhalfnut_;
 	NewTPhineas *phineas_;
-	address_t pfadc_;
+	NewTPeriphery* device_;
 	address_t reg_addr_;
 
 	virtual uint16_t getst(void)const;
@@ -173,6 +173,7 @@ private:
 	bool      keyf_;
 
 	map<address_t, NewTPeriphery* > dev_;
+	typedef map<address_t, NewTPeriphery* >::iterator devinterator_t;
 	map<address_t, opcode> rom_[CSROM_MAX];
 	map<address_t, Register > ram_;
 
