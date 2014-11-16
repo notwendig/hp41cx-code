@@ -3,6 +3,7 @@
 
 #include "NutRegister.h"
 #include <stdlib.h>
+#include <cassert>
 
 namespace NEWT {
 
@@ -164,8 +165,8 @@ private:
 	unsigned pq_[2];		// P and Q index register
 
 	// Index for partial register access.
+	int tmap(digit i) const { assert( i != 7 && i != 15); return tmap_[i];}
 	static const int tmap_[16];
-	static const int itmap_[REG_SIZE];
 
 	// Fetch rom-code at given address
 	virtual opcode	 rom(address_t bank, address_t addr) = 0;

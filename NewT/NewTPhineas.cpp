@@ -232,7 +232,7 @@ istream& operator >> (istream& is,       NewTPhineas& obj)
 
 	char buffer[80];
 	char *ptr;
-	time_t t1,t2 = time(0);
+	time_t t1;//,t2 = time(0);
 
 	is >> *(NewTPeriphery*) &obj >> hex >> showbase;
 

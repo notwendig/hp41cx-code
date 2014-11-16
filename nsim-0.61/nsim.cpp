@@ -52,6 +52,7 @@
 
 #include <cstring>
 #include <unistd.h>
+#include <cassert>
 
 #include <iomanip>
 #include <fstream>
@@ -60,12 +61,16 @@
 #define EXIT_NOSAVE 2
 
 /* map from high opcode bits to register index */
+int nsim::tmap(int bits) const { assert(bits != 7 && bits != 15); return m_tmap[bits];}
 const int nsim::m_tmap[16] =
-	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0, -1 };
+//    00  01  02  03  04  05  06  07  08  09  10  11  12  13 14  15
+	{  3,  4,  5, 10,  8,  6, 11, -1,  2,  9,  7, 13,  1, 12, 0, -1 };
 
 /* map from register index to high opcode bits */
+int nsim::itmap(int idx) const { assert( idx < 14); return m_itmap[idx];}
 const int nsim::m_itmap[WSIZE] =
-	{ 0xe, 0xc, 0x8, 0x0, 0x1, 0x2, 0x5, 0xa, 0x4, 0x9, 0x3, 0x6, 0xd, 0xb };
+	// 00  01  02  03  04  05  06  07  08  09  10  11  12  13 14  15
+	{  14, 12,  8,  0,  1,  2,  5, 10,  4,  9,  3,  6, 13, 11  }; // 7 15
 
 const char *nsim::path_suffix(const char *s)
 {
@@ -533,7 +538,7 @@ void nsim::op_c_to_pfad(int opcode)
 }
 void nsim::op_selpf(int opcode)
 {
-	m_pf_addr = opcode >> 6;
+	//m_pf_addr = opcode >> 6;
 }
 
 void nsim::op_read_reg_n(int opcode)
@@ -644,17 +649,17 @@ void nsim::op_test_ext_flag(int opcode)
 
 void nsim::op_set_s(int opcode)
 {
-	m_s[m_tmap[opcode >> 6]] = 1;
+	m_s[tmap(opcode >> 6)] = 1;
 }
 
 void nsim::op_clr_s(int opcode)
 {
-	m_s[m_tmap[opcode >> 6]] = 0;
+	m_s[tmap(opcode >> 6)] = 0;
 }
 
 void nsim::op_test_s(int opcode)
 {
-	m_carry = m_s[m_tmap[opcode >> 6]];
+	m_carry = m_s[tmap(opcode >> 6)];
 }
 
 int nsim::get_s_bits(int first, int count)
@@ -749,12 +754,12 @@ void nsim::op_inc_pt(int opcode)
 
 void nsim::op_set_pt(int opcode)
 {
-	*m_pt = m_tmap[opcode >> 6];
+	*m_pt = tmap(opcode >> 6);
 }
 
 void nsim::op_test_pt(int opcode)
 {
-	m_carry = (*m_pt == m_tmap[opcode >> 6]);
+	m_carry = (*m_pt == tmap(opcode >> 6));
 }
 
 void nsim::op_sel_p(int opcode)
@@ -927,7 +932,7 @@ void nsim::op_rcr(int opcode)
 {
 	int count, i, j;
 	reg t;
-	count = m_tmap[opcode >> 6];
+	count = tmap(opcode >> 6);
 	for (i = 0; i < WSIZE; i++)
 	{
 		j = (i + count) % WSIZE;
@@ -1008,14 +1013,14 @@ void nsim::init_ops(void)
 	for (i = 0; i < WSIZE; i++)
 	{
 		// sie add nnnn_1001_00
-		m_op_fcn[0x024 + (m_itmap[i] << 6)] = &nsim::op_selpf;      // 0-13 0001 00 selpf
-		m_op_fcn[0x004 + (m_itmap[i] << 6)] = &nsim::op_clr_s;      // 0-13 0001 00 clr_s
-		m_op_fcn[0x008 + (m_itmap[i] << 6)] = &nsim::op_set_s;      // 0-13 0010 00 set_s
-		m_op_fcn[0x00c + (m_itmap[i] << 6)] = &nsim::op_test_s;     // 0-13 0011 00 chk_s
-		m_op_fcn[0x014 + (m_itmap[i] << 6)] = &nsim::op_test_pt;    // 0-13 0101 00 tst_pt
-		m_op_fcn[0x01c + (m_itmap[i] << 6)] = &nsim::op_set_pt;     // 0-13 0111 00 set_pt dddd 011100
-		m_op_fcn[0x02c + (m_itmap[i] << 6)] = &nsim::op_test_ext_flag;//-13 1011 00 tst_ext
-		m_op_fcn[0x03c + (m_itmap[i] << 6)] = &nsim::op_rcr;        // 0-13 1111 00 rcr
+		m_op_fcn[0x024 + (itmap(i) << 6)] = &nsim::op_selpf;      // 0-13 0001 00 selpf
+		m_op_fcn[0x004 + (itmap(i) << 6)] = &nsim::op_clr_s;      // 0-13 0001 00 clr_s
+		m_op_fcn[0x008 + (itmap(i) << 6)] = &nsim::op_set_s;      // 0-13 0010 00 set_s
+		m_op_fcn[0x00c + (itmap(i) << 6)] = &nsim::op_test_s;     // 0-13 0011 00 chk_s
+		m_op_fcn[0x014 + (itmap(i) << 6)] = &nsim::op_test_pt;    // 0-13 0101 00 tst_pt
+		m_op_fcn[0x01c + (itmap(i) << 6)] = &nsim::op_set_pt;     // 0-13 0111 00 set_pt dddd 011100
+		m_op_fcn[0x02c + (itmap(i) << 6)] = &nsim::op_test_ext_flag;//-13 1011 00 tst_ext
+		m_op_fcn[0x03c + (itmap(i) << 6)] = &nsim::op_rcr;        // 0-13 1111 00 rcr
 	}
 	m_op_fcn[0x3c4] = &nsim::op_clear_all_s;
 	m_op_fcn[0x3c8] = &nsim::op_reset_kb;

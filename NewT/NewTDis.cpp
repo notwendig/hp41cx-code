@@ -58,7 +58,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 1:
 		{
 			if(7 != (opc.row() & 7)) 	// OPC_dddd_0001_00:
-				 os << "SD[" << dec << (int) opc.row() << "] = 0"; //SD=0
+				 os << "SD[" << dec << tmap(opc.row()) << "] = 0"; //SD=0
 			else if(!(opc.row() & 8)) 	//OPC_0111_0001_00:
 				 os << "???";
 			else 					// OPC_1111_0001_00:
@@ -68,7 +68,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 2:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0010_00:
-				os << "SD[" << dec << (int) opc.row() << "] = 1"; //SD=1
+				os << "SD[" << dec << tmap(opc.row()) << "] = 1"; //SD=1
 			else if(!(opc.row() & 8))	// OPC_0111_0010_00:
 				os << "???";
 			else					// OPC_1111_0010_00:
@@ -78,7 +78,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 3:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0011_00
-				os << "?SD[" << dec << (int)opc.row() << "] == 1";//?SD=1
+				os << "?SD[" << dec << tmap(opc.row()) << "] == 1";//?SD=1
 			else if(!(opc.row() & 8))	// OPC_0111_0011_00
 				os << "???";
 			else					// OPC_1111_0011_00
@@ -94,7 +94,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 5:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0101_00:
-				os << "?PT == " << dec << (int)opc.row();//?PT=D
+				os << "?PT == " << dec << tmap(opc.row());//?PT=D
 			else if(!(opc.row() & 8))// OPC_0111_0101_00:
 				os << "???";
 			else// OPC_1111_0101_00:
@@ -126,7 +126,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 7:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0111_00:
-				os <<  "PT = " << dec << (int)opc.row(); //PT=D
+				os <<  "PT = " << dec << tmap(opc.row()); //PT=D
 			else if(!(opc.row() & 8))	// OPC_0111_0111_00:
 				os <<  "???";
 			else					// OPC_1111_0111_00:
@@ -169,7 +169,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 11:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_1011_00:
-				os << "?F[" << dec << (int)opc.row() << "] == 1";  //?Fd=1
+				os << "?F[" << dec << tmap(opc.row()) << "] == 1";  //?Fd=1
 			else						// OPC_0111_1011_00: OPC_1111_1011_00:
 				os << "???";
 		}
@@ -212,7 +212,7 @@ string NewT::disassemble(address_t bank, address_t&pc)
 		case 15:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_1111_00:
-				os << "RCR " << dec << (int)opc.row(); //RCRD
+				os << "RCR " << dec << tmap(opc.row()); //RCRD
 			else if(!(opc.row() & 8))	// OPC_0111_1111_00:
 				os << "WCM " << dec << (int)opc.row(); //WCMD
 			else					//OPC_1111_1111_00:

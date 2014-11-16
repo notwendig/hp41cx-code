@@ -322,9 +322,11 @@ protected:
 	char *default_fn(char *buf, const char *suffix);
 
 	/* map from high opcode bits to register index */
+	int tmap(int bits) const;
 	static const int m_tmap[16];
 
 	/* map from register index to high opcode bits */
+	int itmap(int ifx) const;
 	static const int m_itmap[WSIZE];
 
 	static const char debugger_help[];

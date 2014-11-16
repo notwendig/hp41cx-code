@@ -2147,43 +2147,43 @@ bool NewT:: op_GOC(const opcode& opc) // GOC
 bool NewT:: op_SD_equ_0(const opcode& opc) // SD=0
 {
 	FUCTRACE;
-	st_ &= ~(1 << tmap_[opc.row()]);
+	st_ &= ~(1 << tmap(opc.row()));
 	return false;
 }
 bool NewT:: op_SD_equ_1(const opcode& opc) // SD=1
 {
 	FUCTRACE;
-	st_ |= (1 << tmap_[opc.row()]);
+	st_ |= (1 << tmap(opc.row()));
 	return false;
 }
 bool NewT:: op_if_SD_eq_1(const opcode& opc) // ?SD=1
 {
 	FUCTRACE;
-	return st_ & (1 << tmap_[opc.row()]);
+	return st_ & (1 << tmap(opc.row()));
 }
 bool NewT:: op_if_PT_eq_D(const opcode& opc) // ?PT=D
 {
 	FUCTRACE;
-	return (int)pt() == tmap_[opc.row()];
+	return (int)pt() == tmap(opc.row());
 }
 bool NewT:: op_PT_equ_D(const opcode& opc) // PT=D
 {
 	FUCTRACE;
-	pt(tmap_[opc.row()]);
+	pt(tmap(opc.row()));
 	return false;
 }
 bool NewT:: op_if_Fd_eq_1(const opcode& opc) // ?Fd=1
 {
 	FUCTRACE;
 	uint16_t flags = getst();
-	return 	flags & (1 << opc.row());
+	return 	flags & (1 << tmap(opc.row()));
 }
 bool NewT:: op_RCRD(const opcode& opc) // RCRD
 {
 	FUCTRACE;
 	int count, i, j;
 	Register t;
-	count = tmap_[opc.row()];
+	count = tmap(opc.row());
 	for (i = 0; i < REG_SIZE; i++)
 	{
 		j = (i + count) % REG_SIZE;
@@ -2262,9 +2262,17 @@ tion or data may be communicated from the peripheral to the CPU.
 bool NewT::op_SELPF(const opcode& opc) // SELPF
 {
 	FUCTRACE;
-	mcycles_++;
-	// Todo:???
-	return false;
+	opcode tmp;
+	do {
+		mcycles_++;
+		tmp = rom(bank_, pc_);
+		if((int)tmp & 1)
+			break;
+		cerr << "####### SELPF " << tmp << " : "<< disassemble(bank_ , pc_);
+		cerr << endl;
+		usleep(100);
+	}while(1);
+	return process(ropc(pc_++));
 }
 
 
@@ -2293,10 +2301,6 @@ void NewT::apush(address_t addr)
 
 /* \brief map from high opcode bits to register index */
 const int NewT::tmap_[16] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0, -1 };
-
-
-/* \brief map from register index to high opcode bits */
-const int NewT::itmap_[REG_SIZE] = { 0xe, 0xc, 0x8, 0x0, 0x1, 0x2, 0x5, 0xa, 0x4, 0x9, 0x3, 0x6, 0xd, 0xb };
 
 address_t NewT::process(opcode opc)
 {
