@@ -333,12 +333,12 @@ void HP41::loadRom(const QString& file) throw()
 				throw;
 		f.ignore ( numeric_limits<streamsize>::max(), '\n');
 	}
-	addr = 0;
-	while( addr <= amax)
-	{
-		cout << dec << setw(4) << addr << ": " << setw(3) << rom(0, addr) << " | ";
-		cout << disassemble(bank_, addr).c_str() << endl;
-	}
+//	addr = 0;
+//	while( addr <= amax)
+//	{
+//		cout << dec << setw(4) << addr << ": " << setw(3) << rom(0, addr) << " | ";
+//		cout << disassemble(bank_, addr).c_str() << endl;
+//	}
 }
 
 void HP41::addDev(address_t addr, NewTPeriphery* dev)
@@ -641,6 +641,7 @@ C=KEYS     | 1000_1000_00 | 1
 bool HP41:: op_C_equ_KEYS(const opcode& opc) // C=KEYS
 {
 	FUCTRACE;
+	yieldCurrentThread();
 	pthread_mutex_lock(&keymutex_);
 	c_.set(3,4,key_);
 	pthread_mutex_unlock(&keymutex_);
@@ -690,6 +691,7 @@ set.
 bool HP41:: op_RSTKB(const opcode& opc) // RSTKB
 {
 	FUCTRACE;
+	yieldCurrentThread();
 	pthread_mutex_lock(&keymutex_);
 	if(key_ == HPK_NONE)
 	{

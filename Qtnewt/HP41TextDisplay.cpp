@@ -24,12 +24,6 @@ HP41TextDisplay::~HP41TextDisplay()
 {
 }
 
-//bool status_;
-//Register lcd_a;
-//Register lcd_b;
-//Register lcd_c;
-//address_t lcd_ann;
-
 ostream& operator << (ostream& os, const HP41TextDisplay& lcd)
 {
 

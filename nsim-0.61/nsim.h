@@ -250,6 +250,7 @@ protected:
 	address pop(void);
 	void push(address a);
 
+	void op_selpf(int opcode);
 
 	void init_ops(void);
 	void op_display_off(int opcode);

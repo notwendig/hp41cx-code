@@ -121,11 +121,21 @@ protected:
 
 	void	trace(address_t addr, const opcode& opc)
 	{
-		if(addr > 0x5000)
+		address_t oaddr = addr;
+		//if(addr > 0x5000)
 		{
-			cerr << hex << setw(4) << addr << " "  << opc << hex << setw(3) << setfill('0') << (int)opc;
-			cerr <<	" : " << disassemble(bank_, addr).c_str() << endl;
-			addr++;
+			string dis = disassemble(bank_, oaddr);
+
+			cerr << hex << setw(4) << addr;
+			cerr << " "  << opc;
+			if(++addr < oaddr)
+			{
+				opcode arg = rom(bank_, addr);
+				cerr << " " << arg;
+			}
+			else
+				cerr << " ... ...._...._..";
+			cerr <<	" : " << dis.c_str() << endl;
 		}
 	};
 

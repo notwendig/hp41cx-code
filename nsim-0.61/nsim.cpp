@@ -531,6 +531,10 @@ void nsim::op_c_to_pfad(int opcode)
 {
 	m_pf_addr = (m_c[1] << 4) | m_c[0];
 }
+void nsim::op_selpf(int opcode)
+{
+	m_pf_addr = opcode >> 6;
+}
 
 void nsim::op_read_reg_n(int opcode)
 {
@@ -1003,6 +1007,8 @@ void nsim::init_ops(void)
 
 	for (i = 0; i < WSIZE; i++)
 	{
+		// sie add nnnn_1001_00
+		m_op_fcn[0x024 + (m_itmap[i] << 6)] = &nsim::op_selpf;      // 0-13 0001 00 selpf
 		m_op_fcn[0x004 + (m_itmap[i] << 6)] = &nsim::op_clr_s;      // 0-13 0001 00 clr_s
 		m_op_fcn[0x008 + (m_itmap[i] << 6)] = &nsim::op_set_s;      // 0-13 0010 00 set_s
 		m_op_fcn[0x00c + (m_itmap[i] << 6)] = &nsim::op_test_s;     // 0-13 0011 00 chk_s

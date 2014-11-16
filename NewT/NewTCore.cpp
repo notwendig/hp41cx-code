@@ -2725,7 +2725,7 @@ istream& operator >> (istream& is, opcode& o)
 
 ostream& operator << (ostream &os, const opcode& opc)
 {
-	os	<< hex << setw(3) << (unsigned) opc << " /* "
+	os	<< hex << setw(3) << (unsigned) opc << ' '
 		<< ((opc.row()>>3)&1)
 		<< ((opc.row()>>2)&1)
 		<< ((opc.row()>>1)&1)
@@ -2735,8 +2735,7 @@ ostream& operator << (ostream &os, const opcode& opc)
 		<< ((opc.col()>>1)&1)
 		<< ((opc.col()>>0)&1) << '_'
 		<< ((opc.set()>>1)&1)
-		<< ((opc.set()>>0)&1)
-		<< " */";
+		<< ((opc.set()>>0)&1);
 	return os;
 }
 } // namespace NEWT
