@@ -63,11 +63,10 @@ qtio::qtio(QWidget *parent)
 	setFixedSize(m_bmap_backround.size());
 	setMouseTracking(true);
 
-	QPainter p(this);
-	p.setFont(m_modeFont);
+	QFontMetrics p( m_modeFont);
 	QString label( "BAT USER GRAD SHIFT 01234 PRGM ALPHA");
-	QRectF sub = m_key[NEWT::HPK_NONE];
-	QRectF fontBoundRect = p.fontMetrics().boundingRect(sub.toRect(),0, label);
+	QRectF sub = m_key[NEWT::HPK_NONE]; // Display rect
+	QRectF fontBoundRect = p.boundingRect(sub.toRect(),0, label);
 	m_modeFont.setPointSizeF(m_modeFont.pointSizeF()*sub.width() / fontBoundRect.width());
 
 	for( int i = 0; i < 17; i++)

@@ -123,8 +123,8 @@ protected:
 	{
 		if(addr > 0x5000)
 		{
-			cerr << hex << setw(4) << addr ;
-			cerr <<	": " << disassemble(bank_, addr).c_str() << endl;
+			cerr << hex << setw(4) << addr << " "  << opc << hex << setw(3) << setfill('0') << (int)opc;
+			cerr <<	" : " << disassemble(bank_, addr).c_str() << endl;
 			addr++;
 		}
 	};
