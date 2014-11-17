@@ -41,9 +41,9 @@ HP41::HP41(qtio* parent)
 	:NewT()
 	,curSchablone_(0)
 	,parent_(parent)
-	,hp41txtDipl_(new HP41TextDisplay((NEWT::address_t)NEWT::LCD_DISPLAY,1))
-	,hp41txtDiplhalfnut_(new HP41TextHalfDisplay((NEWT::address_t)NEWT::HALFNUT,1))
-	,phineas_(new NewTPhineas((NEWT::address_t)NEWT::PHINEAS,1))
+	,hp41txtDipl_(new HP41TextDisplay((NEWT::address_t)NEWT::PF_DISPLAY,1))
+	,hp41txtDiplhalfnut_(new HP41TextHalfDisplay((NEWT::address_t)NEWT::PF_HNDDISPLAY,1))
+	,phineas_(new NewTPhineas((NEWT::address_t)NEWT::PF_TIMER,1))
 	,key_(HPK_NONE)
 	,keyf_(false)
 	,poweron_(0)
@@ -71,9 +71,9 @@ HP41::HP41(qtio* parent)
 	addRom(bank_, 0, 0x3000);
 	addRom(bank_, 0x5000, 0x2000);
 
-	addDev((NEWT::address_t)NEWT::LCD_DISPLAY, hp41txtDipl_);
-	addDev((NEWT::address_t)NEWT::HALFNUT, hp41txtDiplhalfnut_);
-	addDev((NEWT::address_t)NEWT::PHINEAS, phineas_);
+	addDev((NEWT::address_t)NEWT::PF_DISPLAY, hp41txtDipl_);
+//	addDev((NEWT::address_t)NEWT::PF_HNDDISPLAY, hp41txtDiplhalfnut_);
+	addDev((NEWT::address_t)NEWT::PF_TIMER, phineas_);
 
 	loadRom(romfile_);
 	loadRam(ramfile_);
@@ -94,7 +94,7 @@ HP41::HP41(qtio* parent)
 	}
 
 	connect(&timer_,SIGNAL(timeout()),this,SLOT(slot_clock()));
-	timer_.setInterval(10);
+	timer_.setInterval(1000);
 	timer_.setSingleShot(false);
 	timer_.start();
 }
@@ -109,20 +109,16 @@ void HP41::run ()
 {
 	pc_ = 0;
 	run_= 1;
-	hp41txtDipl_->off();
-	hp41txtDipl_->toggle();
-	hp41txtDiplhalfnut_->show();
+	pow_= 1;
+	cerr << "POWERON";
 	do {
-		step();
 		QCoreApplication::processEvents();
+		step();
 		usleep(60);
-	}while (run_ == 1);
-	hp41txtDipl_->off();
-	hp41txtDiplhalfnut_->off();
+	} while (pow_);
+	cerr << "POWEROFF";
 	saveRam(ramfile_);
-	if(	run_== -1)
-		emit sig_hpquit();
-	run_= 0;
+	emit sig_hpquit();
 }
 
 void HP41::poweron()
@@ -143,10 +139,12 @@ void HP41::slot_clock()
 //! \param
 void HP41::slot_onkey(NEWT::keycode_t key)
 {
-	qDebug() << key;
+	cerr << "key " << key << endl;
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wswitch"
 	switch(key)
 	{
-
 	case HPK_MODUL:
 		curSchablone_++;
 		curSchablone_ %= 3;
@@ -158,27 +156,22 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 			parent_->start();
 			return;
 		}
-		run_ = 2;
-		break;
-	case HPK_NONE:
-		key_ = key;
 		break;
 	case HPK_ESC:
-		if(!run_)
-			emit sig_hpquit();
-		run_ = -1;
-		break;
-	default:
-		pthread_mutex_lock(&keymutex_);
-		if(key_ == HPK_NONE)
-		{
-			key_ = key;
-			keyf_= true;
-		}
-		pthread_mutex_unlock(&keymutex_);
+		run_ = 0;
+		key_ = HPK_ON;
 		break;
 	}
+
+#pragma GCC diagnostic pop
+
+	pthread_mutex_lock(&keymutex_);
+	key_ = key;
+	if(key_ != HPK_NONE)
+		keyf_= true;
+	pthread_mutex_unlock(&keymutex_);
 	poweron();
+
 }
 
 bool HP41::loadRam(const QString& file)
@@ -239,7 +232,7 @@ bool HP41::loadRam(const QString& file)
 bool HP41::saveRam(const QString&file)
 {
 	ofstream f(file.toAscii().constData());
-	hram it;
+	hram_t it;
 
 	if (!f)
 		return false;
@@ -269,18 +262,7 @@ bool HP41::saveRam(const QString&file)
 	return true;
 }
 
-//NEWT::regvalue_t HP41::ram(address_t addr)
-//{
-//	return ram_.at(addr)
-//}
 
-NewTPeriphery* 	HP41::dev(address_t addr)
-{
-	map<address_t, NewTPeriphery* >::iterator it;
-
-	it = dev_.find(addr);
-	return it != dev_.end() ? it->second : 0;
-}
 
 uint16_t HP41::getst(void) const
 {
@@ -289,16 +271,6 @@ uint16_t HP41::getst(void) const
 	for(it = dev_.begin(); it != dev_.end(); it++)
 		res |= it->second->st();
 	return res;
-}
-
-/*res |= p.second->st();*/
-
-#define EMBED_BREAKPOINT  asm volatile ("int3;")
-
-opcode 	HP41::rom(address_t bank, address_t addr)
-{
-	map<address_t, opcode>::const_iterator cit = rom_[bank&3].find(addr);
-	return cit != rom_[bank&3].end() ? cit->second : opcode(0);
 }
 
 
@@ -361,252 +333,43 @@ void HP41::addRom(address_t bank, address_t addr, address_t size)
 		rom_[bank&3][n] = opcode(0);
 }
 
-
-/*
-Note: This instruction is a NOP for the processor, but is interpreted by peripheral devices
-to perform the chip select function. The peripheral chip select remains active until another
-PFAD=C instruction selects a different peripheral. Peripheral devices decode the least-sig-
-nificant byte on the data_bus according to the following table:
-dev_addr_
-	  0xF0 NEWT On-chip Port
-	  0xFB Timer
-	  0xFC Card Reader
-	  0xFD LCD Display Driver
-	  0xFE Wand
-*/
-bool HP41::op_PFAD_equ_C(const opcode& opc) // PFAD=C
+bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 {
 	FUCTRACE;
-	devinterator_t dit = dev_.find(c_.get(0, 1));
-	device_ = dit != dev_.end() ? dit->second : 0;
-	return false;
-}
+	mcycles_++;
+	opcode opc2 = rom(bank_,  pc_++);
+	if( 0 != (int)opc2)
+		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;
+	int    rc;
+	struct timespec timeToWait;
+	pc_ = 0;
+	pow_ = run_;
 
-/* \brief REGN=C
-																			 Load Register from C
-REGN=C
-
-\paramopc opcode included register number
-	reg_addr <= {reg_addr[11:4], nnnn}
-	REG[reg_addr] <= C
-\return	 false  => (carry)
-\remarks	Dec/Hex 	Independent
-			Independent for valid register address; fetched and executed at bus speed for an unimple-
-\remarks	Turbo
-			   mented register or a peripheral register.
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-REGN=C n        | nnnn_1010_00 | 1
-
-\note	Bits 11-4 of the register address must have been previously loaded into reg_addr by
-a DADD=C instruction. The data is actually written to the parallel memory bus using the
-RAM chip select.
-The value nnnn replaces the least significant four bits of the current value in the latched
-register address reg_addr.
-*/
-bool HP41::op_REGN_equ_C(const opcode& opc) // REGN=C
-{
-	FUCTRACE;
-	unsigned n = opc.row();
-	reg_addr_ = (reg_addr_ & ~0xF) | n;
-	hram      pRam = ram(reg_addr_);
-
-	if (pRam != ram_.end() && device_)
-		cerr << "warning: conflicting write RAM " << reg_addr_
-			 << " PF " << device_
-			 << " reg " << n;
-
-#ifdef WARN_STRAY_WRITE
-	else
-		if (!pRam && !device_)
-			cerr << "warning: stray write RAM " << reg_addr_
-				 << " PF " << device_
-				 << " reg " << n;
-#endif
-
-	if(pRam != ram_.end())
-		pRam->second = c_;
-
-	if( device_)
-		device_->set(n, c_);
-
-	return false;
-}
-
-/* \brief C=REGN
-																		   Load C From Register
-C=REGN
-
-\paramopc opcode included register number
-	reg_addr <= {reg_addr[11:4], nnnn}
-			   C <= REG[reg_addr]
-\return	 false  => (carry)
-\remarks	Dec/Hex 	Independent
-			Independent for valid register address; fetched and executed at bus speed for an unimple-
-\remarks	Turbo
-			   mented register or a peripheral register.
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-C=REGN n     | nnnn_1110_00 | 1
-\note	Bits 11-4 of the register address must have been previously loaded into reg_addr by
-a DADD=C instruction. The data is actually loaded from the parallel memory bus using
-the RAM chip select.
-As discussed in the Memory Organization chapter, there are unimplemented areas in the
-register map in 41C mode. Accessing an unimplemented register causes the data_bus to
-remain floating, allowing an external device to drive the data_bus.
-Only fifteen encodings are valid for nnnn. The all zeros case is the C=DATA instruction,
-with indirect register addressing.
-*/
-bool HP41::op_C_equ_REGN(const opcode& opc) // C=REGN
-{
-	FUCTRACE;
-	unsigned n = opc.row();
-	reg_addr_ = (reg_addr_ & ~0xF) | n;
-
-	hram            pRam = ram(reg_addr_);
-
-	if (pRam != ram_.end() && device_)
+	if(key_ == HPK_NONE && run_)
 	{
-		cerr << "warning: conflicting read RAM " << reg_addr_
-			 << " PF " << device_
-			 << " reg " << n;
+		qDebug() << "SLEEP";
+		do {
+		timeToWait.tv_sec = time(NULL) + 90;
+		timeToWait.tv_nsec = 0ULL;
+
+		pthread_mutex_lock(&mutex_);
+		rc = pthread_cond_timedwait(&cond_, &mutex_, &timeToWait);
+
+		if(rc == ETIMEDOUT)
+		{
+			qDebug() << "DEEPSLEEP";
+			hp41txtDipl_->off();
+		}
+
+		pthread_mutex_unlock(&mutex_);
+
+		} while( rc == ETIMEDOUT);
+		qDebug() << "RUNNING";
 	}
 
-	if(pRam != ram_.end())
-		c_ = pRam->second;
-	if( device_)
-		c_ = device_->get(n);
-
 	return false;
 }
 
-/* \brief C=DATA
-	C=DATA Load C From Register (Indirect)
-
-\paramopc opcode
-	C <= REG[reg_addr]
-\return	 false  => (carry)
-\remarks	Dec/Hex	Independent
-\remarks	Turbo  	Independent for valid register address; fetched and executed at bus speed for an unimplemented register or a peripheral register.
-
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-	 C=DATA     | 0000_1110_00 |      1
-
-\note	The register address must have been previously loaded into reg_addr by a
-DADD=C instruction. The data is actually loaded from the parallel memory bus using the
-RAM chip select.
-As discussed in the Memory Organization chapter, there are unimplemented areas in the
-register map in 41C mode. Accessing an unimplemented register causes the data_bus to
-remain floating, allowing an external device to drive the data_bus.
-*/
-bool HP41::op_C_equ_DATA(const opcode& opc) // C=DATA
-{
-	FUCTRACE;
-
-	hram            pRam = ram(reg_addr_);
-
-	if (pRam != ram_.end() && device_)
-	{
-		cerr << "warning: conflicting read RAM " << reg_addr_
-			 << " PF " << device_;
-	}
-
-	if(pRam != ram_.end())
-		c_ = pRam->second;
-	if( device_)
-		c_ = device_->get(0x10);
-
-	return false;
-}
-
-
-/* \brief DADD=C
-Load Register address from C
-DADD=C
-
-\paramopc opcode included
-	reg_addr <= C<2:0>
-\return	 false  => (carry)
-\remarks	Dec/Hex	Independent
-\remarks	Turbo  	Independent
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-DADD=C     | 1001_1100_00 | 1
-*/
-//bool NewT:: op_DADD_equ_C(const opcode& opc) // DADD=C
-//{
-//}
-
-bool HP41::op_DADD_equ_C(const opcode& opc) // DADD=C
-{
-	FUCTRACE;
-	reg_addr_ = c_.get(0,2);
-	return false;
-}
-
-/* \brief DATA=C
-																		   Load Register from C
-DATA=C
-
-\paramopc opcode included
-	REG[reg_addr] <= C
-\return	 false  => (carry)
-\remarks	Dec/Hex	Independent
-\remarks	Turbo  	Independent for valid register address; fetched and executed at bus speed for an unimple-
-			  mented register or a peripheral register.
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-DATA=C     | 1011_1100_00 | 1
-\note	The register address must have been previously loaded into reg_addr by a
-DADD=C instruction. The data is actually written to the parallel memory bus using the
-RAM chip select.
-*/
-bool HP41::op_DATA_equ_C(const opcode& opc) // DATA=C
-{
-	FUCTRACE;
-	hram            pRam = ram(reg_addr_);
-
-
-	if (pRam != ram_.end() && device_)
-		cerr << "warning: conflicting write RAM " << reg_addr_
-			 << " PF " << device_;
-
-#ifdef WARN_STRAY_WRITE
-	else
-		if (!pRam && !device_)
-			cerr << "warning: stray write RAM " << reg_addr_
-				 << " PF " << device_;
-#endif
-
-	if(pRam != ram_.end())
-		pRam->second =  c_;
-
-	if( device_)
-		device_->set(0x10, c_);
-
-	return false;
-}
-
-/* \brief DISOFF
-																			   Display off
-DISOFF
-
-\paramopc opcode included
-	No operation
-\return	 false  => (carry)
-\remarks	Dec/Hex 	Independent
-\remarks	Turbo         Automatically fetched and executed at bus speed
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-DISOFF     | 1011_1000_00 | 1
-*/
 bool HP41::op_DISOFF(const opcode& opc) // DISOFF
 {
 	FUCTRACE;
@@ -623,20 +386,6 @@ bool HP41::op_DISTOG(const opcode& opc)
 	return false;
 }
 
-/* \brief C=KEYS
-Load C From KEYS
-C=KEYS
-
-\paramopc opcode included
-	C<4:3> <= KEYS
-\return	 false  => (carry)
-\remarks	Dec/Hex     Independent
-\remarks	Turbo       Automatically executed at bus speed
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-C=KEYS     | 1000_1000_00 | 1
-*/
 
 bool HP41:: op_C_equ_KEYS(const opcode& opc) // C=KEYS
 {
@@ -648,20 +397,6 @@ bool HP41:: op_C_equ_KEYS(const opcode& opc) // C=KEYS
 	return false;
 }
 
-/* \brief GOKEYS
-																	  Branch to Keys
-GOKEYS
-
-\paramopc opcode included
-	PC <= {PC[15:8], KEYS}
-\return	 false  => (carry)
-\remarks	Dec/Hex     Independent
-\remarks	Turbo       Automatically executed at bus speed
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-GOKEYS     | 1000_1100_00 | 1
-*/
 bool HP41:: op_GOKEYS(const opcode& opc) // GOKEYS
 {
 	FUCTRACE;
@@ -671,23 +406,6 @@ bool HP41:: op_GOKEYS(const opcode& opc) // GOKEYS
 	return false;
 }
 
-/* \brief RST KB
-Reset Keyboard
-RST KB
-
-\paramopc opcode included
-	KYF <= 0
-\return	 false  => (carry)
-\remarks	Dec/Hex 	Independent
-\remarks	Turbo         Automatically executed at bus speed
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-RSTKB     | 1111_0010_00 | 1
-\note	The keyboard flag is only cleared if the key has been released before this instruction
-is executed. If the key is still down while this instruction is executed the flag will remain
-set.
-*/
 bool HP41:: op_RSTKB(const opcode& opc) // RSTKB
 {
 	FUCTRACE;
@@ -701,80 +419,11 @@ bool HP41:: op_RSTKB(const opcode& opc) // RSTKB
 	pthread_mutex_unlock(&keymutex_);
 	return false;
 }
-/* \brief CHKKB
-Check Keyboard
-CHKKB
 
-\paramopc opcode included
-	CY <= KYF
-\return	 Set/Cleared  => (carry) according to the state of the keyboard flag
-\remarks	Dec/Hex     Independent
-\remarks	Turbo       Automatically executed at bus speed
-
-Assembly Syntax | Encoding     | Machine Cycle
-:--------------:|:------------:|:-----------:
-CHKKB     | 1111_0011_00 | 1
-*/
 bool HP41:: op_CHKKB(const opcode& opc) // CHKKB
 {
 	FUCTRACE;
 	return keyf_;
-}
-
-bool HP41:: op_invalid(const opcode& opc)
-{
-	FUCTRACE;
-	return false;
-}
-
-/* \brief POWOFF
- *
-	POWOFF Power Down
- *
-\paramopc opcode included
- * \return	 false  => (carry)
- * \remarks	Dec/Hex  	Independent
- * \remarks	Turbo          Automatically fetched and executed at bus speed
- *
- * Assembly Syntax | Encoding     | Machine Cycle
- * :--------------:|:------------:|:-----------:
- *      POWOFF     | 0001_1000_00 | 2
- *                 | 0000_0000_00 |
- *
- * \note This instruction is unique in that the sync signal is active during the fetch of the
- * second word of the instruction. This does not cause problem with other devices on the bus
- * because the system is now in the process of powering down.
- */
-bool HP41::op_POWOFF(const opcode& opc) // POWOFF
-{
-	FUCTRACE;
-	mcycles_++;
-	opcode opc2 = rom(bank_,  pc_++);
-	if( 0 != (int)opc2)
-		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;
-	int    rc;
-	struct timespec timeToWait;
-	pc_ = 0;
-
-	if(key_ == HPK_NONE)
-	{
-		qDebug() << "POWEROFF";
-		do {
-		timeToWait.tv_sec = time(NULL) + 90;
-		timeToWait.tv_nsec = 0ULL;
-
-		pthread_mutex_lock(&mutex_);
-		rc = pthread_cond_timedwait(&cond_, &mutex_, &timeToWait);
-
-		if(rc == ETIMEDOUT)
-			hp41txtDipl_->off();
-
-		pthread_mutex_unlock(&mutex_);
-
-		} while( rc == ETIMEDOUT);
-	}
-	qDebug() << "POWERON";
-	return false;
 }
 
 

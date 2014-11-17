@@ -8,7 +8,7 @@ namespace NEWT {
 using namespace std;
 
 // 14 nibble
-const regvalue_t Register::MAX_REG = 0xFFFFFFFFFFFFFFLL;
+const regvalue_t Register::MAX_REG = 0xFFFFFFFFFFFFFFULL;
 
 
 /*!

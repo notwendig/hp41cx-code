@@ -6,7 +6,7 @@ namespace NEWT {
 
 using namespace std;
 
-const char* NewT::timefield(opcode opc)
+const char* NewT::timefield(opcode opc) const
 {
 	static const char* tf[] = {
 		"<PT>", //!< On Pointer
@@ -21,7 +21,7 @@ const char* NewT::timefield(opcode opc)
 	return tf[opc.row()&0x7];
 }
 
-string NewT::disassemble(address_t bank, address_t&pc)
+string NewT::disassemble(address_t bank, address_t&pc) const
 {
 	stringstream os;
 	opcode opc = rom(bank, pc++);

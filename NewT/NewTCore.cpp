@@ -1,12 +1,12 @@
 /*! \file NewTCore.cpp
- * Declaration file for the instruction Z80 opcode emulator.
+ * Declaration file for the instruction NewT HP-CPU opcode emulator.
  * Copyright (C) 2014  Juergen Willi Sievers @notwendig.
  * Includes possible all documented and and undocumented opcodes.
  *
  *
- * This file is part of libZ80 - Zilog's Z80 instruction set emulator.
+ * This file is part of HP's (Newt) NUT-Core instruction set emulator.
  *
- * libZ80 is free software; you can redistribute it and/or modify it under
+ * libNewt.xx is free software; you can redistribute it and/or modify it under
  * the terms of the GNU General Public License as published by the Free
  * Software Foundation; either version 2 of the License, or (at your
  * option) any later version.
@@ -54,7 +54,9 @@ const char NewT::nutversion_[] = NUTVERSION;
 // NewT
 
 NewT::NewT()
-	:bank_(0)
+	:reg_addr_(0)
+	,device_(0)
+	,bank_(0)
 	,numbase_(10)
 	,nop_ret_(0)
 	,stacktop_(0)
@@ -69,6 +71,7 @@ NewT::NewT()
 	,fo_(0)
 	,carry_(1)
 	,mcycles_(0)
+	,selpf_(0)
 	,pqsel_(0)
 	,pq_{0,0}
 
@@ -82,9 +85,7 @@ NewT::~NewT()
 
 opcode NewT::ropc(address_t addr)
 {
-	opcode opc = rom(bank_, addr);
-	trace(addr, opc);
-	return opc;
+	return rom(bank_, addr);
 }
 
 unsigned NewT::first(const opcode& tef) const
@@ -1489,7 +1490,7 @@ bool NewT:: op_CXISA(const opcode& opc) // CXISA
 	FUCTRACE;
 	mcycles_++;
 	address_t a = c_.get(3,6);
-	c_.set(0,2, Register(rom(bank_, a)));
+	c_.set(0,2, Register((regvalue_t)rom(bank_, a) & 0x3FFULL));
 	return false;
 }
 
@@ -2258,21 +2259,288 @@ instruction (which is executed by the CPU). Second, the C=DATAPn instruction set
 data_bus as an input and the contents of the data_bus during the execution of this
 instruction is loaded into the C register. With these two instructions, either status informa-
 tion or data may be communicated from the peripheral to the CPU.
+
+00 No peripheral enabled
+FB Timer
+FC Card Reader
+FD Display
+FE Wand
+10 Special display for halfnut versions
 */
+
 bool NewT::op_SELPF(const opcode& opc) // SELPF
 {
 	FUCTRACE;
-	opcode tmp;
-	do {
-		mcycles_++;
-		tmp = rom(bank_, pc_);
-		if((int)tmp & 1)
-			break;
-		cerr << "####### SELPF " << tmp << " : "<< disassemble(bank_ , pc_);
-		cerr << endl;
-		usleep(100);
-	}while(1);
-	return process(ropc(pc_++));
+	if(opc.row())
+	{
+		selpf_ = dev(pc_+1);
+		if(!selpf_)
+			cerr << "SelPF " << opc << " no device!" << endl;
+	}
+	else
+		selpf_ = 0;
+	return false;
+}
+
+
+
+/* \brief REGN=C
+																			 Load Register from C
+REGN=C
+
+\paramopc opcode included register number
+	reg_addr <= {reg_addr[11:4], nnnn}
+	REG[reg_addr] <= C
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+			Independent for valid register address; fetched and executed at bus speed for an unimple-
+\remarks	Turbo
+			   mented register or a peripheral register.
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+REGN=C n        | nnnn_1010_00 | 1
+
+\note	Bits 11-4 of the register address must have been previously loaded into reg_addr by
+a DADD=C instruction. The data is actually written to the parallel memory bus using the
+RAM chip select.
+The value nnnn replaces the least significant four bits of the current value in the latched
+register address reg_addr.
+*/
+bool NewT::op_REGN_equ_C(const opcode& opc) // REGN=C
+{
+	FUCTRACE;
+	unsigned n = opc.row();
+	reg_addr_ = (reg_addr_ & ~0xF) | n;
+	hram_t    pRam = ram(reg_addr_);
+
+	if (pRam != ram_.end() && device_)
+		cerr << "warning: conflicting write RAM " << reg_addr_
+			 << " PF " << device_
+			 << " reg " << n;
+
+#ifdef WARN_STRAY_WRITE
+	else
+		if (!pRam && !device_)
+			cerr << "warning: stray write RAM " << reg_addr_
+				 << " PF " << device_
+				 << " reg " << n;
+#endif
+
+	if(pRam != ram_.end())
+		pRam->second = c_;
+
+	if( device_)
+		device_->set(n, c_);
+
+	return false;
+}
+
+/* \brief C=REGN
+																		   Load C From Register
+C=REGN
+
+\paramopc opcode included register number
+	reg_addr <= {reg_addr[11:4], nnnn}
+			   C <= REG[reg_addr]
+\return	 false  => (carry)
+\remarks	Dec/Hex 	Independent
+			Independent for valid register address; fetched and executed at bus speed for an unimple-
+\remarks	Turbo
+			   mented register or a peripheral register.
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+C=REGN n     | nnnn_1110_00 | 1
+\note	Bits 11-4 of the register address must have been previously loaded into reg_addr by
+a DADD=C instruction. The data is actually loaded from the parallel memory bus using
+the RAM chip select.
+As discussed in the Memory Organization chapter, there are unimplemented areas in the
+register map in 41C mode. Accessing an unimplemented register causes the data_bus to
+remain floating, allowing an external device to drive the data_bus.
+Only fifteen encodings are valid for nnnn. The all zeros case is the C=DATA instruction,
+with indirect register addressing.
+*/
+bool NewT::op_C_equ_REGN(const opcode& opc) // C=REGN
+{
+	FUCTRACE;
+	unsigned n = opc.row();
+	reg_addr_ = (reg_addr_ & ~0xF) | n;
+
+	hram_t pRam = ram(reg_addr_);
+
+	if (pRam != ram_.end() && device_)
+	{
+		cerr << "warning: conflicting read RAM " << reg_addr_
+			 << " PF " << device_
+			 << " reg " << n;
+	}
+
+	if(pRam != ram_.end())
+		c_ = pRam->second;
+	if( device_)
+		c_ = device_->get(n);
+
+	return false;
+}
+
+/* \brief C=DATA
+	C=DATA Load C From Register (Indirect)
+
+\paramopc opcode
+	C <= REG[reg_addr]
+\return	 false  => (carry)
+\remarks	Dec/Hex	Independent
+\remarks	Turbo  	Independent for valid register address; fetched and executed at bus speed for an unimplemented register or a peripheral register.
+
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+	 C=DATA     | 0000_1110_00 |      1
+
+\note	The register address must have been previously loaded into reg_addr by a
+DADD=C instruction. The data is actually loaded from the parallel memory bus using the
+RAM chip select.
+As discussed in the Memory Organization chapter, there are unimplemented areas in the
+register map in 41C mode. Accessing an unimplemented register causes the data_bus to
+remain floating, allowing an external device to drive the data_bus.
+*/
+bool NewT::op_C_equ_DATA(const opcode& opc) // C=DATA
+{
+	FUCTRACE;
+
+	hram_t pRam = ram(reg_addr_);
+
+	if (pRam != ram_.end() && device_)
+	{
+		cerr << "warning: conflicting read RAM " << reg_addr_
+			 << " PF " << device_;
+	}
+
+	if(pRam != ram_.end())
+		c_ = pRam->second;
+	if( device_)
+		c_ = device_->get(0x10);
+
+	return false;
+}
+
+
+/* \brief DADD=C
+Load Register address from C
+DADD=C
+
+\paramopc opcode included
+	reg_addr <= C<2:0>
+\return	 false  => (carry)
+\remarks	Dec/Hex	Independent
+\remarks	Turbo  	Independent
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+DADD=C     | 1001_1100_00 | 1
+*/
+//bool NewT:: op_DADD_equ_C(const opcode& opc) // DADD=C
+//{
+//}
+
+bool NewT::op_DADD_equ_C(const opcode& opc) // DADD=C
+{
+	FUCTRACE;
+	reg_addr_ = c_.get(0,2);
+	return false;
+}
+
+/* \brief DATA=C
+																		   Load Register from C
+DATA=C
+
+\paramopc opcode included
+	REG[reg_addr] <= C
+\return	 false  => (carry)
+\remarks	Dec/Hex	Independent
+\remarks	Turbo  	Independent for valid register address; fetched and executed at bus speed for an unimple-
+			  mented register or a peripheral register.
+
+Assembly Syntax | Encoding     | Machine Cycle
+:--------------:|:------------:|:-----------:
+DATA=C     | 1011_1100_00 | 1
+\note	The register address must have been previously loaded into reg_addr by a
+DADD=C instruction. The data is actually written to the parallel memory bus using the
+RAM chip select.
+*/
+bool NewT::op_DATA_equ_C(const opcode& opc) // DATA=C
+{
+	FUCTRACE;
+	hram_t pRam = ram(reg_addr_);
+
+
+	if (pRam != ram_.end() && device_)
+		cerr << "warning: conflicting write RAM " << reg_addr_
+			 << " PF " << device_;
+
+#ifdef WARN_STRAY_WRITE
+	else
+		if (!pRam && !device_)
+			cerr << "warning: stray write RAM " << reg_addr_
+				 << " PF " << device_;
+#endif
+
+	if(pRam != ram_.end())
+		pRam->second =  c_;
+
+	if( device_)
+		device_->set(0x10, c_);
+
+	return false;
+}
+
+
+
+/*
+Note: This instruction is a NOP for the processor, but is interpreted by peripheral devices
+to perform the chip select function. The peripheral chip select remains active until another
+PFAD=C instruction selects a different peripheral. Peripheral devices decode the least-sig-
+nificant byte on the data_bus according to the following table:
+dev_addr_
+	  0xF0 NEWT On-chip Port
+	  0xFB Timer
+	  0xFC Card Reader
+	  0xFD LCD Display Driver
+	  0xFE Wand
+*/
+bool NewT::op_PFAD_equ_C(const opcode& opc) // PFAD=C
+{
+	FUCTRACE;
+	device_ = dev(c_.get(0, 1));
+	return false;
+}
+
+bool NewT:: op_invalid(const opcode& opc)
+{
+	FUCTRACE;
+	return false;
+}
+
+
+
+NewTPeriphery* 	NewT::dev(address_t addr)
+{
+	map<address_t, NewTPeriphery* >::iterator it;
+
+	it = dev_.find(addr);
+	return it != dev_.end() ? it->second : 0;
+}
+
+opcode NewT::rom(address_t bank, address_t addr) const
+{
+	hrom_t cit = rom_[bank&3].find(addr);
+	return cit != rom_[bank&3].end() ? cit->second: opcode(0);
+}
+
+NewT::hram_t NewT::ram(address_t addr)
+{
+	return ram_.find(addr);
 }
 
 
@@ -2300,12 +2568,26 @@ void NewT::apush(address_t addr)
 
 
 /* \brief map from high opcode bits to register index */
+//                            0  1  2   3  4  5   6   7  8  9 10  11 12  13 14  15
 const int NewT::tmap_[16] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0, -1 };
 
 address_t NewT::process(opcode opc)
 {
 	mcycles_++;
 	nop_ret_ >>= 1;
+
+	// conntrolled by periphery
+	if( selpf_)
+	{
+		bool endctrl;
+		carry_ = selpf_->ropc(endctrl, opc, c_);
+		if(endctrl)
+			selpf_ = 0;
+		cerr << "periphery " << opc << "end=" << endctrl << ", cy " << carry_ << ", c " << c_ << endl;
+		return pc_;
+	}
+
+	trace(pc_ -1, opc);
 	switch(opc.set())
 	{
 	case 0:

@@ -2,7 +2,11 @@
 #define NEWTCORE_H
 
 #include "NutRegister.h"
-#include <stdlib.h>
+#include "NewTPeriphery.h"
+#include <map>
+#include <stdexcept>
+
+//#include <stdlib.h>
 #include <cassert>
 
 namespace NEWT {
@@ -14,6 +18,15 @@ using namespace std;
 
 #define NUTVERSION "NewT 1.0.0"
 
+
+typedef enum {
+	PF_NONE,			//	00 No peripheral enabled
+	PF_TIMER = 0xFB,	//  FB Timer
+	PF_CARD  = 0xFC,	//  FC Card Reader
+	PF_DISPLAY= 0xFD,	//	FD Display
+	PF_WAND = 0xFE,		//	FE Wand
+	PF_HNDDISPLAY =0x10,//	10 Special display for halfnut versions
+}peripheryID_t;
 
 /*! \enum tef_t
  * \brief <b>Time Enable Field</b>
@@ -96,16 +109,14 @@ public:
 	virtual ~NewT();
 
 	address_t step(void);	// Do one staep at pc_
-	address_t run();		// run untile run_ is true.
 	address_t pc(void) const { return pc_;};	// current programm pointer
-
 	address_t process(opcode opc);	// do the instruction given by opc
 
 	// Stream out/in the object
 	friend ostream& operator << (ostream& os, const NewT& nut);
 	friend istream& operator >> (istream& is,       NewT& nut);
 
-	string disassemble(address_t bank, address_t &pc);
+	string disassemble(address_t bank, address_t &pc) const;
 
 	// verion string
 	static const char nutversion_[];
@@ -118,10 +129,25 @@ protected:
 	void trace(ostream& os);
 #endif
 
+	map<address_t, Register > ram_;		// Register memory map
+	map<address_t, NewTPeriphery* > dev_;// Periphery map
+	map<address_t, opcode> rom_[CSROM_MAX];// Rom map
+
+	typedef map<address_t, Register>::iterator hram_t;
+	typedef map<address_t, NewTPeriphery* >::iterator hperiphery_t;
+	typedef map<address_t, opcode >::const_iterator hrom_t;
+
+	opcode rom(address_t bank, address_t addr) const;
+	NewTPeriphery *dev(address_t addr);
+	hram_t ram(address_t addr);
+
+	address_t reg_addr_;
+	NewTPeriphery* device_;
+
 	// get opcode at the given address
 	opcode ropc(address_t addr);
 
-	const char* timefield(opcode opc);
+	const char* timefield(opcode opc) const;
 
 	// Decode partial operation range from opcodes
 	unsigned first(const opcode& tef) const;
@@ -161,6 +187,116 @@ protected:
 
 private:
 
+	// NUT Core Interface declaration
+
+	// Called on each undefined opcode
+	virtual bool op_invalid(const opcode& opc);
+
+	/* \brief C=KEYS
+	Load C From KEYS
+	C=KEYS
+
+	\paramopc opcode included
+		C<4:3> <= KEYS
+	\return	 false  => (carry)
+	\remarks	Dec/Hex     Independent
+	\remarks	Turbo       Automatically executed at bus speed
+
+	Assembly Syntax | Encoding     | Machine Cycle
+	:--------------:|:------------:|:-----------:
+	C=KEYS     | 1000_1000_00 | 1
+	*/
+	virtual bool op_C_equ_KEYS(const opcode& opc)=0; // C=KEYS
+
+	/* \brief GOKEYS
+																		  Branch to Keys
+	GOKEYS
+
+	\paramopc opcode included
+		PC <= {PC[15:8], KEYS}
+	\return	 false  => (carry)
+	\remarks	Dec/Hex     Independent
+	\remarks	Turbo       Automatically executed at bus speed
+
+	Assembly Syntax | Encoding     | Machine Cycle
+	:--------------:|:------------:|:-----------:
+	GOKEYS     | 1000_1100_00 | 1
+	*/
+	virtual bool op_GOKEYS(const opcode& opc)=0;	 // GOKEYS
+
+	/* \brief RST KB
+	Reset Keyboard
+	RST KB
+
+	\paramopc opcode included
+		KYF <= 0
+	\return	 false  => (carry)
+	\remarks	Dec/Hex 	Independent
+	\remarks	Turbo         Automatically executed at bus speed
+
+	Assembly Syntax | Encoding     | Machine Cycle
+	:--------------:|:------------:|:-----------:
+	RSTKB     | 1111_0010_00 | 1
+	\note	The keyboard flag is only cleared if the key has been released before this instruction
+	is executed. If the key is still down while this instruction is executed the flag will remain
+	set.
+	*/
+	virtual bool op_RSTKB(const opcode& opc)=0;		 // RSTKB
+
+	/* \brief CHKKB
+	Check Keyboard
+	CHKKB
+
+	\paramopc opcode included
+		CY <= KYF
+	\return	 Set/Cleared  => (carry) according to the state of the keyboard flag
+	\remarks	Dec/Hex     Independent
+	\remarks	Turbo       Automatically executed at bus speed
+
+	Assembly Syntax | Encoding     | Machine Cycle
+	:--------------:|:------------:|:-----------:
+	CHKKB     | 1111_0011_00 | 1
+	*/
+	virtual bool op_CHKKB(const opcode& opc)=0;		 // CHKKB
+
+	/* \brief DISOFF
+																				   Display off
+	DISOFF
+
+	\paramopc opcode included
+		No operation
+	\return	 false  => (carry)
+	\remarks	Dec/Hex 	Independent
+	\remarks	Turbo         Automatically fetched and executed at bus speed
+
+	Assembly Syntax | Encoding     | Machine Cycle
+	:--------------:|:------------:|:-----------:
+	DISOFF     | 1011_1000_00 | 1
+	*/
+	virtual bool op_DISOFF(const opcode& opc)=0;	 // DISOFF
+	virtual bool op_DISTOG(const opcode& opc)=0;	 // DISTOG
+
+	/* \brief POWOFF
+	 *
+		POWOFF Power Down
+	 *
+	\paramopc opcode included
+	 * \return	 false  => (carry)
+	 * \remarks	Dec/Hex  	Independent
+	 * \remarks	Turbo          Automatically fetched and executed at bus speed
+	 *
+	 * Assembly Syntax | Encoding     | Machine Cycle
+	 * :--------------:|:------------:|:-----------:
+	 *      POWOFF     | 0001_1000_00 | 2
+	 *                 | 0000_0000_00 |
+	 *
+	 * \note This instruction is unique in that the sync signal is active during the fetch of the
+	 * second word of the instruction. This does not cause problem with other devices on the bus
+	 * because the system is now in the process of powering down.
+	 */
+	virtual bool op_POWOFF(const opcode& opc)=0;	 // POWOFF
+
+	NewTPeriphery*	selpf_;				// See SELPF selected periphery -1 none
 	int pqsel_;				// P or Q selector for accessing using pt indirection.
 	unsigned pq_[2];		// P and Q index register
 
@@ -169,119 +305,110 @@ private:
 	static const int tmap_[16];
 
 	// Fetch rom-code at given address
-	virtual opcode	 rom(address_t bank, address_t addr) = 0;
 	virtual uint16_t getst(void) const = 0;
 	// Output a trace line
-	virtual void	trace(address_t addr, const opcode& opc){};
-
-	// NUT Core Interface declaration
-	virtual bool op_invalid(const opcode& opc)=0;
-	virtual bool op_PFAD_equ_C(const opcode& opc)=0; // PFAD=C
-	virtual bool op_REGN_equ_C(const opcode& opc)=0; // REGN=C
-	virtual bool op_C_equ_REGN(const opcode& opc)=0; // C=REGN
-	virtual bool op_C_equ_DATA(const opcode& opc)=0; // C=DATA
-	virtual bool op_DADD_equ_C(const opcode& opc)=0; // DADD=C
-	virtual bool op_DATA_equ_C(const opcode& opc)=0; // DATA=C
-	virtual bool op_C_equ_KEYS(const opcode& opc)=0; // C=KEYS
-	virtual bool op_GOKEYS(const opcode& opc)=0;	 // GOKEYS
-	virtual bool op_RSTKB(const opcode& opc)=0;		 // RSTKB
-	virtual bool op_CHKKB(const opcode& opc)=0;		 // CHKKB
-	virtual bool op_DISOFF(const opcode& opc)=0;	 // DISOFF
-	virtual bool op_DISTOG(const opcode& opc)=0;	 // DISTOG
-	virtual bool op_POWOFF(const opcode& opc)=0;	 // POWOFF
+	virtual void	trace(address_t addr, const opcode& opc)const {};
 
 	// NUT Core function implementation
-	bool op_ABEX(const opcode& opc); // ABEX
-	bool op_ACEX(const opcode& opc); // ACEX
-	bool op_A_equ_0(const opcode& opc); // A=0
-	bool op_A_equ_A_add_1(const opcode& opc); // A=A+1
-	bool op_A_equ_A_add_B(const opcode& opc); // A=A+B
-	bool op_A_equ_A_add_C(const opcode& opc); // A=A+C
-	bool op_A_equ_A_sub_1(const opcode& opc); // A=A-1
-	bool op_A_equ_A_sub_B(const opcode& opc); // A=A-B
-	bool op_A_equ_A_sub_C(const opcode& opc); // A=A-C
-	bool op_A_equ_C(const opcode& opc); // A=C
-	bool op_ASL(const opcode& opc); // ASL
-	bool op_ASR(const opcode& opc); // ASR
-	bool op_BCEX(const opcode& opc); // BCEX
-	bool op_B_equ_0(const opcode& opc); // B=0
-	bool op_B_equ_A(const opcode& opc); // B=A
-	bool op_BSR(const opcode& opc); // BSR
-	bool op_C_equ_0(const opcode& opc); // C=0
+
+	bool op_ABEX(const opcode& opc);			// ABEX
+	bool op_ACEX(const opcode& opc);			// ACEX
+	bool op_A_equ_0(const opcode& opc);			// A=0
+	bool op_A_equ_A_add_1(const opcode& opc);	// A=A+1
+	bool op_A_equ_A_add_B(const opcode& opc);	// A=A+B
+	bool op_A_equ_A_add_C(const opcode& opc);	// A=A+C
+	bool op_A_equ_A_sub_1(const opcode& opc);	// A=A-1
+	bool op_A_equ_A_sub_B(const opcode& opc);	// A=A-B
+	bool op_A_equ_A_sub_C(const opcode& opc);	// A=A-C
+	bool op_A_equ_C(const opcode& opc);			// A=C
+	bool op_ASL(const opcode& opc);				// ASL
+	bool op_ASR(const opcode& opc);				// ASR
+	bool op_BCEX(const opcode& opc);			// BCEX
+	bool op_B_equ_0(const opcode& opc);			// B=0
+	bool op_B_equ_A(const opcode& opc);			// B=A
+	bool op_BSR(const opcode& opc);				// BSR
+	bool op_C_equ_0(const opcode& opc);			// C=0
 	bool op_C_equ_0_sbc_C_sub_1(const opcode& opc); // C=-C-1
-	bool op_C_equ_0_sub_C(const opcode& opc); // C=-C
-	bool op_C_equ_A_add_C(const opcode& opc); // C=A+C
-	bool op_C_equ_A_sub_C(const opcode& opc); // C=A-C
-	bool op_C_equ_B(const opcode& opc); // C=B
-	bool op_C_equ_C_add_1(const opcode& opc); // C=C+1
-	bool op_C_equ_C_add_C(const opcode& opc); // C=C+C
-	bool op_C_equ_C_and_A(const opcode& opc); // C=C&A
-	bool op_C_equ_C_or_A(const opcode& opc); // C=C|A
-	bool op_C_equ_C_sub_1(const opcode& opc); // C=C-1
-	bool op_C_equ_G(const opcode& opc); // C=G
-	bool op_C_equ_M(const opcode& opc); // C=M
-	bool op_C_equ_N(const opcode& opc); // C=N
-	bool op_C_equ_ST(const opcode& opc); // C=ST
-	bool op_C_equ_STK(const opcode& opc); // C=STK
-	bool op_CGEX(const opcode& opc); // CGEX
-	bool op_CLRABC(const opcode& opc); // CLRABC
-	bool op_CLRDATA(const opcode& opc); // CLRDATA
-	bool op_CLRST(const opcode& opc); // CLRST
-	bool op_CMEX(const opcode& opc); // CMEX
-	bool op_CNEX(const opcode& opc); // CNEX
-	bool op_CSR(const opcode& opc); // CSR
-	bool op_CSTEX(const opcode& opc); // CSTEX
-	bool op_CXISA(const opcode& opc); // CXISA
-	bool op_DECPT(const opcode& opc); // DECPT
-	bool op_ENROM1(const opcode& opc); // ENROM1
-	bool op_ENROM2(const opcode& opc); // ENROM2
-	bool op_ENROM3(const opcode& opc); // ENROM3
-	bool op_ENROM4(const opcode& opc); // ENROM4
-	bool op_F_equ_SB(const opcode& opc); // F=SB
-	bool op_FEXSB(const opcode& opc); // FEXSB
-	bool op_G_equ_C(const opcode& opc); // G=C
-	bool op_GOC(const opcode& opc); // GOC
+	bool op_C_equ_0_sub_C(const opcode& opc);	// C=-C
+	bool op_C_equ_A_add_C(const opcode& opc);	// C=A+C
+	bool op_C_equ_A_sub_C(const opcode& opc);	// C=A-C
+	bool op_C_equ_B(const opcode& opc);			// C=B
+	bool op_C_equ_C_add_1(const opcode& opc);	// C=C+1
+	bool op_C_equ_C_add_C(const opcode& opc);	// C=C+C
+	bool op_C_equ_C_and_A(const opcode& opc);	// C=C&A
+	bool op_C_equ_C_or_A(const opcode& opc);	// C=C|A
+	bool op_C_equ_C_sub_1(const opcode& opc);	// C=C-1
+	bool op_C_equ_DATA(const opcode& opc);		// C=DATA
+	bool op_C_equ_G(const opcode& opc);			// C=G
+	bool op_C_equ_M(const opcode& opc);			// C=M
+	bool op_C_equ_N(const opcode& opc);			// C=N
+	bool op_C_equ_REGN(const opcode& opc);		// C=REGN
+	bool op_C_equ_ST(const opcode& opc);		// C=ST
+	bool op_C_equ_STK(const opcode& opc);		// C=STK
+	bool op_CGEX(const opcode& opc);			// CGEX
+	bool op_CLRABC(const opcode& opc);			// CLRABC
+	bool op_CLRDATA(const opcode& opc);			// CLRDATA
+	bool op_CLRST(const opcode& opc);			// CLRST
+	bool op_CMEX(const opcode& opc);			// CMEX
+	bool op_CNEX(const opcode& opc);			// CNEX
+	bool op_CSR(const opcode& opc);				// CSR
+	bool op_CSTEX(const opcode& opc);			// CSTEX
+	bool op_CXISA(const opcode& opc);			// CXISA
+	bool op_DADD_equ_C(const opcode& opc);		// DADD=C
+	bool op_DATA_equ_C(const opcode& opc);		// DATA=C
+	bool op_DECPT(const opcode& opc);			// DECPT
+	bool op_ENROM1(const opcode& opc);			// ENROM1
+	bool op_ENROM2(const opcode& opc);			// ENROM2
+	bool op_ENROM3(const opcode& opc);			// ENROM3
+	bool op_ENROM4(const opcode& opc);			// ENROM4
+	bool op_F_equ_SB(const opcode& opc);		// F=SB
+	bool op_FEXSB(const opcode& opc);			// FEXSB
+	bool op_G_equ_C(const opcode& opc);			// G=C
+	bool op_GOC(const opcode& opc);				// GOC
 	bool op_GOLC(const opcode& opc, const opcode& addr); // GOLC
 	bool op_GOLNC(const opcode& opc, const opcode& addr); // GOLNC
-	bool op_GONC(const opcode& opc); // GONC
-	bool op_GOTOC(const opcode& opc); // GOTOC
+	bool op_GONC(const opcode& opc);			// GONC
+	bool op_GOTOC(const opcode& opc);			// GOTOC
 	bool op_GSUBC(const opcode& opc, const opcode& addr); // GSUBC
 	bool op_GSUBNC(const opcode& opc, const opcode& addr); // GSUBNC
-	bool op_if_A_less_B(const opcode& opc); // ?A<B
-	bool op_if_A_less_C(const opcode& opc); // ?A<C
-	bool op_if_A_neq_0(const opcode& opc); // ?A#0
-	bool op_if_A_neq_C(const opcode& opc); // ?A#C
-	bool op_if_B_neq_0(const opcode& opc); // ?B#0
-	bool op_if_C_neq_0(const opcode& opc); // ?C#0
-	bool op_if_Fd_eq_1(const opcode& opc); // ?Fd=1
-	bool op_if_LLD(const opcode& opc); // ?LLD
-	bool op_if_P_eq_Q(const opcode& opc); // ?P=Q
-	bool op_if_PT_eq_D(const opcode& opc); // ?PT=D
-	bool op_if_SD_eq_1(const opcode& opc); // ?SD=1
-	bool op_INCPT(const opcode& opc); // INCPT
-	bool op_LC(const opcode& opc); // LC
-	bool op_LDI(const opcode& opc); // LDI
-	bool op_M_equ_C(const opcode& opc); // M=C
-	bool op_N_equ_C(const opcode& opc); // N=C
-	bool op_PT_equ_D(const opcode& opc); // PT=D
-	bool op_RCRD(const opcode& opc); // RCRD
-	bool op_RTNC(const opcode& opc); // RTNC
-	bool op_RTN(const opcode& opc); // RTN
-	bool op_RTNNC(const opcode& opc); // RTNNC
-	bool op_SB_equ_F(const opcode& opc); // SB=F
-	bool op_SD_equ_0(const opcode& opc); // SD=0
-	bool op_SD_equ_1(const opcode& opc); // SD=1
-	bool op_SELP(const opcode& opc); // SELP
-	bool op_SELPF(const opcode& opc); // SELPF
-	bool op_SELQ(const opcode& opc); // SELQ
-	bool op_SETDEC(const opcode& opc); // SETDEC
-	bool op_SETHEX(const opcode& opc); // SETHEX
-	bool op_SPOPND(const opcode& opc); // SPOPND
-	bool op_ST_equ_C(const opcode& opc); // ST=C
-	bool op_STK_equ_C(const opcode& opc); // STK=C
-	bool op_WCMD(const opcode& opc); // WCMD
-	bool op_WROM(const opcode& opc); // WROM
-	bool op_NOP(const opcode& opc); // NOP
+	bool op_if_A_less_B(const opcode& opc);		// ?A<B
+	bool op_if_A_less_C(const opcode& opc);		// ?A<C
+	bool op_if_A_neq_0(const opcode& opc);		// ?A#0
+	bool op_if_A_neq_C(const opcode& opc);		// ?A#C
+	bool op_if_B_neq_0(const opcode& opc);		// ?B#0
+	bool op_if_C_neq_0(const opcode& opc);		// ?C#0
+	bool op_if_Fd_eq_1(const opcode& opc);		// ?Fd=1
+	bool op_if_LLD(const opcode& opc);			// ?LLD
+	bool op_if_P_eq_Q(const opcode& opc);		// ?P=Q
+	bool op_if_PT_eq_D(const opcode& opc);		// ?PT=D
+	bool op_if_SD_eq_1(const opcode& opc);		// ?SD=1
+	bool op_INCPT(const opcode& opc);			// INCPT
+	bool op_LC(const opcode& opc);				// LC
+	bool op_LDI(const opcode& opc);				// LDI
+	bool op_M_equ_C(const opcode& opc);			// M=C
+	bool op_N_equ_C(const opcode& opc);			// N=C
+	bool op_NOP(const opcode& opc);				// NOP
+	bool op_PFAD_equ_C(const opcode& opc);		// PFAD=C
+	bool op_PT_equ_D(const opcode& opc);		// PT=D
+	bool op_RCRD(const opcode& opc);			// RCRD
+	bool op_REGN_equ_C(const opcode& opc);		// REGN=C
+	bool op_RTNC(const opcode& opc);			// RTNC
+	bool op_RTN(const opcode& opc);				// RTN
+	bool op_RTNNC(const opcode& opc);			// RTNNC
+	bool op_SB_equ_F(const opcode& opc);		// SB=F
+	bool op_SD_equ_0(const opcode& opc);		// SD=0
+	bool op_SD_equ_1(const opcode& opc);		// SD=1
+	bool op_SELP(const opcode& opc);			// SELP
+	bool op_SELPF(const opcode& opc);			// SELPF
+	bool op_SELQ(const opcode& opc);			// SELQ
+	bool op_SETDEC(const opcode& opc);			// SETDEC
+	bool op_SETHEX(const opcode& opc);			// SETHEX
+	bool op_SPOPND(const opcode& opc);			// SPOPND
+	bool op_ST_equ_C(const opcode& opc);		// ST=C
+	bool op_STK_equ_C(const opcode& opc);		// STK=C
+	bool op_WCMD(const opcode& opc);			// WCMD
+	bool op_WROM(const opcode& opc);			// WROM
+
 };
 
 /**

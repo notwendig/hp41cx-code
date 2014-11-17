@@ -42,6 +42,8 @@ public:
 	virtual address_t size(void) const { return size_;}
 	virtual address_t start(void) const { return start_;}
 
+	virtual bool ropc(bool &endctrl, unsigned opc, Register &reg) { endctrl=true; return false;}
+
 	friend istream& operator >> (istream& is,       NewTPeriphery& opj);
 	friend ostream& operator << (ostream& os, const NewTPeriphery& obj);
 
