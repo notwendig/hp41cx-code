@@ -125,7 +125,7 @@ protected:
 				cerr << " " << arg;
 			}
 			else
-				cerr << " ... ...._...._..";
+				cerr << " ... ; ...._...._..";
 			cerr <<	" : " << dis.c_str() << endl;
 		}
 	};

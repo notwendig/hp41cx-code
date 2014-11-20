@@ -2459,6 +2459,7 @@ bool NewT::op_DADD_equ_C(const opcode& opc) // DADD=C
 {
 	FUCTRACE;
 	reg_addr_ = c_.get(0,2);
+	device_ =  0;
 	return false;
 }
 

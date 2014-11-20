@@ -354,7 +354,7 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	{
 		qDebug() << "SLEEP";
 		do {
-		timeToWait.tv_sec = time(NULL) + 90;
+		timeToWait.tv_sec = time(NULL) + 660;
 		timeToWait.tv_nsec = 0ULL;
 
 		pthread_mutex_lock(&mutex_);
