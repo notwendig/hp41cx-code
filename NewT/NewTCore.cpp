@@ -244,6 +244,7 @@ bool NewT:: op_WROM(const opcode& opc) // WROM
 {
 	// TODO:
 	FUCTRACE;
+	cerr << "WROM ToDo addr " << hex << setw(4) << c_.get(3,6) << ", val " << c_.get(0.2) << endl;
 	return false;
 }
 
@@ -711,7 +712,6 @@ bool NewT:: op_if_P_eq_Q(const opcode& opc) // ?P=Q
 {
 	FUCTRACE;
 	return p() == q();
-	return false;
 }
 
 /* \brief LDI
@@ -1800,7 +1800,12 @@ DECPT           | 1111_0101_00 | 1
 bool NewT:: op_DECPT(const opcode& opc) // DECPT
 {
 	FUCTRACE;
-	pt((pt()? (int)pt() : REG_SIZE) -1);
+//	static const digit dect[] =	{ 8,0,1,9,10,2,3,-1, 12, 4,5,13,14,6,11};
+//	pt(dect[pt()]);
+	if(pt())
+		pt(pt()-1);
+	else
+		pt(REG_SIZE-1);
 	return false;
 }
 
@@ -1869,6 +1874,9 @@ digit position.
 bool NewT:: op_INCPT(const opcode& opc) // INCPT
 {
 	FUCTRACE;
+//  0 > 1 > 2 > 5 > 10 > 4 > 9 > 3 > 6 > 13 > 11 > 14 > 12 > 8 > 0
+//	static const digit inct[] =	{1,2,5,6,9,10,13,-1,0,3,4,14,8,11,12};
+//	pt(inct[pt()]);
 	pt((pt() + 1) % REG_SIZE);
 	return false;
 }
@@ -2315,7 +2323,7 @@ bool NewT::op_REGN_equ_C(const opcode& opc) // REGN=C
 	hram_t    pRam = ram(reg_addr_);
 
 	if (pRam != ram_.end() && device_)
-		cerr << "warning: conflicting write RAM " << reg_addr_
+		cerr << "warning: REGN=C conflicting write RAM " << reg_addr_
 			 << " PF " << device_
 			 << " reg " << n;
 
@@ -2329,9 +2337,10 @@ bool NewT::op_REGN_equ_C(const opcode& opc) // REGN=C
 
 	if(pRam != ram_.end())
 		pRam->second = c_;
-
 	if( device_)
 		device_->set(n, c_);
+
+
 
 	return false;
 }
@@ -2371,7 +2380,8 @@ bool NewT::op_C_equ_REGN(const opcode& opc) // C=REGN
 
 	if (pRam != ram_.end() && device_)
 	{
-		cerr << "warning: conflicting read RAM " << reg_addr_
+		cerr << "warning: C=REGN conflicting read RAM "
+			 << reg_addr_
 			 << " PF " << device_
 			 << " reg " << n;
 	}
@@ -2380,6 +2390,7 @@ bool NewT::op_C_equ_REGN(const opcode& opc) // C=REGN
 		c_ = pRam->second;
 	if( device_)
 		c_ = device_->get(n);
+
 
 	return false;
 }
@@ -2413,7 +2424,7 @@ bool NewT::op_C_equ_DATA(const opcode& opc) // C=DATA
 
 	if (pRam != ram_.end() && device_)
 	{
-		cerr << "warning: conflicting read RAM " << reg_addr_
+		cerr << "warning: C=DATA conflicting read RAM " << reg_addr_
 			 << " PF " << device_;
 	}
 
@@ -2476,7 +2487,7 @@ bool NewT::op_DATA_equ_C(const opcode& opc) // DATA=C
 
 
 	if (pRam != ram_.end() && device_)
-		cerr << "warning: conflicting write RAM " << reg_addr_
+		cerr << "warning: DATA=C conflicting write RAM " << reg_addr_
 			 << " PF " << device_;
 
 #ifdef WARN_STRAY_WRITE
@@ -2569,7 +2580,7 @@ void NewT::apush(address_t addr)
 
 /* \brief map from high opcode bits to register index */
 //                            0  1  2   3  4  5   6   7  8  9 10  11 12  13 14  15
-const int NewT::tmap_[16] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0, -1 };
+const int NewT::tmap_[15] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0 };
 
 address_t NewT::process(opcode opc)
 {
@@ -3011,7 +3022,7 @@ istream& operator >> (istream& is, opcode& o)
 
 ostream& operator << (ostream &os, const opcode& opc)
 {
-	os	<< hex << setw(3) << (unsigned) opc << ' '
+	os	<< noshowbase << hex << setw(3) << setfill('0') << (unsigned) opc << " ; " << dec << setw(1)
 		<< ((opc.row()>>3)&1)
 		<< ((opc.row()>>2)&1)
 		<< ((opc.row()>>1)&1)

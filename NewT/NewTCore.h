@@ -302,7 +302,7 @@ private:
 
 	// Index for partial register access.
 	int tmap(digit i) const { assert( i != 7 && i != 15); return tmap_[i];}
-	static const int tmap_[16];
+	static const int tmap_[15];
 
 	// Fetch rom-code at given address
 	virtual uint16_t getst(void) const = 0;

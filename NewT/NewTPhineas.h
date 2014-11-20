@@ -44,9 +44,10 @@ You should have received a copy of the GNU General Public License along with
 this program (in the file "COPYING"); if not, write to the Free Software
 Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 */
+#ifndef __NEWTPHINEAS_
+#define  __NEWTPHINEAS_
 
 #include "NewTPeriphery.h"
-
 #include <stdlib.h>
 #include <unistd.h>
 #include <stdio.h>
@@ -59,33 +60,37 @@ namespace NEWT {
  */
 
 typedef enum {
-	ALMA	= 0x0001,	// A valid compare flag. 1 on match.
-	DTZA	= 0x0002,	// Set on overflow (or decrement of 10's complement) Clock A
-	ALMB	= 0x0004,	// B valid compare flag. 1 on match.
-	DTZB	= 0x0008,	// Set on overflow (or decrement of 10's complement) Clock B
-	DTZIT	= 0x0010,	// Set by terminal count state of Interval Timer
-	PUS		= 0x0020,	// Low Power or Vcc applied
-	CKAEN	= 0x0040,	// Enables Clock A increment
-	CKBEN	= 0x0080,	// Enables Clock B increment
-	ALAEN	= 0x0100,	// Enable comparator locic between Alarm A and Clock A
-	ALBEN	= 0x0200,	// Enable comparator locic between Alarm B and Clock B
-	ITEN	= 0x0400,	// Enables interval Timer incrementing and comparator locic
-	TESTA	= 0x0800,	// Enable testmode A
-	TESTB	= 0x1000	// Enable testmode B
+	ALMA	= 0x0001,	//  0 A valid compare flag. 1 on match.
+	DTZA	= 0x0002,	//  1 Set on overflow (or decrement of 10's complement) Clock A
+	ALMB	= 0x0004,	//  2 B valid compare flag. 1 on match.
+	DTZB	= 0x0008,	//  3 Set on overflow (or decrement of 10's complement) Clock B
+	DTZIT	= 0x0010,	//  4 Set by terminal count state of Interval Timer
+	PUS		= 0x0020,	//  5 Low Power or Vcc applied
+	CKAEN	= 0x0040,	//  6 Enables Clock A increment
+	CKBEN	= 0x0080,	//  7 Enables Clock B increment
+	ALAEN	= 0x0100,	//  8 Enable comparator locic between Alarm A and Clock A
+	ALBEN	= 0x0200,	//  9 Enable comparator locic between Alarm B and Clock B
+	ITEN	= 0x0400,	// 10 Enables interval Timer incrementing and comparator locic
+	TESTA	= 0x0800,	// 11 Enable testmode A
+	TESTB	= 0x1000	// 12 Enable testmode B
 //	ALM     = 0x2000
 //	SER     = 0x4000
 } PHINEASFLG_t;
+
+#define CLOCKID CLOCK_REALTIME
+#define SIG SIGALRM //SIGRTMIN
+#define HZ10240 9765625LL		// periode 1/10240Hz in nanosec.
 
 class NewTPhineas: public NewTPeriphery
 {
 public:
 	NewTPhineas(address_t start, address_t size);
 
+	~NewTPhineas();
+
 	virtual const Register& get(address_t addr);
 	virtual void  set(address_t addr, const Register& c);
 	virtual uint16_t	st(void) const;
-
-	bool	clock();
 
 	friend istream& operator >> (istream& is,       NewTPhineas& opj);
 	friend ostream& operator << (ostream& os, const NewTPhineas& obj);
@@ -108,6 +113,21 @@ protected:
 	unsigned	interval_;
 	regvalue_t timer_scratch;
 private:
+
+	void   clock();
+
+	static NewTPhineas* pPhineas_;
+	static void handler(int sig, siginfo_t *si, void *uc);
+
+	timer_t timerid_;
+	struct sigevent sev_;
+	struct itimerspec its_;
+	long long freq_nanosecs_;
+	sigset_t mask_;
+	struct sigaction sa_;
+
 };
 
 } // namespace NEWT
+
+#endif /* __NEWTPHINEAS_ */

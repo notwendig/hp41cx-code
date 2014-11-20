@@ -14,6 +14,8 @@
 #include <QCoreApplication>
 #include <QProcessEnvironment>
 #include <cstring>
+#include <sys/types.h> /* See NOTES */
+#include <sys/socket.h>
 
 
 namespace NEWT
@@ -27,15 +29,9 @@ namespace NEWT
 #define FUCTRACE
 #endif
 
-HP41	*php41tmp = 0;
-
-void hpint()
-{
-	if(php41tmp)
-		php41tmp->poweron();
-}
-
 using namespace std;
+
+int HP41::wakeupFd_[2] = {0,0};
 
 HP41::HP41(qtio* parent)
 	:NewT()
@@ -60,8 +56,6 @@ HP41::HP41(qtio* parent)
 	romfile_ = home + "/." + aname + "_rom";
 	ramfile_ = home + "/." + aname + "_ram";
 
-	php41tmp = this;
-
 	addRam((NEWT::address_t)0x000, 16);		/* status registers */
 	addRam((NEWT::address_t)0x040, 128);	/* extended function module */
 	addRam((NEWT::address_t)0x0c0, ram_size); /* main RAM */
@@ -82,6 +76,14 @@ HP41::HP41(qtio* parent)
 	qRegisterMetaType<const unsigned short*>("const unsigned short*");
 	qRegisterMetaType<const QBitmap*>("const QBitmap*");
 
+	int res = ::socketpair(AF_UNIX, SOCK_STREAM, 0, wakeupFd_);
+	if(res)
+		perror("socket");
+	wakeup_ = new QSocketNotifier(wakeupFd_[1], QSocketNotifier::Read, this);
+
+
+	connect(wakeup_, SIGNAL(activated(int)), this, SLOT(slot_clock()));
+
 	connect(hp41txtDipl_,SIGNAL(sig_display(const unsigned short*)),parent,SLOT(slot_display(const unsigned short*)));
 	connect(hp41txtDipl_,SIGNAL(sig_mode(NEWT::HP41TextDisplay::ann_t)),parent,SLOT(slot_mode(NEWT::HP41TextDisplay::ann_t)));
 	connect(this,SIGNAL(sig_schablone(const QPixmap*)),parent,SLOT(slot_schablone(const QPixmap*)));
@@ -92,11 +94,6 @@ HP41::HP41(qtio* parent)
 	{
 		schablone_[i] = new QPixmap(QString(":/pictures/S%1.png") .arg(i-1));
 	}
-
-	connect(&timer_,SIGNAL(timeout()),this,SLOT(slot_clock()));
-	timer_.setInterval(1000);
-	timer_.setSingleShot(false);
-	timer_.start();
 }
 
 HP41::~HP41()
@@ -129,12 +126,6 @@ void HP41::poweron()
 	pthread_mutex_unlock(&mutex_);
 }
 
-void HP41::slot_clock()
-{
-	if(phineas_->clock())
-		poweron();
-}
-
 //! \brief called on Key-board or mouse-key presssed/released.
 //! \param
 void HP41::slot_onkey(NEWT::keycode_t key)
@@ -143,6 +134,7 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wswitch"
+
 	switch(key)
 	{
 	case HPK_MODUL:
@@ -161,18 +153,31 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 		run_ = 0;
 		key_ = HPK_ON;
 		break;
+	case HPK_NONE:
+		key_ = HPK_NONE;
+		return;
 	}
 
 #pragma GCC diagnostic pop
 
 	pthread_mutex_lock(&keymutex_);
-	key_ = key;
-	if(key_ != HPK_NONE)
-		keyf_= true;
+	key_ = (NEWT::keycode_t)(key_ | key);
+	keyf_= true;
 	pthread_mutex_unlock(&keymutex_);
 	poweron();
 
 }
+
+void HP41::slot_clock()
+{
+	char tmp;
+	wakeup_->setEnabled(false);
+	int x = ::read(wakeupFd_[1], &tmp, sizeof(tmp));
+	x++;
+	wakeup_->setEnabled(true);
+	poweron();
+}
+
 
 bool HP41::loadRam(const QString& file)
 {

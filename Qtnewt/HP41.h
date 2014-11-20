@@ -16,6 +16,7 @@
 #include <QThread>
 #include <QBitmap>
 #include <QTimer>
+#include <QSocketNotifier>
 
 class qtio;
 
@@ -82,6 +83,7 @@ typedef enum {
 class HP41:public QThread, public  NewT
 {
 	Q_OBJECT
+	friend NewTPhineas;
 
 public:
 	HP41(qtio* parent);
@@ -101,7 +103,6 @@ public:
 public slots:
 	void slot_onkey(NEWT::keycode_t key);
 	void slot_clock();
-
 signals:
 	void sig_schablone(const QPixmap* schablone);
 	void sig_hpquit(void);
@@ -133,6 +134,8 @@ protected:
 	const QPixmap *schablone_[3];
 	unsigned curSchablone_;
 
+	static int wakeupFd_[2];
+
 private:
 	qtio* parent_;
 	HP41TextDisplay *hp41txtDipl_;
@@ -141,38 +144,17 @@ private:
 
 	virtual uint16_t getst(void)const;
 
-	/* \brief POWOFF
-	 *
-		POWOFF Power Down
-	 *
-	\paramopc opcode included
-	 * \return	 false  => (carry)
-	 * \remarks	Dec/Hex  	Independent
-	 * \remarks	Turbo          Automatically fetched and executed at bus speed
-	 *
-	 * Assembly Syntax | Encoding     | Machine Cycle
-	 * :--------------:|:------------:|:-----------:
-	 *      POWOFF     | 0001_1000_00 | 2
-	 *                 | 0000_0000_00 |
-	 *
-	 * \note This instruction is unique in that the sync signal is active during the fetch of the
-	 * second word of the instruction. This does not cause problem with other devices on the bus
-	 * because the system is now in the process of powering down.
-	 */
+	// NUN hw interface
 	virtual bool op_DISOFF(const opcode& opc); // DISOFF
-
 	virtual bool op_DISTOG(const opcode& opc); // DISTOG
-
 	virtual bool op_C_equ_KEYS(const opcode& opc); // C=KEYS
 	virtual bool op_GOKEYS(const opcode& opc); // GOKEYS
 	virtual bool op_RSTKB(const opcode& opc); // RSTKB
 	virtual bool op_CHKKB(const opcode& opc); // CHKKB
-
 	virtual bool op_POWOFF(const opcode& opc); // POWOFF
 
 	keycode_t key_;
 	bool      keyf_;
-
 
 	int                 poweron_;
 	pthread_cond_t      cond_;
@@ -184,7 +166,8 @@ private:
 
 	QString romfile_;
 	QString ramfile_;
-	QTimer	timer_;
+
+	QSocketNotifier *wakeup_;
 
 #ifdef 	TRACEFILE
 	ofstream traceout;

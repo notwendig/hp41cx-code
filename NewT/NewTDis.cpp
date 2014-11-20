@@ -58,7 +58,7 @@ string NewT::disassemble(address_t bank, address_t&pc) const
 		case 1:
 		{
 			if(7 != (opc.row() & 7)) 	// OPC_dddd_0001_00:
-				 os << "SD[" << dec << tmap(opc.row()) << "] = 0"; //SD=0
+				 os << "S[" << dec << tmap(opc.row()) << "] = 0"; //SD=0
 			else if(!(opc.row() & 8)) 	//OPC_0111_0001_00:
 				 os << "???";
 			else 					// OPC_1111_0001_00:
@@ -68,7 +68,7 @@ string NewT::disassemble(address_t bank, address_t&pc) const
 		case 2:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0010_00:
-				os << "SD[" << dec << tmap(opc.row()) << "] = 1"; //SD=1
+				os << "S[" << dec << tmap(opc.row()) << "] = 1"; //SD=1
 			else if(!(opc.row() & 8))	// OPC_0111_0010_00:
 				os << "???";
 			else					// OPC_1111_0010_00:
@@ -78,7 +78,7 @@ string NewT::disassemble(address_t bank, address_t&pc) const
 		case 3:
 		{
 			if(7 != (opc.row() & 7))	// OPC_dddd_0011_00
-				os << "?SD[" << dec << tmap(opc.row()) << "] == 1";//?SD=1
+				os << "?S[" << dec << tmap(opc.row()) << "] == 1";//?SD=1
 			else if(!(opc.row() & 8))	// OPC_0111_0011_00
 				os << "???";
 			else					// OPC_1111_0011_00
