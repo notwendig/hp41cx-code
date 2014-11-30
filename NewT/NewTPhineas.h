@@ -59,23 +59,6 @@ namespace NEWT {
  * Phineas clock chip in Time Module and 41CX
  */
 
-typedef enum {
-	ALMA	= 0x0001,	//  0 A valid compare flag. 1 on match.
-	DTZA	= 0x0002,	//  1 Set on overflow (or decrement of 10's complement) Clock A
-	ALMB	= 0x0004,	//  2 B valid compare flag. 1 on match.
-	DTZB	= 0x0008,	//  3 Set on overflow (or decrement of 10's complement) Clock B
-	DTZIT	= 0x0010,	//  4 Set by terminal count state of Interval Timer
-	PUS		= 0x0020,	//  5 Low Power or Vcc applied
-	CKAEN	= 0x0040,	//  6 Enables Clock A increment
-	CKBEN	= 0x0080,	//  7 Enables Clock B increment
-	ALAEN	= 0x0100,	//  8 Enable comparator locic between Alarm A and Clock A
-	ALBEN	= 0x0200,	//  9 Enable comparator locic between Alarm B and Clock B
-	ITEN	= 0x0400,	// 10 Enables interval Timer incrementing and comparator locic
-	TESTA	= 0x0800,	// 11 Enable testmode A
-	TESTB	= 0x1000	// 12 Enable testmode B
-//	ALM     = 0x2000
-//	SER     = 0x4000
-} PHINEASFLG_t;
 
 #define CLOCKID CLOCK_REALTIME
 #define SIG SIGALRM //SIGRTMIN
@@ -90,14 +73,34 @@ public:
 
 	virtual const Register& get(address_t addr);
 	virtual void  set(address_t addr, const Register& c);
-	virtual uint16_t	st(void) const;
+	virtual pstatus_t st(bool seldev) const;
 
+	typedef enum {
+		ALMA	= 0x0001,	//  0 A valid compare flag. 1 on match.
+		DTZA	= 0x0002,	//  1 Set on overflow (or decrement of 10's complement) Clock A
+		ALMB	= 0x0004,	//  2 B valid compare flag. 1 on match.
+		DTZB	= 0x0008,	//  3 Set on overflow (or decrement of 10's complement) Clock B
+		DTZIT	= 0x0010,	//  4 Set by terminal count state of Interval Timer
+		PUS		= 0x0020,	//  5 Low Power or Vcc applied
+
+		CKAEN	= 0x0040,	//  6 Enables Clock A increment
+		CKBEN	= 0x0080,	//  7 Enables Clock B increment
+		ALAEN	= 0x0100,	//  8 Enable comparator locic between Alarm A and Clock A
+		ALBEN	= 0x0200,	//  9 Enable comparator locic between Alarm B and Clock B
+		ITEN	= 0x0400,	// 10 Enables interval Timer incrementing and comparator locic
+		TESTA	= 0x0800,	// 11 Enable testmode A
+		TESTB	= 0x1000,	// 12 Enable testmode B
+		//-------------------------------------------------------
+		ALM	    = 0x1000,	// 12	82182A	?ALM	Alarm
+		SER		= 0x2000	// 13	all		?SER 	Service Request
+	} PHINEASFLG_t;
+
+	friend ostream& operator << (ostream& os, const PHINEASFLG_t flg);
 	friend istream& operator >> (istream& is,       NewTPhineas& opj);
 	friend ostream& operator << (ostream& os, const NewTPhineas& obj);
 
 protected:
-	Register bcd(int digits, regvalue_t val);
-	regvalue_t bin(int digits, Register val);
+	regvalue_t incr_timer(regvalue_t val);
 
 	enum {TIMER_A , TIMER_B, TIMER_MAX } timer_reg_sel;
 
@@ -115,7 +118,6 @@ protected:
 private:
 
 	void   clock();
-
 	static NewTPhineas* pPhineas_;
 	static void handler(int sig, siginfo_t *si, void *uc);
 

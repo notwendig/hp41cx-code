@@ -416,20 +416,25 @@ hpkey qtio::m_key[MAX_KEY] = {
 };
 
 const char* qtio::m_modestr = "BAT USER GRAD SHIFT 01234 PRGRM ALPHA";
+#define DLEFT   47
+#define DTOP	50
+#define WIDTH	27
+#define DHIGHT	35
+#define HSTEP (WIDTH +2)
 
 const QRect qtio::m_display[12] = {
-	QRect( 50 +  0 * 28, 50, 28, 35),
-	QRect( 50 +  1 * 28, 50, 28, 35),
-	QRect( 50 +  2 * 28, 50, 28, 35),
-	QRect( 50 +  3 * 28, 50, 28, 35),
-	QRect( 50 +  4 * 28, 50, 28, 35),
-	QRect( 50 +  5 * 28, 50, 28, 35),
-	QRect( 50 +  6 * 28, 50, 28, 35),
-	QRect( 50 +  7 * 28, 50, 28, 35),
-	QRect( 50 +  8 * 28, 50, 28, 35),
-	QRect( 50 +  9 * 28, 50, 28, 35),
-	QRect( 50 + 10 * 28, 50, 28, 35),
-	QRect( 50 + 11 * 28, 50, 28, 35),
+	QRect( DLEFT +  0 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  1 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  2 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  3 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  4 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  5 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  6 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  7 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  8 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT +  9 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT + 10 * HSTEP, DTOP, WIDTH, DHIGHT),
+	QRect( DLEFT + 11 * HSTEP, DTOP, WIDTH, DHIGHT),
 };
 
 // HP 14 Segment LCD Display

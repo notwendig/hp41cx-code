@@ -38,7 +38,7 @@ public:
 	virtual ~NewTPeriphery();
 	virtual const Register& get(address_t addr) = 0;
 	virtual void      set(address_t addr, const Register& reg) = 0;
-	virtual uint16_t	st(void) const { return 0;}
+	virtual pstatus_t st(bool seldev) const { return (pstatus_t)0;}
 	virtual address_t size(void) const { return size_;}
 	virtual address_t start(void) const { return start_;}
 

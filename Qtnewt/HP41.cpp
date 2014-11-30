@@ -274,7 +274,7 @@ uint16_t HP41::getst(void) const
 	uint16_t res = 0;
 	map<address_t, NewTPeriphery* >::const_iterator it;
 	for(it = dev_.begin(); it != dev_.end(); it++)
-		res |= it->second->st();
+		res |= it->second->st(device_);
 	return res;
 }
 
@@ -310,12 +310,6 @@ void HP41::loadRom(const QString& file) throw()
 				throw;
 		f.ignore ( numeric_limits<streamsize>::max(), '\n');
 	}
-//	addr = 0;
-//	while( addr <= amax)
-//	{
-//		cout << dec << setw(4) << addr << ": " << setw(3) << rom(0, addr) << " | ";
-//		cout << disassemble(bank_, addr).c_str() << endl;
-//	}
 }
 
 void HP41::addDev(address_t addr, NewTPeriphery* dev)
