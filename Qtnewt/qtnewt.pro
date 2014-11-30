@@ -30,7 +30,8 @@ FORMS    += \
 
 OTHER_FILES += \
 	hp41_rom \
-	QtNewT.doxyfile
+	QtNewT.doxyfile \
+    ../README.TXT
 
 RESOURCES += \
 	../resources/resources.qrc
