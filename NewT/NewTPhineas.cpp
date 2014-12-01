@@ -8,6 +8,7 @@
 
 #include <sstream>
 #include <iomanip>
+#include <sys/timeb.h>
 
 namespace NEWT {
 
@@ -20,22 +21,37 @@ pstatus_t NewTPhineas::st(bool seldev) const
 				  ((timer_status_ & SET_SER) ? SER:0));
 }
 
+void NewTPhineas::adjusttime(void)
+{
+	struct timeb buf;
+	regvalue_t tm;
+
+	ftime(&buf);
+	tm = buf.time - buf.timezone*60;
+	tm += buf.dstflag*3600;
+	tm += (25567L * 24  * 3600);
+	tm *= 100;
+
+	timer_scratch[TIMER_A] =
+	clock_reg[TIMER_A] =  incr_timer(tm);
+}
+
 regvalue_t NewTPhineas::incr_timer(regvalue_t val)
 {
 
 	regvalue_t res = 0;
 	int cy = 1;
 
-	for(int i = 0; i < (14<<2) && val; i += 4, val >>=4)
+	for(int i = 0; i < (14<<2) && val; i += 4, val /= 4)
 	{
-		regvalue_t n = (val & 0xF) + cy;
+		regvalue_t n = (val %= 10) + cy;
 		if(n >= 10)
 		{
 			n -= 10;
 			cy = 1;
 		} else
 			cy = 0;
-		res |= n << i;
+		res |= (n << i);
 	}
 	return res;
 }
@@ -128,7 +144,7 @@ const Register& NewTPhineas::get(address_t addr)
 		}
 		break;
 	case 0x4: /* 138: RSCR */
-		c = timer_scratch;
+		c = timer_scratch[timer_reg_sel];
 		clog << "RSCR c " << c << endl;
 		break;
 	case 0x5: /* 178: RINT */
@@ -192,7 +208,7 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 		}
 		break;
 	case 0x4: /* 128: WSCR    write C to scratch register */
-		timer_scratch = (regvalue_t)c;
+		timer_scratch[timer_reg_sel] = (regvalue_t)c;
 		clog << "WSCR " << c << endl;
 		break;
 	case 0x5: /* 168: WINTST  write C to interval timer and start */
@@ -268,7 +284,7 @@ NewTPhineas::NewTPhineas(address_t  start, address_t size)
 , timer_status_(0)
 , accuracy_factor(0)
 , interval_timer_(0)
-, timer_scratch(0)
+, timer_scratch{0,0}
 , freq_nanosecs_(HZ10240)
 {
 	int t;
@@ -369,7 +385,8 @@ istream& operator >> (istream& is,       NewTPhineas& obj)
 			case 6: ss  >> hex >> showbase >> obj.accuracy_factor; break; // "ac "
 			case 7: ss  >> hex >> showbase >> obj.interval_timer_
 						>> hex >> showbase >> obj.interval_ ; break; // "it "
-			case 8: ss  >> hex >> showbase >> obj.timer_scratch; break; // "ts "
+			case 8: ss  >> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_A]
+						>> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_B]; break; // "ts "
 			case 9:	ss  >> hex >> showbase >> (int&)obj.timer_reg_sel; break; // "sl "
 			case 10: return is; // "END"
 			default:  break;
@@ -390,7 +407,7 @@ ostream& operator << (ostream& os, const NewTPhineas& obj)
 	   << "st " << obj.timer_status_ << endl
 	   << "ac " << obj.accuracy_factor << endl
 	   << "it " << obj.interval_timer_ << ' ' << obj.interval_ << endl
-	   << "ts " << obj.timer_scratch << endl
+	   << "ts " << obj.timer_scratch[NewTPhineas::TIMER_A] << ' ' << obj.timer_scratch[NewTPhineas::TIMER_B]<< endl
 	   << "sl " << obj.timer_reg_sel << endl
 	   << "END" << endl;
 	return os;

@@ -101,6 +101,7 @@ public:
 
 protected:
 	regvalue_t incr_timer(regvalue_t val);
+	void adjusttime(void);
 
 	enum {TIMER_A , TIMER_B, TIMER_MAX } timer_reg_sel;
 
@@ -114,7 +115,7 @@ protected:
 	regvalue_t accuracy_factor;
 	unsigned	interval_timer_;
 	unsigned	interval_;
-	regvalue_t timer_scratch;
+	regvalue_t timer_scratch[TIMER_MAX];
 private:
 
 	void   clock();
