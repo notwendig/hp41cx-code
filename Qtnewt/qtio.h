@@ -127,13 +127,14 @@ protected:
 		,_L = 0x00800
 		,_M = 0x01000
 		,_N = 0x02000
-		,_p = 0x04000
-		,_q = 0x08000
-		,_r = 0x10000
+		,_o = 0x04000
+		,_p = 0x08000
+		,_q = 0x10000
+		,_r = 0x20000
 
-		,_o = 0x20000
+
 	} lcd14_t;
-	QPixmap *m_14seg[17];
+	QPixmap *m_14seg[18];
 	static const unsigned m_charmap[0x50];
 	static const char *m_modestr;
 	static const QRect m_display[12];

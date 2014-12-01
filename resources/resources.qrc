@@ -19,7 +19,8 @@
 		<file alias="13.png">../resources/SegN.png</file>
 		<file alias="14.png">../resources/SegO.png</file>
 		<file alias="15.png">../resources/SegP.png</file>
-		<file alias="16.png">../resources/SegR.png</file>
+		<file alias="16.png">../resources/SegQ.png</file>
+		<file alias="17.png">../resources/SegR.png</file>
 		<file alias="S0.png">../resources/Schablone-White.png</file>
 		<file alias="S1.png">../resources/Schablone-Timer.png</file>
 	</qresource>

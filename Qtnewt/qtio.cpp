@@ -69,7 +69,7 @@ qtio::qtio(QWidget *parent)
 	QRectF fontBoundRect = p.boundingRect(sub.toRect(),0, label);
 	m_modeFont.setPointSizeF(m_modeFont.pointSizeF()*sub.width() / fontBoundRect.width());
 
-	for( int i = 0; i < 17; i++)
+	for( int i = 0; i < 18; i++)
 	{
 		m_14seg[i] = new QPixmap(QString(":/pictures/%1.png") .arg(i));
 	}
@@ -89,7 +89,7 @@ qtio::~qtio()
 {
 	delete ui;
 
-	for( int i = 0; i < 17; i++)
+	for( int i = 0; i < 18; i++)
 	{
 		delete m_14seg[i];
 	}
@@ -171,13 +171,13 @@ void qtio::paintEvent(QPaintEvent *e)
 			switch(p)
 			{
 			case 1 :
-				seg |= _o|__;break;
+				seg |= _q|_r;break;
 			case 2 :
-				seg |= __;break;
+				seg |= _p|_q;break;
 			case 3 :
-				seg |= __|_r;break;
+				seg |= _q;break;
 			}
-			for(unsigned s = 0; s < 17; s++)
+			for(unsigned s = 0; s < 18; s++)
 			{
 				if(seg & (1 << s))
 					painter.drawPixmap(m_display[d],*m_14seg[s]);
@@ -486,7 +486,7 @@ const unsigned qtio::m_charmap[0x50] = {
 	,__|__|__|__|__|__|_G|__|_I|__|__|_L|__|__ // x9 Y
 	,_A|__|__|_D|__|__|__|__|_I|__|__|__|_M|__ // xA Z
 	,_A|__|__|_D|_E|_F|__|__|__|__|__|__|__|__ // xB [
-	,__|__|__|__|__|__|_G|__|__|__|_K|__|__|__ // xC
+	,__|__|__|__|__|__|_G|__|__|__|_K|__|__|__ // xC \.
 	,_A|_B|_C|_D|__|__|__|__|__|__|__|__|__|__ // xD ]
 	,_A|_B|__|__|__|__|__|__|_I|__|__|__|_M|__ // xE
 	,__|__|__|_D|__|__|__|__|__|__|__|__|__|__ // xF _
