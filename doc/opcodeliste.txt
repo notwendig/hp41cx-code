@@ -1,0 +1,133 @@
+                                                               
+    Instruction   ; Opcode1             ; Opcode2                 ; 1x     ; alwaysseenonbus ; Notes
+     NOP          ; 0000_0000_00	;	
+    WROM          ; 0001_0000_00	;                         ; yes         ; yes
+                  ; 0010_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 0011_0000_00	;                         ; yes         ; yes        ; reserved
+   ENROM1         ; 0100_0000_00	;                         ; yes         ; yes
+   ENROM3         ; 0101_0000_00	;                         ; yes         ; yes
+   ENROM2         ; 0110_0000_00	;                         ; yes         ; yes
+   ENROM4         ; 0111_0000_00	;                         ; yes         ; yes
+                  ; 1000_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1001_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1010_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1011_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1100_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1101_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1110_0000_00	;                         ; yes         ; yes        ; reserved
+                  ; 1111_0000_00	;                         ; yes         ; yes        ; reserved
+     SD=0         ; dddd_0001_00	;			  ;             ;            ;
+                  ; 0111_0001_00	;                         ; yes         ; yes        ; reserved
+    CLRST         ; 1111_0001_00	;			  ;             ;            ;  
+     SD=1         ; dddd_0010_00	;			  ;             ;            ;
+                  ; 0111_0010_00	;                         ; yes         ; yes        ; reserved
+    RSTKB         ; 1111_0010_00	;                         ; yes         ;            ;
+    ?SD=1         ; dddd_0011_00	;                         ;             ;            ;
+                  ; 0111_0011_00	;                         ; yes         ; yes        ; reserved
+    CHKKB         ; 1111_0011_00	;                         ; yes         ;            ;
+      LC          ; nnnn_0100_00	;                         ;             ;            ;     
+    ?PT=D         ; dddd_0101_00	;                         ;             ;            ;
+                  ; 0111_0101_00	;                         ; yes         ; yes        ; reserved
+     DECPT        ; 1111_0101_00	;                         ;             ;            ;
+                  ; 0000_0110_00	;                         ; yes         ; yes        ; reserved
+      G=C         ; 0001_0110_00	;                         ;             ;            ;
+      C=G         ; 0010_0110_00	;                         ;             ;            ;
+     CGEX         ; 0011_0110_00	;                         ;             ;            ;
+                  ; 0100_0110_00	;                         ; yes         ; yes        ; reserved
+       M=C    	; 0101_0110_00		;			  ;             ;            ;
+       C=M    	; 0110_0110_00		;			  ;             ;            ;
+      CMEX    ; 0111_0110_00		;			  ;             ;            ;
+              ; 1000_0110_00		;                  	  ; yes   ; yes   ; reserved
+       F=SB   ; 1001_0110_00		;                  	  ; yes
+       SB=F   ; 1010_0110_00		;                  	  ; yes
+      FEXSB   ; 1011_0110_00		;                  	  ; yes
+              ; 1100_0110_00		;                  	  ; yes   ; yes   ; reserved
+       ST=C   ; 1101_0110_00		;			  ;             ;            ;
+       C=ST   ; 1110_0110_00		;			  ;             ;            ;
+      CSTEX   ; 1111_0110_00		;			  ;             ;            ;
+       PT=D   ; dddd_0111_00		;			  ;             ;            ;
+              ; 0111_0111_00		;                  	  ; yes   ; yes   ; reserved
+   INCPT      ; 1111_0111_00		;			  ;             ;            ;
+  SPOPND      ; 0000_1000_00		;			  ;             ;            ;
+  POWOFF      ; 0001_1000_00		;   0000_0000_00	  ; yes   ; yes
+    SELP      ; 0010_1000_00		;			  ;             ;            ;
+    SELQ      ; 0011_1000_00		;			  ;             ;            ;
+    ?P=Q      ; 0100_1000_00		;			  ;             ;            ;
+    ?LLD      ; 0101_1000_00		;			  ;             ;            ;
+  CLRABC      ; 0110_1000_00		;			  ;             ;            ;
+   GOTOC      ; 0111_1000_00		;			  ;             ;            ;
+  C=KEYS      ; 1000_1000_00		;                  	  ; yes
+  SETHEX      ; 1001_1000_00		;			  ;             ;            ;
+  SETDEC      ; 1010_1000_00		;			  ;             ;            ;
+   DISOFF     ; 1011_1000_00		;                  	  ; yes   ; yes
+  DISTOG      ; 1100_1000_00		;                  	  ; yes   ; yes
+    RTNC      ; 1101_1000_00		;			  ;             ;            ;
+   RTNNC      ; 1110_1000_00		;			  ;             ;            ;
+     RTN      ; 1111_1000_00		;			  ;             ;            ;
+   SELPF      ; nnnn_1001_00		;              	  	  ; yes   ; yes
+  REGN=C      ; nnnn_1010_00		;			  ;             ;            ;
+    ?Fd=1     ; dddd_1011_00    	;              		  ; yes
+              ; 0111_1011_00		;                  	  ; yes   ; yes   ; reserved
+              ; 1111_1011_00		;                  	  ; yes   ; yes   ; reserved
+              ; 0000_1100_00		;                  	  ; yes   ; yes   ; reserved
+       N=C    ; 0001_1100_00		;			  ;             ;            ;
+       C=N    ; 0010_1100_00		;			  ;             ;            ;
+      CNEX    ; 0011_1100_00		;			  ;             ;            ;
+  LDI     ; 0100_1100_00		;			  ;             ;            ;    constant
+ STK=C    ; 0101_1100_00		;			  ;             ;            ;
+ C=STK    ; 0110_1100_00		;			  ;             ;            ;
+          ; 0111_1100_00		;                   	  ; yes            ; yes        ; reserved
+GOKEYS    ; 1000_1100_00		;                   	  ; yes
+DADD=C    ; 1001_1100_00		;			  ;             ;            ;
+CLRDATA   ; 1010_1100_00		;                   	  ; yes            ; yes
+ DATA=C   ; 1011_1100_00		;			  ;             ;            ;
+  CXISA   ; 1100_1100_00		;			  ;             ;            ;
+  C=C|A   ; 1101_1100_00		;			  ;             ;            ;
+ C=C&A    ; 1110_1100_00		;			  ;             ;            ;
+          ; 1111_1100_00		;                   	  ; yes            ; yes        ; reserved
+          ; nnnn_1101_00        	;           		  ; yes            ; yes        ; reserved
+C=DATA    ; 0000_1110_00		;               	  ; if peripheral; if peripheral;
+C=REGN    ; nnnn_1110_00        	;                         ; if peripheral; if peripheral;
+ RCRD     ; dddd_1111_00		;			  ;             ;            ;
+ WCMD     ; 0111_1111_00		;                   	  ; yes            ; yes
+          ; 1111_1111_00		;                   	  ; yes            ; yes        ; reserved
+ A=0      ; 0000_0ttt_10		;			  ;             ;            ;
+ B=0      ; 0000_1ttt_10		;			  ;             ;            ;
+ C=0      ; 0001_0ttt_10		;			  ;             ;            ;
+AB EX     ; 0001_1ttt_10		;			  ;             ;            ;
+ B=A      ; 0010_0ttt_10		;			  ;             ;            ;
+AC EX     ; 0010_1ttt_10		;			  ;             ;            ;
+ C=B      ; 0011_0ttt_10		;			  ;             ;            ;
+BC EX     ; 0011_1ttt_10		;			  ;             ;            ;
+ A=C      ; 0100_0ttt_10		;			  ;             ;            ;
+A=A+B     ; 0100_1ttt_10		;			  ;             ;            ;
+A=A+C     ; 0101_0ttt_10		;			  ;             ;            ;
+A=A+1     ; 0101_1ttt_10		;			  ;             ;            ;
+A=A-B     ; 0110_0ttt_10		;			  ;             ;            ;
+A=A-1     ; 0110_1ttt_10		;			  ;             ;            ;
+A=A-C     ; 0111_0ttt_10		;			  ;             ;            ;
+C=C+C     ; 0111_1ttt_10		;			  ;             ;            ;
+C=A+C     ; 1000_0ttt_10		;			  ;             ;            ;
+C=C+1     ; 1000_1ttt_10		;			  ;             ;            ;
+C=A-C     ; 1001_0ttt_10		;			  ;             ;            ;
+C=C-1     ; 1001_1ttt_10		;			  ;             ;            ;
+ C=-C     ; 1010_0ttt_10		;			  ;             ;            ;
+   C=-C-1 ;  1010_1ttt_10		;			  ;             ;            ;
+    ?B#0  ;  1011_0ttt_10		;			  ;             ;            ;
+    ?C#0  ;  1011_1ttt_10		;			  ;             ;            ;
+    ?A<C  ;  1100_0ttt_10		;			  ;             ;            ;
+    ?A<B  ;  1100_1ttt_10		;			  ;             ;            ;
+    ?A#0  ;  1101_0ttt_10		;			  ;             ;            ;
+    ?A#C  ;  1101_1ttt_10		;			  ;             ;            ;
+     ASR  ;  1110_0ttt_10		;			  ;             ;            ;
+     BSR  ;  1110_1ttt_10		;			  ;             ;            ;
+     CSR  ;  1111_0ttt_10		;			  ;             ;            ;
+     ASL  ;  1111_1ttt_10		;			  ;             ;            ;
+   GONC   ;  aaaa_aaa0_11		;			  ;             ;            ;
+    GOC   ;  aaaa_aaa1_11		;			  ;             ;            ;
+  GOLNC   ;  aaaa_aaaa_01		;   aaaa_aaaa_10          ;             ;            ;
+   GOLC   ;  aaaa_aaaa_01		;   aaaa_aaaa_11          ;             ;            ;
+  GSUBNC  ;  aaaa_aaaa_01		;   aaaa_aaaa_00          ;             ;            ;
+  GSUBC   ;  aaaa_aaaa_01		;   aaaa_aaaa_01          ;             ;            ;
+
+
