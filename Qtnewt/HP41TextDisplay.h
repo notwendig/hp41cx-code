@@ -67,7 +67,7 @@ signals:
 	void    sig_mode(NEWT::HP41TextDisplay::ann_t ann);
 
 protected:
-	char *display_to_buf(char *buff);
+	char *display_to_buf(char*buff);
 
 	char *ann_to_buf(char *buf);
 	char *append_ann(char *s, int b, const char *s2);

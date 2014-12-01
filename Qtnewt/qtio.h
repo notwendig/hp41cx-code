@@ -92,6 +92,25 @@ protected:
 	const QPixmap m_bmap_backround;
 	const QPixmap m_bmap_backround_down;
 	const QPixmap *m_bmap_schablone;
+
+	// HP 14 Segment LCD Display
+	/*    ___a____
+	 *   |\  |  /|
+	 *   f g h i b
+	 *   |  \|/  |
+	 *   --n- -j-- .p
+	 *   |  /|\  |
+	 *   e m l k c
+	 *   |/  |  \| .q
+	 *   ----d---- ,r
+	 *
+	 *   ----o----
+	 *    Cx0 Cx1 Cx2 Cx3 Cx4 Cx5
+	 * R0  g   a   h   i   b   p
+	 * R1  n   f   l   j   c   q
+	 * R2  an  e   d   k   o   r
+	 */
+
 	typedef enum {
 		 __ = 0
 		,_A = 0x00001
@@ -102,15 +121,17 @@ protected:
 		,_F = 0x00020
 		,_G = 0x00040
 		,_H = 0x00080
-		,_J = 0x00100
-		,_K = 0x00200
-		,_L = 0x00400
-		,_M = 0x00800
-		,_N = 0x01000
-		,_P = 0x02000
-		,DP = 0x04000
-		,SC = 0x08000
-		,DD = 0x10000
+		,_I = 0x00100
+		,_J = 0x00200
+		,_K = 0x00400
+		,_L = 0x00800
+		,_M = 0x01000
+		,_N = 0x02000
+		,_p = 0x04000
+		,_q = 0x08000
+		,_r = 0x10000
+
+		,_o = 0x20000
 	} lcd14_t;
 	QPixmap *m_14seg[17];
 	static const unsigned m_charmap[0x50];

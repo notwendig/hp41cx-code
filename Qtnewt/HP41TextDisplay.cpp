@@ -414,5 +414,4 @@ const unsigned short* HP41TextDisplay::display_to_buf(void) const
 	return buf;
 }
 
-
 } /* namespace NEWT */

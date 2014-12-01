@@ -11,15 +11,15 @@
 		<file alias="5.png">../resources/SegF.png</file>
 		<file alias="6.png">../resources/SegG.png</file>
 		<file alias="7.png">../resources/SegH.png</file>
-		<file alias="8.png">../resources/SegJ.png</file>
-		<file alias="9.png">../resources/SegK.png</file>
-		<file alias="10.png">../resources/SegL.png</file>
-		<file alias="11.png">../resources/SegM.png</file>
-		<file alias="12.png">../resources/SegN.png</file>
-		<file alias="13.png">../resources/SegP.png</file>
-		<file alias="14.png">../resources/SegDP.png</file>
-		<file alias="15.png">../resources/SegSC.png</file>
-		<file alias="16.png">../resources/SegDD.png</file>
+		<file alias="8.png">../resources/SegI.png</file>
+		<file alias="9.png">../resources/SegJ.png</file>
+		<file alias="10.png">../resources/SegK.png</file>
+		<file alias="11.png">../resources/SegL.png</file>
+		<file alias="12.png">../resources/SegM.png</file>
+		<file alias="13.png">../resources/SegN.png</file>
+		<file alias="14.png">../resources/SegO.png</file>
+		<file alias="15.png">../resources/SegP.png</file>
+		<file alias="16.png">../resources/SegR.png</file>
 		<file alias="S0.png">../resources/Schablone-White.png</file>
 		<file alias="S1.png">../resources/Schablone-Timer.png</file>
 	</qresource>
