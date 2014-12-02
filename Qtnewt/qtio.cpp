@@ -290,10 +290,12 @@ void  qtio::keyPressEvent(QKeyEvent *event)
 {
    NEWT::keycode_t key = NEWT::HPK_NONE;
 
+   bool ctrl = event->modifiers() == Qt::ControlModifier;
+
 	switch( event->key() )
 	{
 	  case Qt::Key_Escape: key = NEWT::HPK_ESC; break;
-	  case Qt::Key_A: key = NEWT::HPK_A; break;
+	  case Qt::Key_A: key = ctrl ? NEWT::HPK_ALPHA : NEWT::HPK_A; break;
 	  case Qt::Key_B: key = NEWT::HPK_B; break;
 	  case Qt::Key_C: key = NEWT::HPK_C; break;
 	  case Qt::Key_D: key = NEWT::HPK_D; break;
@@ -310,8 +312,8 @@ void  qtio::keyPressEvent(QKeyEvent *event)
 	  case Qt::Key_M: key = NEWT::HPK_M; break;
 
 	  case Qt::Key_N: key = NEWT::HPK_N; break;
-	  case Qt::Key_O: key = NEWT::HPK_O; break;
-	  case Qt::Key_P: key = NEWT::HPK_P; break;
+	  case Qt::Key_O: key = ctrl ? NEWT::HPK_ON : NEWT::HPK_O; break;
+	  case Qt::Key_P: key = ctrl ? NEWT::HPK_PRGM : NEWT::HPK_P; break;
 	  case Qt::Key_Return: key = NEWT::HPK_N; break;
 	  case Qt::Key_Backspace: key = NEWT::HPK_BACK; break;
 	  case Qt::Key_Delete: key = NEWT::HPK_BACK; break;
@@ -325,7 +327,7 @@ void  qtio::keyPressEvent(QKeyEvent *event)
 	  case Qt::Key_8: key = NEWT::HPK_S; break;
 	  case Qt::Key_9: key = NEWT::HPK_T; break;
 
-	  case Qt::Key_U: key = NEWT::HPK_U; break;
+	  case Qt::Key_U: key = ctrl ? NEWT::HPK_USER : NEWT::HPK_U; break;
 	  case Qt::Key_V: key = NEWT::HPK_V; break;
 	  case Qt::Key_W: key = NEWT::HPK_W; break;
 	  case Qt::Key_X: key = NEWT::HPK_X; break;
@@ -347,7 +349,8 @@ void  qtio::keyPressEvent(QKeyEvent *event)
 	  case Qt::Key_Slash: key = NEWT::HPK_DIV; break;
 	  case Qt::Key_0: key = NEWT::HPK_SPC; break;
 	  case Qt::Key_Period: key = NEWT::HPK_DOT; break;
-	  default:event->ignore();return;
+	  case Qt::Key_Shift:  key = NEWT::HPK_2nd; break;
+	default:event->ignore();return;
 
 	}
 	event->accept();
