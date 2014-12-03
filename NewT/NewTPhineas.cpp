@@ -33,8 +33,8 @@ void NewTPhineas::update_timer(timer_t timer)
 		tm -= buf.timezone * 60;
 		tm += buf.dstflag * 3600;
 		tm += 25567L * 24  * 3600;
-		tm *= 100;
-		tm += buf.millitm/10;
+		tm *= 1000;
+		tm += buf.millitm;
 
 		clock_reg[timer] = incr_timer(tm);
 	}
@@ -45,7 +45,7 @@ regvalue_t NewTPhineas::incr_timer(regvalue_t val, int cy, clock_t d)
 
 	regvalue_t res = 0;
 
-	for(int i = 0; (i < (14 << 2)) && (cy || val); i += 4, val /= 10, d /= 10)
+	for(int i = 0; (i < (16 << 2)) && (cy || val); i += 4, val /= 10, d /= 10)
 	{
 		regvalue_t n = (val % 10) + ( d % 10) + cy;
 		if(n >= 10)
@@ -93,15 +93,17 @@ const Register& NewTPhineas::get(address_t addr)
 	switch (n)
 	{
 	case 0x0: /* 038: RTIME */
-		update_timer(timer_reg_sel);
-		c = clock_reg[timer_reg_sel] & 0xFFFFFFFFFFFF00;
+		if( timer_status_ & (timer_reg_sel ? CKBEN:CKAEN))
+				update_timer(timer_reg_sel);
+		c = (clock_reg[timer_reg_sel] >> 4) & 0xFFFFFFFFFFFF00;
 		clog << "RTIME_" << TM
 			 << ", c " << c
 			 << ", CLK_" << TM << hex << setw(14) << clock_reg[timer_reg_sel] << endl;
 		break;
 	case 0x1: /* 078: RTIMEST */
-		update_timer(timer_reg_sel);
-		c = clock_reg[timer_reg_sel] & 0xFFFFFFFFFFFF00;
+		if( timer_status_ & (timer_reg_sel ? CKBEN:CKAEN))
+			update_timer(timer_reg_sel);
+		c = (clock_reg[timer_reg_sel] >> 4) & 0xFFFFFFFFFFFF00;
 		clog << "RTIMEST_" << TM
 			 << ", c " << c
 			 << ", CLK_" << TM << hex << setw(14) << clock_reg[timer_reg_sel] << endl;
