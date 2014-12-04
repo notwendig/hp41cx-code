@@ -12,7 +12,7 @@ bank offset opcode [optional comment] LF
 
 INSTALL:
 ========
-CAT NUTCX.HEX XFUNS3-2D.HEX TIME-2C.HEX XFUNS5-2D.HEX > ~/.qtnewt_rom
+cat NUTCX.HEX XFUNS3-2D.HEX TIME-2C.HEX XFUNS5-2D.HEX > ~/.qtnewt_rom
 
 Remark:
 If your executable name is not qtnewt than you 
