@@ -31,11 +31,11 @@ FORMS    += \
 OTHER_FILES += \
 	QtNewT.doxyfile \
 	../README.TXT \
-    ../roms/XFUNS5-2D.HEX \
-    ../roms/XFUNS3-2D.HEX \
-    ../roms/TIME-2C.HEX \
-    ../roms/README.TXT \
-    ../roms/NUTCX.HEX
+	../roms/XFUNS5-2D.HEX \
+	../roms/XFUNS3-2D.HEX \
+	../roms/TIME-2C.HEX \
+	../roms/README.TXT \
+	../roms/NUTCX.HEX
 
 RESOURCES += \
 	../resources/resources.qrc

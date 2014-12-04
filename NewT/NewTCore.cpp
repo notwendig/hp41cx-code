@@ -51,8 +51,8 @@ using namespace std;
 
 const char NewT::nutversion_[] = NUTVERSION;
 
-// NewT
-
+/*! class NewT
+ */
 NewT::NewT()
 	:reg_addr_(0)
 	,device_(0)
@@ -74,7 +74,6 @@ NewT::NewT()
 	,selpf_(0)
 	,pqsel_(0)
 	,pq_{0,0}
-
 {
 }
 
@@ -2573,6 +2572,14 @@ void NewT::apush(address_t addr)
 	stack_[stacktop_] = addr;
 }
 
+uint16_t NewT::getst(void) const
+{
+	uint16_t res = 0;
+	map<address_t, NewTPeriphery* >::const_iterator it;
+	for(it = dev_.begin(); it != dev_.end(); it++)
+		res |= it->second->st(device_);
+	return res;
+}
 
 /* \brief map from high opcode bits to register index */
 //                            0  1  2   3  4  5   6   7  8  9 10  11 12  13 14  15

@@ -95,7 +95,7 @@ public:
 
 	void addDev(address_t addr, NewTPeriphery* dev);
 	void addRam(address_t addr, address_t size);
-	void addRom(address_t bank, address_t addr, address_t size);
+	void addRom(bank_t bank, address_t addr, address_t size);
 	void onkey(keycode_t key);
 
 	void poweron();
@@ -126,8 +126,6 @@ private:
 	HP41TextDisplay *hp41txtDipl_;
 	HP41TextHalfDisplay *hp41txtDiplhalfnut_;
 	NewTPhineas *phineas_;
-
-	virtual uint16_t getst(void)const;
 
 	// NUN hw interface
 	virtual bool op_DISOFF(const opcode& opc); // DISOFF
