@@ -29,9 +29,13 @@ FORMS    += \
 	qtio.ui
 
 OTHER_FILES += \
-	hp41_rom \
 	QtNewT.doxyfile \
-	../README.TXT
+	../README.TXT \
+    ../roms/XFUNS5-2D.HEX \
+    ../roms/XFUNS3-2D.HEX \
+    ../roms/TIME-2C.HEX \
+    ../roms/README.TXT \
+    ../roms/NUTCX.HEX
 
 RESOURCES += \
 	../resources/resources.qrc
