@@ -12,12 +12,12 @@ An Qt based HP-41cx Emulator first based on Eric's NSIM-0.61 Project.Ported to C
 Since Oct.2014 I developed my own NUT-Core implementation which is quite different from Eric's one. I called it NewT in fact of the existing NewT NUT Hardware revival.
 History:
 ========
-14/12/04	V 1.0.3 
+14/12/04	V 1.0.3
  NewT-NUT Version 1.0.1
  Add new (HP41CX) rom files.
  Remember to (re)create your rom-file ~/.qtnewt_rom by using
  cat NUTCX.HEX XFUNS3-2D.HEX TIME-2C.HEX XFUNS5-2D.HEX > ~/.qtnewt_rom
- Removing nsim/qtnsim reference-projekt from Eric. 
+ Removing nsim/qtnsim reference-projekt from Eric.
 14/11/30	Version 1.0.2 includes working phineas time module.
 14/11/12	Add file qtnewt_rom. That rom file includes TIME-1C Module
 14/11/11	To run the calculator you must copy the rom file "hp41_rom" to "$(HOME)/.qtnewt_rom"
