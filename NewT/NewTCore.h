@@ -3,10 +3,9 @@
 
 #include "NutRegister.h"
 #include "NewTPeriphery.h"
-#include <map>
-#include <stdexcept>
 
-//#include <stdlib.h>
+#include <map>
+#include <exception>
 #include <cassert>
 
 namespace NEWT {
@@ -60,31 +59,31 @@ typedef enum {
 class opcode
 {
 public:
-	opcode():val(0){}
-	opcode(uint16_t i):val(i){}
+	opcode(uint16_t i=0):val(i){}
 
 	digit set() const { return set_;}
 	digit col() const { return col_;}
 	digit row() const { return row_;}
-	digit tef() const { return tef_;}
+	tef_t tef() const { return (tef_t) tef_;}
 
 	friend ostream& operator << (ostream& os, const opcode& o);
 	friend istream& operator >> (istream& is,       opcode& o);
-	operator unsigned () const {return (unsigned)val;};
+
+	operator unsigned () const {return val;};
 	operator address_t () const {return val;};
 	operator regvalue_t () const {return val;};
 
 protected:
 	union {
-	uint16_t val;
-	struct {
-	uint16_t
-		set_:2,
-		col_:4,
-		row_:4;
-	};
-	struct {
-		uint16_t
+		uint16_t val;
+		struct {
+			uint16_t
+			set_:2,
+			col_:4,
+			row_:4;
+		};
+		struct {
+			uint16_t
 			_x_:2,
 			tef_:3;
 		};
@@ -308,7 +307,7 @@ private:
 	static const int tmap_[15];
 
 	// Fetch rom-code at given address
-	virtual uint16_t getst(void) const = 0;
+	uint16_t getst(void) const;
 	// Output a trace line
 	virtual void	trace(bank_t bank, address_t addr)const {};
 

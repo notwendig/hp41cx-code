@@ -62,10 +62,10 @@ HP41::HP41(qtio* parent)
 	addRam((NEWT::address_t)0x201, 239);	/* extended memory module 1 */
 	addRam((NEWT::address_t)0x301, 239);	/* extended memory module 2 */
 
-	addRom(0, 0, 0x3000);		// 0-0000-2FFF HP41 CX OS
-	addRom(0, 0x3000, 0x1000);	// 0-3000-3FFF FUNS3-2D
-	addRom(0, 0x5000, 0x1000);	// 0-5000-5FFF TIMER-2C
-	addRom(1, 0x5000, 0x1000);	// 1-5000-5FFF FUNS5-2D
+	addRom(Bank1, 0,      0x3000);	// 0-0000-2FFF HP41 CX OS
+	addRom(Bank1, 0x3000, 0x1000);	// 0-3000-3FFF FUNS3-2D
+	addRom(Bank1, 0x5000, 0x1000);	// 0-5000-5FFF TIMER-2C
+	addRom(Bank2, 0x5000, 0x1000);	// 1-5000-5FFF FUNS5-2D
 
 	addDev((NEWT::address_t)NEWT::PF_DISPLAY, hp41txtDipl_);
 //	addDev((NEWT::address_t)NEWT::PF_HNDDISPLAY, hp41txtDiplhalfnut_);
@@ -270,17 +270,6 @@ bool HP41::saveRam(const QString&file)
 }
 
 
-
-uint16_t HP41::getst(void) const
-{
-	uint16_t res = 0;
-	map<address_t, NewTPeriphery* >::const_iterator it;
-	for(it = dev_.begin(); it != dev_.end(); it++)
-		res |= it->second->st(device_);
-	return res;
-}
-
-
 void HP41::loadRom(const QString& file) throw()
 {
 
@@ -339,11 +328,11 @@ void HP41::addRam(address_t addr, address_t size)
 		ram_[i] = 0;
 }
 
-void HP41::addRom(address_t bank, address_t addr, address_t size)
+void HP41::addRom(bank_t bank, address_t addr, address_t size)
 {
 
 	for(address_t n = addr; n < addr+size; n++)
-		rom_[bank&3][n] = opcode(0);
+		rom_[bank][n] = opcode(0);
 }
 
 bool HP41::op_POWOFF(const opcode& opc) // POWOFF

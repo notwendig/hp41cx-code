@@ -24,14 +24,13 @@ const char* NewT::timefield(opcode opc) const
 string NewT::disassemble(bank_t bank, address_t&pc) const
 {
 	stringstream os;
-	static const char no2[] = "                   ";
-
+	static const char no2[] = "                   : ";
 	opcode opc = rom(bank, pc++);
 	opcode op2 = rom(bank, pc);
 
-#define OP2 op2 << ' '
+#define OP2 op2 << " : "
 
-	os << bank << '-' << hex << setw(4) << setfill('0') << pc << ' ' << opc << ' ';
+	os << bank << '-' << hex << setw(4) << setfill('0') << pc-1 << ' ' << opc << ' ';
 
 	switch(opc.set())
 	{
@@ -49,14 +48,7 @@ string NewT::disassemble(bank_t bank, address_t&pc) const
 			case 7:/* OPC_0111_0000_00 */ os << no2 << "ENROM 4"; break; //ENROM4
 			case 2:/* OPC_0010_0000_00 */
 			case 3:/* OPC_0011_0000_00 */
-			case 8:/* OPC_1000_0000_00 */
-			case 9:/* OPC_1001_0000_00 */
-			case 10:/* OPC_1010_0000_00 */
-			case 11:/* OPC_1011_0000_00 */
-			case 12:/* OPC_1100_0000_00 */
-			case 13:/* OPC_1101_0000_00 */
-			case 14:/* OPC_1110_0000_00 */
-			case 15:/* OPC_1111_0000_00 */
+			case 8 ... 15:/* OPC_1000_0000_00 */
 			default:
 				os << no2 << "???";
 				break;
@@ -284,7 +276,7 @@ string NewT::disassemble(bank_t bank, address_t&pc) const
 		case 4: // OPC_0100_0ttt_10:OPC_0100_1ttt_10
 			if(!(8 & opc.col()))//A=C
 				os << no2 << 'A' << timefield(opc)
-				   << " = C[" << timefield(opc);
+				   << " = C" << timefield(opc);
 			else //A=A+B
 				os << no2 << 'A'	<< timefield(opc)
 					  << " = A" << timefield(opc)
@@ -357,17 +349,17 @@ string NewT::disassemble(bank_t bank, address_t&pc) const
 			break;
 		case 12: // OPC_1100_0ttt_10:OPC_1100_1ttt_10
 			if(!(8 & opc.col()))  //?A<C
-				os << no2 << "?A" << timefield(opc) << " < C["
+				os << no2 << "?A" << timefield(opc) << " < C"
 					  << timefield(opc);
 			else //?A<B
-				os << no2 << "?A" << timefield(opc) << " < B["
+				os << no2 << "?A" << timefield(opc) << " < B"
 					  << timefield(opc);
 			break;
 		case 13: // OPC_1101_0ttt_10:OPC_1101_1ttt_10
 			if(!(8 & opc.col()))  //?A#0
 				os << no2 << "?A" << timefield(opc) << " != 0";
 			else //?A#C
-				os << no2 << "?A" << timefield(opc) << " != C["
+				os << no2 << "?A" << timefield(opc) << " != C"
 					  << timefield(opc);
 			break;
 		case 14: // OPC_1110_0ttt_10:OPC_1110_1ttt_10
@@ -387,7 +379,7 @@ string NewT::disassemble(bank_t bank, address_t&pc) const
 		if (opc.row() > 7)
 			dis -= 64;
 		os << no2 << (char*) (!(1 & opc.col()) ? "GONC $" : "GOC $")
-		   << hex << setw(4) << (pc + dis -1) << "; dis=" << dec << dis;
+		   << hex << setw(4) << ((unsigned)(pc + dis -1) & 0xFFFF);
 		break;
 	}
 	}
