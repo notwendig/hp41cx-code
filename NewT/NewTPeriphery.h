@@ -48,12 +48,12 @@ public:
 	friend ostream& operator << (ostream& os, const NewTPeriphery& obj);
 
 protected:
-	static const char* ifmt_;
-	static const char* ofmt_;
+	static const char* ifmt_;	// input format
+	static const char* ofmt_;	// output format
 
 private:
-	address_t size_;
-	address_t start_;
+	address_t size_;			// size (register) of device
+	address_t start_;			// device select address
 	static uint8_t		fo_;
 };
 

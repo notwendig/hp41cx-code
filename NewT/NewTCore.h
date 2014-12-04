@@ -56,6 +56,14 @@ typedef enum {
 	S,  //!< Mantissa Sign
 } tef_t;
 
+/*! class opcode
+ * 10 bit opcodes composed of the following parts
+ * rrrrcCCCss
+ * r  = row
+ * cC = col
+ * s  = set
+ * C  = tef
+ */
 class opcode
 {
 public:
@@ -106,6 +114,7 @@ public:
 	NewT();
 	virtual ~NewT();
 
+	//! Bank selection type
 	typedef enum { Bank1, Bank2, Bank3, Bank4, MAX_BANK } bank_t;
 
 	address_t step(void);	// Do one staep at pc_
@@ -116,11 +125,11 @@ public:
 	friend ostream& operator << (ostream& os, const NewT& nut);
 	friend istream& operator >> (istream& is,       NewT& nut);
 
+	//! diasassemble one istuction
 	string disassemble(bank_t bank, address_t &pc) const;
 
 	// verion string
 	static const char nutversion_[];
-
 
 protected:
 
@@ -178,19 +187,18 @@ protected:
 	uint8_t     fo_;
 	uint8_t     carry_;
 
-	unsigned    p() const {return pq_[0];}
-	unsigned    q() const {return pq_[1];}
-	unsigned    pt()const {return pq_[pqsel_];}
-	void        p(int n)  { pq_[0] = n;}
-	void        q(int n)  { pq_[1] = n;}
-	void        pt(int n) { pq_[pqsel_] = n;}
+	unsigned    p() const {return pq_[0];}		// get p intex
+	unsigned    q() const {return pq_[1];}		// get q intex
+	unsigned    pt()const {return pq_[pqsel_];}	// get current selected (p/q) index
+	void        p(int n)  { pq_[0] = n;}		// set p index
+	void        q(int n)  { pq_[1] = n;}		// set q index
+	void        pt(int n) { pq_[pqsel_] = n;}	// set current selected (p/q) index
 
 	uint64_t	mcycles_;	// cycle counter
 
 private:
 
 	// NUT Core Interface declaration
-
 	// Called on each undefined opcode
 	virtual bool op_invalid(const opcode& opc);
 
@@ -206,7 +214,7 @@ private:
 
 	Assembly Syntax | Encoding     | Machine Cycle
 	:--------------:|:------------:|:-----------:
-	C=KEYS     | 1000_1000_00 | 1
+		 C=KEYS     | 1000_1000_00 | 1
 	*/
 	virtual bool op_C_equ_KEYS(const opcode& opc)=0; // C=KEYS
 
@@ -222,7 +230,7 @@ private:
 
 	Assembly Syntax | Encoding     | Machine Cycle
 	:--------------:|:------------:|:-----------:
-	GOKEYS     | 1000_1100_00 | 1
+		 GOKEYS     | 1000_1100_00 | 1
 	*/
 	virtual bool op_GOKEYS(const opcode& opc)=0;	 // GOKEYS
 
@@ -238,7 +246,8 @@ private:
 
 	Assembly Syntax | Encoding     | Machine Cycle
 	:--------------:|:------------:|:-----------:
-	RSTKB     | 1111_0010_00 | 1
+		  RSTKB     | 1111_0010_00 | 1
+
 	\note	The keyboard flag is only cleared if the key has been released before this instruction
 	is executed. If the key is still down while this instruction is executed the flag will remain
 	set.
@@ -257,7 +266,7 @@ private:
 
 	Assembly Syntax | Encoding     | Machine Cycle
 	:--------------:|:------------:|:-----------:
-	CHKKB     | 1111_0011_00 | 1
+		  CHKKB     | 1111_0011_00 | 1
 	*/
 	virtual bool op_CHKKB(const opcode& opc)=0;		 // CHKKB
 
@@ -273,7 +282,7 @@ private:
 
 	Assembly Syntax | Encoding     | Machine Cycle
 	:--------------:|:------------:|:-----------:
-	DISOFF     | 1011_1000_00 | 1
+		 DISOFF     | 1011_1000_00 | 1
 	*/
 	virtual bool op_DISOFF(const opcode& opc)=0;	 // DISOFF
 	virtual bool op_DISTOG(const opcode& opc)=0;	 // DISTOG
@@ -413,9 +422,6 @@ private:
 
 };
 
-/**
- *
- */
 #if 0
 static ofstream cloge("enter.txt");
 static ofstream clogl("leave.txt");
@@ -423,6 +429,7 @@ static ofstream clogl("leave.txt");
 #define cloge cout
 #define clogl cout
 #endif
+
 #include <unistd.h>
 class ___TRACE
 {
@@ -446,4 +453,5 @@ public:
 };
 
 } // namespace NEWT
+
 #endif // NEWTCORE_H

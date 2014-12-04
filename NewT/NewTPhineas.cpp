@@ -275,7 +275,6 @@ NewTPhineas::NewTPhineas(address_t  start, address_t size)
 , clock_decr{0,0}
 , clock_reg{host_timer(),host_timer()}
 , alarm_reg{0,0}
-, lastticks_{clock(),clock()}
 , timer_scratch{0,0}
 , freq_nanosecs_(HZ10240)
 {

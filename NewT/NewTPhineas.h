@@ -112,26 +112,25 @@ protected:
 	unsigned	interval_timer_;
 	unsigned	interval_;
 
-	long long  clock_decr   [TIMER_MAX];  /* count up */
+	long long  clock_decr   [TIMER_MAX];
 	long long  clock_reg    [TIMER_MAX];
 	regvalue_t alarm_reg    [TIMER_MAX];
-	long long  lastticks_   [TIMER_MAX];
 	regvalue_t timer_scratch[TIMER_MAX];
 private:
 
-	void   timer();
-	void start_timer(void);
-	void stop_timer(void);
-	static NewTPhineas* pPhineas_;
-	static void handler(int sig, siginfo_t *si, void *uc);
+	void timer();			// increment interval timer 1/10sec timer
+	void start_timer(void);	// start 1/10 sec interval timer
+	void stop_timer(void);	// stop 1/10 sec interval timer
+	static NewTPhineas* pPhineas_;	// self referenz for interrupt handler
+	static void handler(int sig, siginfo_t *si, void *uc); // timer int.handler
 
-	timer_t timerid_;
+	// pthread timer variables
+	timer_t timerid_;		// pthread timer
 	struct sigevent sev_;
 	struct itimerspec its_;
 	long long freq_nanosecs_;
 	sigset_t mask_;
 	struct sigaction sa_;
-
 };
 
 } // namespace NEWT
