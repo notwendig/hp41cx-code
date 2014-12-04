@@ -62,8 +62,10 @@ HP41::HP41(qtio* parent)
 	addRam((NEWT::address_t)0x201, 239);	/* extended memory module 1 */
 	addRam((NEWT::address_t)0x301, 239);	/* extended memory module 2 */
 
-	addRom(bank_, 0, 0x3000);
-	addRom(bank_, 0x5000, 0x2000);
+	addRom(0, 0, 0x3000);		// 0-0000-2FFF HP41 CX OS
+	addRom(0, 0x3000, 0x1000);	// 0-3000-3FFF FUNS3-2D
+	addRom(0, 0x5000, 0x1000);	// 0-5000-5FFF TIMER-2C
+	addRom(1, 0x5000, 0x1000);	// 1-5000-5FFF FUNS5-2D
 
 	addDev((NEWT::address_t)NEWT::PF_DISPLAY, hp41txtDipl_);
 //	addDev((NEWT::address_t)NEWT::PF_HNDDISPLAY, hp41txtDiplhalfnut_);
@@ -283,31 +285,43 @@ void HP41::loadRom(const QString& file) throw()
 {
 
 	opcode code;
-	address_t addr, amax=0;
+	address_t addr, bank, amax=0;
 
 	ifstream f(file.toAscii().constData());
 	map<address_t, opcode>::iterator it;
 
+	if(!f)
+	{
+		cerr << "Rom-file " << file.data() << " can't open for reading." << endl;
+		throw;
+	}
+
 	while(f)
 	{
-		f >> skipws >> hex >> addr >> skipws >> code;
-		if(f && (unsigned)code <= 1024 /* && addr < MAX_ROM */)
+		f >> skipws >> hex >> bank >> skipws >> addr >> skipws >> code;
+		if(f && (unsigned)code <= 0x3FF && bank < MAX_BANK )
 		{
-			it = rom_[bank_&3].find(addr);
-			if( it != rom_[bank_&3].end())
+			it = rom_[bank].find(addr);
+			if( it != rom_[bank].end()) // check rom installed
 			{
-				rom_[bank_&3][addr] = code;
+				rom_[bank][addr] = code;
 				if(addr > amax)
 					amax = addr;
 			}
 			else
-				cerr << "Rom (bank " << bank_ << ", addr " << addr << ") does not exist";
+			{
+				cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") does not exist";
+				throw;
+			}
 		}
 		else
 			if(f.eof())
 				break;
 			else
+			{
+				cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") syntax error";
 				throw;
+			}
 		f.ignore ( numeric_limits<streamsize>::max(), '\n');
 	}
 }

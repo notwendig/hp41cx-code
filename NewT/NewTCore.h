@@ -14,9 +14,7 @@ namespace NEWT {
 using namespace std;
 
 #define STACK_DEPTH 4
-#define CSROM_MAX   4	// Maximal ROM (bank) selekt value
-
-#define NUTVERSION "NewT 1.0.0"
+#define NUTVERSION "NewT 1.0.1"
 
 
 typedef enum {
@@ -93,6 +91,7 @@ protected:
 	};
 };
 
+
 /*
  * The buses ran at about 355KHz, but each machine cycle was 56
  * clock pulses long; the machine would execute about 6300 machine
@@ -108,6 +107,8 @@ public:
 	NewT();
 	virtual ~NewT();
 
+	typedef enum { Bank1, Bank2, Bank3, Bank4, MAX_BANK } bank_t;
+
 	address_t step(void);	// Do one staep at pc_
 	address_t pc(void) const { return pc_;};	// current programm pointer
 	address_t process(opcode opc);	// do the instruction given by opc
@@ -116,7 +117,7 @@ public:
 	friend ostream& operator << (ostream& os, const NewT& nut);
 	friend istream& operator >> (istream& is,       NewT& nut);
 
-	string disassemble(address_t bank, address_t &pc) const;
+	string disassemble(bank_t bank, address_t &pc) const;
 
 	// verion string
 	static const char nutversion_[];
@@ -129,31 +130,33 @@ protected:
 	void trace(ostream& os);
 #endif
 
-	map<address_t, Register > ram_;		// Register memory map
-	map<address_t, NewTPeriphery* > dev_;// Periphery map
-	map<address_t, opcode> rom_[CSROM_MAX];// Rom map
+	map<address_t, Register > ram_;			// Register memory map
+	map<address_t, NewTPeriphery* > dev_;	// Periphery map
+	map<address_t, opcode> rom_[MAX_BANK];	// Rom map
 
+	// Interators for the maps above.
 	typedef map<address_t, Register>::iterator hram_t;
 	typedef map<address_t, NewTPeriphery* >::iterator hperiphery_t;
 	typedef map<address_t, opcode >::const_iterator hrom_t;
 
-	opcode rom(address_t bank, address_t addr) const;
+	// access operations
+	opcode rom(bank_t bank, address_t addr) const;
 	NewTPeriphery *dev(address_t addr);
 	hram_t ram(address_t addr);
 
+	// current chip or pheriphery selection
 	address_t reg_addr_;
 	NewTPeriphery* device_;
 
-	// get opcode at the given address
-	opcode ropc(address_t addr);
-
+	// extract time field from opcode
 	const char* timefield(opcode opc) const;
 
 	// Decode partial operation range from opcodes
 	unsigned first(const opcode& tef) const;
 	unsigned last(const opcode& tef) const;
 
-	address_t bank_;	// current rom bank
+
+	bank_t	  bank_;		// current rom bank
 	uint8_t   numbase_;		// the current number base dec/hex
 	uint8_t   nop_ret_;		// flag for nop as subrotine target, will be interpreted as return
 
@@ -307,7 +310,7 @@ private:
 	// Fetch rom-code at given address
 	virtual uint16_t getst(void) const = 0;
 	// Output a trace line
-	virtual void	trace(address_t addr, const opcode& opc)const {};
+	virtual void	trace(bank_t bank, address_t addr)const {};
 
 	// NUT Core function implementation
 

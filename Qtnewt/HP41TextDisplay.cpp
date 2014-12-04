@@ -141,7 +141,7 @@ Register HP41TextDisplay::lcd_rd(regid_t reg, int chars, dir_t dir)
 
 const Register& HP41TextDisplay::get(address_t addr)
 {
-	std::cerr << "LCD get" << std::endl;
+//	std::cerr << "LCD get" << std::endl;
 	static Register ret;
 
 	switch (addr& 0x1f)
@@ -227,7 +227,7 @@ void HP41TextDisplay::lcd_wr(regid_t reg, int chars, dir_t dir, const Register& 
 
 void HP41TextDisplay::set(address_t addr, const Register& reg)
 {
-	std::cerr << "LCD set" << reg << std::endl;
+//	std::cerr << "LCD set" << reg << std::endl;
 	switch (addr & 0x1F)
 	{
 	case 0x0:
@@ -359,18 +359,18 @@ char *HP41TextDisplay::ann_to_buf(char *buf)
 
 void HP41TextDisplay::show(void)
 {
-	char buf[80];
+//	char buf[80];
 
 
-	std::cout << "LCD " << (status_ ? "on" : "off")
-			  << " [" << display_to_buf(buf) << "], ";
-	std::cout << "ann"
-			  << " [" << ann_to_buf(buf) << ']'
-			  << ", a=" << lcd_a
-			  << ", b=" << lcd_b
-			  << ", c=" << lcd_c
-			  << ", x=" << lcd_ann
-			  << std::endl;
+//	std::cout << "LCD " << (status_ ? "on" : "off")
+//			  << " [" << display_to_buf(buf) << "], ";
+//	std::cout << "ann"
+//			  << " [" << ann_to_buf(buf) << ']'
+//			  << ", a=" << lcd_a
+//			  << ", b=" << lcd_b
+//			  << ", c=" << lcd_c
+//			  << ", x=" << lcd_ann
+//			  << std::endl;
 
 	emit sig_display(display_to_buf());
 	emit sig_mode(ann_to_buf());

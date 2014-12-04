@@ -56,7 +56,7 @@ const char NewT::nutversion_[] = NUTVERSION;
 NewT::NewT()
 	:reg_addr_(0)
 	,device_(0)
-	,bank_(0)
+	,bank_(Bank1)
 	,numbase_(10)
 	,nop_ret_(0)
 	,stacktop_(0)
@@ -80,12 +80,6 @@ NewT::NewT()
 
 NewT::~NewT()
 {
-}
-
-
-opcode NewT::ropc(address_t addr)
-{
-	return rom(bank_, addr);
 }
 
 unsigned NewT::first(const opcode& tef) const
@@ -671,25 +665,25 @@ current machine cycle.
 bool NewT:: op_ENROM1(const opcode& opc) // ENROM1
 {
 	FUCTRACE;
-	bank_ = 0;
+	bank_ = Bank1;
 	return false;
 }
 bool NewT:: op_ENROM2(const opcode& opc) // ENROM2
 {
 	FUCTRACE;
-	bank_ = 1;
+	bank_ = Bank2;
 	return false;
 }
 bool NewT:: op_ENROM3(const opcode& opc) // ENROM3
 {
 	FUCTRACE;
-	bank_ = 2;
+	bank_ = Bank3;
 	return false;
 }
 bool NewT:: op_ENROM4(const opcode& opc) // ENROM4
 {
 	FUCTRACE;
-	bank_ = 3;
+	bank_ = Bank4;
 	return false;
 }
 
@@ -2544,10 +2538,10 @@ NewTPeriphery* 	NewT::dev(address_t addr)
 	return it != dev_.end() ? it->second : 0;
 }
 
-opcode NewT::rom(address_t bank, address_t addr) const
+opcode NewT::rom(bank_t bank, address_t addr) const
 {
-	hrom_t cit = rom_[bank&3].find(addr);
-	return cit != rom_[bank&3].end() ? cit->second: opcode(0);
+	hrom_t cit = rom_[bank].find(addr);
+	return cit != rom_[bank].end() ? cit->second: opcode(0);
 }
 
 NewT::hram_t NewT::ram(address_t addr)
@@ -2558,7 +2552,8 @@ NewT::hram_t NewT::ram(address_t addr)
 
 address_t NewT::step(void)
 {
-	return process(ropc(pc_++));
+	trace(bank_, pc_);
+	return process(rom(bank_, pc_++));
 }
 
 address_t NewT::apop(void)
@@ -2599,7 +2594,6 @@ address_t NewT::process(opcode opc)
 		return pc_;
 	}
 
-	trace(pc_ -1, opc);
 	switch(opc.set())
 	{
 	case 0:

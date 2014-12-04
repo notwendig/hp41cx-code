@@ -53,6 +53,7 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include <stdio.h>
 #include <signal.h>
 #include <time.h>
+#include <sys/time.h>
 
 namespace NEWT {
 
@@ -99,29 +100,29 @@ public:
 	friend ostream& operator << (ostream& os, const NewTPhineas& obj);
 
 protected:
-	regvalue_t incr_timer(regvalue_t val, int cy = 1, clock_t d = 0);
-
 	typedef enum {TIMER_A , TIMER_B, TIMER_MAX } timer_t;
 	timer_t timer_reg_sel;
-	void update_timer(timer_t timer);
-
+	long long host_timer(void);
+	regvalue_t bcd(long long val);
+	long long dec(regvalue_t val);
 	int sec_wakeup;
 	int min_wakeup;
 	unsigned	timer_status_;
 	regvalue_t accuracy_factor;
 	unsigned	interval_timer_;
 	unsigned	interval_;
-	clock_t		lastinterval_;
 
-	int        clock_decr   [TIMER_MAX];  /* count up */
-	regvalue_t clock_reg    [TIMER_MAX];
+	long long  clock_decr   [TIMER_MAX];  /* count up */
+	long long  clock_reg    [TIMER_MAX];
 	regvalue_t alarm_reg    [TIMER_MAX];
-	clock_t    lastticks_   [TIMER_MAX];
+	long long  lastticks_   [TIMER_MAX];
 	regvalue_t timer_scratch[TIMER_MAX];
 private:
 
-
 	void   timer();
+	void start_timer(void);
+	void stop_timer(void);
+	static NewTPhineas* pPhineas_;
 	static void handler(int sig, siginfo_t *si, void *uc);
 
 	timer_t timerid_;

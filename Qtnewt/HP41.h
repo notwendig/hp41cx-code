@@ -110,26 +110,11 @@ signals:
 protected:
 	void run ();
 
-	void	trace(address_t addr, const opcode& opc) const
+	void	trace(bank_t bank, address_t addr) const
 	{
 		address_t oaddr = addr;
-		//if(addr > 0x5000)
-		{
-			string dis = disassemble(bank_, oaddr);
-
-			cerr << hex << setw(4) << addr;
-			cerr << " "  << opc;
-			if(++addr < oaddr)
-			{
-				opcode arg = rom(bank_, addr);
-				cerr << " " << arg;
-			}
-			else
-				cerr << " ... ; ...._...._..";
-			cerr <<	" : " << dis.c_str() << endl;
-		}
-	};
-
+		cout << disassemble(bank, oaddr) << endl;
+	}
 
 	const QPixmap *schablone_[3];
 	unsigned curSchablone_;

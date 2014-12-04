@@ -8,12 +8,12 @@ QT       += core gui
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
-include(../QtCommon.pri)
-
 LIBS += -L ../NewT -lNewT -lrt
 TARGET = qtnewt
 TEMPLATE = app
 INCLUDEPATH += ../NewT
+
+include(../QtCommon.pri)
 
 SOURCES += main.cpp\
 	HP41.cpp \
@@ -31,7 +31,7 @@ FORMS    += \
 OTHER_FILES += \
 	hp41_rom \
 	QtNewT.doxyfile \
-    ../README.TXT
+	../README.TXT
 
 RESOURCES += \
 	../resources/resources.qrc
