@@ -2178,7 +2178,7 @@ bool NewT:: op_if_Fd_eq_1(const opcode& opc) // ?Fd=1
 {
 	FUCTRACE;
 	uint16_t flags = getst();
-	return 	flags & (1 << tmap(opc.row()));
+	return 	flags & (1 << itmap(opc.row()));
 }
 bool NewT:: op_RCRD(const opcode& opc) // RCRD
 {
@@ -2584,6 +2584,7 @@ uint16_t NewT::getst(void) const
 /* \brief map from high opcode bits to register index */
 //                            0  1  2   3  4  5   6   7  8  9 10  11 12  13 14  15
 const int NewT::tmap_[15] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0 };
+const int NewT::itmap_[14] = { 0xE, 0xC, 0x8, 0x0, 0x1, 0x2, 0x5, 0xA, 0x4, 0x9, 0x3, 0x6, 0xD, 0xB };
 
 address_t NewT::process(opcode opc)
 {

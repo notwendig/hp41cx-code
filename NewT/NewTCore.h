@@ -315,6 +315,9 @@ private:
 	int tmap(digit i) const { assert( i != 7 && i != 15); return tmap_[i];}
 	static const int tmap_[15];
 
+	// map from register index to high opcode bits
+	int itmap(digit i) const { assert( i < 15); return itmap_[i];}
+	static const int itmap_[14];
 	// Fetch rom-code at given address
 	uint16_t getst(void) const;
 	// Output a trace line
