@@ -89,11 +89,10 @@ void Register::set(unsigned first, unsigned last, regvalue_t val)
 void Register::set(unsigned first, unsigned last, const Register& d)
 {
 	regvalue_t msk = fmsk(first, last);
-	data_ = (data_ & ~msk) | (d & msk);
+	data_ = MAX_REG &((data_ & ~msk) | (d & msk));
 }
 
 
-// s.MMMMMMMMMM.s.XX
 ostream& operator << (ostream &os, const Register& d)
 {
 	os << noshowbase << "0x" << hex << setw(14) << setfill('0') << (regvalue_t) d ;

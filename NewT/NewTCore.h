@@ -131,6 +131,8 @@ public:
 	// verion string
 	static const char nutversion_[];
 
+	void dumpnut(ostream& os) const;
+
 protected:
 
 #ifdef 	TRACEFILE
@@ -166,7 +168,6 @@ protected:
 
 	bank_t	  bank_;		// current rom bank
 	uint8_t   numbase_;		// the current number base dec/hex
-	uint8_t   nop_ret_;		// flag for nop as subrotine target, will be interpreted as return
 
 	address_t stack_[STACK_DEPTH];	// returnstack used by subroutine calls
 	unsigned  stacktop_;			// current top on call stack

@@ -57,8 +57,8 @@ NewT::NewT()
 	:reg_addr_(0)
 	,device_(0)
 	,bank_(Bank1)
-	,numbase_(10)
-	,nop_ret_(0)
+	,numbase_(16)
+	,stack_{0,0,0,0}
 	,stacktop_(0)
 	,a_(0)
 	,b_(0)
@@ -132,8 +132,6 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_NOP(const opcode& opc) // NOP
 {
 	FUCTRACE;
-	if(nop_ret_)
-		op_RTN(opc);
 	return false;
 }
 
@@ -1388,8 +1386,8 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
 {
 	FUCTRACE;
-	carry_ = 1;
-	return op_C_equ_0_sub_C(opc);
+	Register reg;
+	return c_.xsbc(first(opc),last(opc),reg,1,numbase_);
 }
 
 /* \brief FEXSB
@@ -2040,7 +2038,8 @@ bool NewT:: op_GSUBC(const opcode& opc, const opcode& addr) // GSUBC
 	{
 		apush(pc_);
 		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
-		nop_ret_ = 2;
+		if(! (unsigned)rom(bank_, pc_))
+			pc_ = apop();
 	}
 	return false;
 }
@@ -2083,7 +2082,8 @@ bool NewT:: op_GSUBNC(const opcode& opc, const opcode& addr) // GSUBNC
 	{
 		apush(pc_);
 		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
-		nop_ret_ = 2;
+		if(! (unsigned)rom(bank_, pc_))
+			pc_ = apop();
 	}
 	return false;
 }
@@ -2584,12 +2584,11 @@ uint16_t NewT::getst(void) const
 /* \brief map from high opcode bits to register index */
 //                            0  1  2   3  4  5   6   7  8  9 10  11 12  13 14  15
 const int NewT::tmap_[15] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0 };
-const int NewT::itmap_[14] = { 0xE, 0xC, 0x8, 0x0, 0x1, 0x2, 0x5, 0xA, 0x4, 0x9, 0x3, 0x6, 0xD, 0xB };
+const int NewT::itmap_[14]= { 0xE, 0xC, 0x8, 0x0, 0x1, 0x2, 0x5, 0xA, 0x4, 0x9, 0x3, 0x6, 0xD, 0xB };
 
 address_t NewT::process(opcode opc)
 {
 	mcycles_++;
-	nop_ret_ >>= 1;
 
 	// conntrolled by periphery
 	if( selpf_)
@@ -3038,4 +3037,42 @@ ostream& operator << (ostream &os, const opcode& opc)
 		<< ((opc.set()>>0)&1);
 	return os;
 }
+
+void NewT::dumpnut(ostream&os) const
+{
+	static int dd = 0;
+	#define SSIZE 14
+	int i;
+
+	os   << dec << setw(6) << dd++
+		 << " pc=" << hex << setw(4) << setfill('0') << (unsigned)pc_ << ' ' << setw(3) << (unsigned)rom(bank_,pc_)
+		 << " a=" << hex << setw(14) << setfill('0') << (regvalue_t) a_
+		 << " b=" << hex << setw(14) << setfill('0') << (regvalue_t) b_
+		 << " c=" << hex << setw(14) << setfill('0') << (regvalue_t) c_
+		 << " m=" << hex << setw(14) << setfill('0') << (regvalue_t) m_
+		 << " n=" << hex << setw(14) << setfill('0') << (regvalue_t) n_
+		 << " pt=" << (char)(!pqsel_ ? 'p' : 'q')
+		 << " p=" << hex << setw(2) << setfill('0') << (unsigned)pq_[0]
+		 << " q=" << hex << setw(2) << setfill('0') << (unsigned)pq_[1]
+		 << " s=";
+
+	for(i = SSIZE-1;i >= 0; i--)
+		os << (char) (st_ & (1 << i) ? '1':'0');
+
+	os   << " g=" << hex << setw(2) << setfill('0') << (unsigned)g_[0]
+				  << hex << setw(2) << setfill('0') << (unsigned)g_[1]
+		 << " fo=" << hex << setw(2) << setfill('0') << (unsigned)fo_
+		 << " ab=" << hex << setw(2) << setfill('0') << (unsigned)numbase_
+		 << " cy=" << hex << setw(2) << setfill('0') << (unsigned)carry_
+		// << " st=" << hex << setw(1) << setfill('0') << (unsigned)stacktop_
+			;
+
+	for(i = 0; i < STACK_DEPTH; i++)
+		os << ' ' << hex << setw(4) << setfill('0') << (unsigned)stack_[(i+stacktop_) % STACK_DEPTH];
+
+	os << endl;
+	if(dd == 6578)
+		dd += 0;
+}
+
 } // namespace NEWT

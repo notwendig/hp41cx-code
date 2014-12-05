@@ -18,6 +18,8 @@
 #include <QTimer>
 #include <QSocketNotifier>
 
+#include <fstream>
+
 class qtio;
 
 namespace NEWT
@@ -112,8 +114,9 @@ protected:
 
 	void	trace(bank_t bank, address_t addr) const
 	{
-		address_t oaddr = addr;
-		cout << disassemble(bank, oaddr) << endl;
+		static ofstream os("newt.txt");
+		dumpnut(os);
+		cout << disassemble(bank, addr) << endl;
 	}
 
 	const QPixmap *schablone_[3];

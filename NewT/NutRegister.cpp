@@ -101,9 +101,9 @@ digit NutRegister::xsbc(unsigned first, unsigned last, Register& rh, uint8_t car
 {
 	for(unsigned i = first; i <= last; i++)
 	{
-		int acc = rh.get(i) - get(i) - carry;
+		int acc = (rh.get(i) - get(i)) - carry;
 		carry = acc < 0 ? 1:0;
-		set(i, carry? base + acc : acc);
+		set(i, carry? acc + base : acc);
 	}
 	return carry;
 }

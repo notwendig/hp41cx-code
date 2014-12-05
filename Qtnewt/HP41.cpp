@@ -72,7 +72,7 @@ HP41::HP41(qtio* parent)
 	addDev((NEWT::address_t)NEWT::PF_TIMER, phineas_);
 
 	loadRom(romfile_);
-	loadRam(ramfile_);
+//	loadRam(ramfile_);
 
 	qRegisterMetaType<NEWT::HP41TextDisplay::ann_t>("NEWT::HP41TextDisplay::ann_t");
 	qRegisterMetaType<const unsigned short*>("const unsigned short*");
