@@ -97,18 +97,6 @@ digit NutRegister::sbc(unsigned first, unsigned last, const Register& rh, uint8_
 	return carry;
 }
 
-digit NutRegister::xsbc(unsigned first, unsigned last, Register& rh, uint8_t base, int carry)
-{
-	for(unsigned i = first; i <= last; i++)
-	{
-		int acc = (rh.get(i) - get(i)) - carry;
-		carry = acc < 0 ? 1:0;
-		set(i, carry? acc + base : acc);
-	}
-	return carry;
-}
-
-
 digit NutRegister::equal(unsigned first, unsigned last, const Register& rh)
 {
 	for(unsigned i= first; i <= last; i++)

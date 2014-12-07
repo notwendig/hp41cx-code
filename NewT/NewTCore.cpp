@@ -81,9 +81,9 @@ NewT::~NewT()
 {
 }
 
-unsigned NewT::first(const opcode& tef) const
+unsigned NewT::first(const opcode& opc) const
 {
-	switch(tef.tef())
+	switch(opc.tef())
 	{
 	case PT:    return pt();
 	case X:     return 0;
@@ -98,9 +98,9 @@ unsigned NewT::first(const opcode& tef) const
 	return 0;
 }
 
-unsigned NewT::last(const opcode& tef) const
+unsigned NewT::last(const opcode& opc) const
 {
-	switch(tef.tef())
+	switch(opc.tef())
 	{
 	case PT:    return pt();
 	case X:     return 2;
@@ -424,7 +424,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_SELP(const opcode& opc) // SELP
 {
 	FUCTRACE;
-	pqsel_ = 0; // p
+	pqsel_ = P; // p
 	return false;
 }
 
@@ -560,7 +560,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_SELQ(const opcode& opc) // SELQ
 {
 	FUCTRACE;
-	pqsel_ = 1; // Q;
+	pqsel_ = Q; // Q;
 	return false;
 }
 
@@ -839,8 +839,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_STK_equ_C(const opcode& opc) // STK=C
 {
 	FUCTRACE;
-	uint16_t t = c_.get(3,6);
-	apush(t);
+	apush(c_.get(3,6));
 	return false;
 }
 
@@ -864,19 +863,18 @@ bool NewT:: op_A_equ_A_add_C(const opcode& opc) // A=A+C
 	return a_.adc(first(opc), last(opc),c_,numbase_);
 }
 
-/* \brief A=A-1
-Decrement A
-A=A-1
+/* \brief A=A+1
+Increment A
+{CY, A<time_enable_field>} <= A<time_enable_field> + 1
 
 \paramopc opcode included Time Enable Field
-	{CY, A<time_enable_field>} <= A<time_enable_field> - 1
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex      Decimal adjusted in Decimal Mode
 \remarks	Turbo  	Independent
 
 Assembly Syntax | Encoding     | Machine Cycle
 :--------------:|:------------:|:-----------:
-	A=A-1 TEF   | 0110_1TEF_10 |     1
+	A=A+1 TEF   | 0110_1TEF_10 |     1
 */
 bool NewT:: op_A_equ_A_add_1(const opcode& opc) // A=A+1
 {
@@ -1255,7 +1253,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_A_sub_C(const opcode& opc) // C=A-C
 {
 	FUCTRACE;
-	return c_.xsbc(first(opc),last(opc),a_,numbase_);
+	NutRegister tmp(a_);
+	bool cy = tmp.sbc(first(opc),last(opc),c_,numbase_);
+	c_.set(first(opc),last(opc),tmp);
+	return cy;
 }
 
 /* \brief C=C-1
@@ -1365,8 +1366,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_0_sub_C(const opcode& opc) // C=-C
 {
 	FUCTRACE;
-	Register reg;
-	return c_.xsbc(first(opc),last(opc),reg,numbase_);
+	NutRegister tmp;
+	bool cy = tmp.sbc(first(opc),last(opc),c_,numbase_);
+	c_.set(first(opc),last(opc),tmp);
+	return cy;
 }
 
 /* \brief C=-C-1
@@ -1386,8 +1389,10 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
 {
 	FUCTRACE;
-	Register reg;
-	return c_.xsbc(first(opc),last(opc),reg,numbase_,1);
+	NutRegister reg;
+	bool cy = reg.sbc(first(opc),last(opc),c_,numbase_,1);
+	c_ .set(first(opc),last(opc),reg);
+	return cy;
 }
 
 /* \brief FEXSB
@@ -2881,7 +2886,7 @@ address_t NewT::process(opcode opc)
 			carry_ = false;
 			carry_ = (!(8 & opc.col())) ?
 						 op_C_equ_0_sub_C(opc) : //C=-C
-						 op_C_equ_0_sbc_C_sub_1(opc); //C=-C-1
+						 op_C_equ_0_sbc_C_sub_1(opc); //f
 			break;
 		case 11: // OPC_1011_0ttt_10:OPC_1011_1ttt_10
 			carry_ = (!(8 & opc.col())) ?
@@ -3009,8 +3014,8 @@ char c;
 			case 10: ss >> (unsigned short&)nut.fo_; break;		// "fo "
 			case 11: ss >> c;
 				nut.pqsel_ = c == 'p' ? 0:1; break;		// "pt "
-			case 12: ss >> nut.pq_[0]; break;		// "px "
-			case 13: ss >> nut.pq_[1]; break;		// "qx "
+			case 12: ss >> nut.pq_[NewT::P]; break;		// "px "
+			case 13: ss >> nut.pq_[NewT::Q]; break;		// "qx "
 			case 14: return is;
 			default: throw;
 			}
@@ -3061,8 +3066,8 @@ void NewT::dumpnut(ostream&os) const
 		 << " m=" << hex << setw(14) << setfill('0') << (regvalue_t) m_
 		 << " n=" << hex << setw(14) << setfill('0') << (regvalue_t) n_
 		 << " pt=" << (char)(!pqsel_ ? 'p' : 'q')
-		 << " p=" << hex << setw(2) << setfill('0') << (unsigned)pq_[0]
-		 << " q=" << hex << setw(2) << setfill('0') << (unsigned)pq_[1]
+		 << " p=" << hex << setw(2) << setfill('0') << (unsigned)pq_[P]
+		 << " q=" << hex << setw(2) << setfill('0') << (unsigned)pq_[Q]
 		 << " s=";
 
 	for(i = SSIZE-1;i >= 0; i--)

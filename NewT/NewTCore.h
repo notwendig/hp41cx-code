@@ -133,9 +133,9 @@ public:
 	typedef enum { Page0,  Page1,  Page2,  Page3,  Page5,  Page6,  Page7,  Page8,
 				   Page9,  Page10, Page11, Page12, Page13, Page14, Page15, MAX_PAGE } page_t;
 
-	address_t step(void);	// Do one staep at pc_
+	address_t step(void);						// Do one staep at pc_
 	address_t pc(void) const { return pc_;};	// current programm pointer
-	address_t process(opcode opc);	// do the instruction given by opc
+	address_t process(opcode opc);				// do the instruction given by opc
 
 	// Stream out/in the object
 	friend ostream& operator << (ostream& os, const NewT& nut);
@@ -178,8 +178,8 @@ protected:
 	const char* timefield(opcode opc) const;
 
 	// Decode partial operation range from opcodes
-	unsigned first(const opcode& tef) const;
-	unsigned last(const opcode& tef) const;
+	unsigned first(const opcode& opc) const;
+	unsigned last(const opcode& opc) const;
 
 
 	bank_t	  bank_;		// current rom bank
@@ -206,11 +206,12 @@ protected:
 	uint8_t     fo_;
 	uint8_t     carry_;
 
-	unsigned    p() const {return pq_[0];}		// get p intex
-	unsigned    q() const {return pq_[1];}		// get q intex
+	enum { P, Q };
+	unsigned    p() const {return pq_[P];}		// get p intex
+	unsigned    q() const {return pq_[Q];}		// get q intex
 	unsigned    pt()const {return pq_[pqsel_];}	// get current selected (p/q) index
-	void        p(int n)  { pq_[0] = n;}		// set p index
-	void        q(int n)  { pq_[1] = n;}		// set q index
+	void        p(int n)  { pq_[P] = n;}		// set p index
+	void        q(int n)  { pq_[Q] = n;}		// set q index
 	void        pt(int n) { pq_[pqsel_] = n;}	// set current selected (p/q) index
 
 	uint64_t	mcycles_;	// cycle counter

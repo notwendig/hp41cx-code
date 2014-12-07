@@ -25,7 +25,6 @@ public:
 
 	digit adc(unsigned first, unsigned last, const Register& rh, uint8_t base, int carry=0);
 	digit sbc(unsigned first, unsigned last, const Register& rh, uint8_t base, int carry=0);
-	digit xsbc(unsigned first, unsigned last, Register& rh, uint8_t base, int carry=0);
 
 	digit equal(unsigned first, unsigned last, const Register& rh);
 	digit equal(unsigned first, unsigned last, regvalue_t rh);
