@@ -97,32 +97,6 @@ digit NutRegister::sbc(unsigned first, unsigned last, const Register& rh, uint8_
 	return carry;
 }
 
-digit NutRegister::equal(unsigned first, unsigned last, const Register& rh)
-{
-	for(unsigned i= first; i <= last; i++)
-		if(get(i) != rh.get(i))
-			return 1;
-	return 0;
-}
-
-digit NutRegister::equal(unsigned first, unsigned last, regvalue_t rh)
-{
-	for(unsigned i= first; i <= last; i++, rh >>= 4)
-		if(get(i) != (rh & 0xF))
-			return 1;
-	return 0;
-}
-
-digit NutRegister::less(unsigned first, unsigned last, const Register& rh)
-{
-	return get(first,last) < rh.get(first,last);
-}
-
-digit NutRegister::less(unsigned first, unsigned last, regvalue_t rh)
-{
-	return get(first,last) < rh;
-}
-
 const NutRegister& NutRegister::ored(unsigned first, unsigned last, const Register& rh)
 {
 	for(unsigned i= first; i <= last; i++)

@@ -26,12 +26,6 @@ public:
 	digit adc(unsigned first, unsigned last, const Register& rh, uint8_t base, int carry=0);
 	digit sbc(unsigned first, unsigned last, const Register& rh, uint8_t base, int carry=0);
 
-	digit equal(unsigned first, unsigned last, const Register& rh);
-	digit equal(unsigned first, unsigned last, regvalue_t rh);
-
-	digit less(unsigned first, unsigned last, const Register& rh);
-	digit less(unsigned first, unsigned last, regvalue_t rh);
-
 	const NutRegister& ored(unsigned first, unsigned last, const Register& rh);
 	const NutRegister& anded(unsigned first, unsigned last, const Register& rh);
 

@@ -1439,7 +1439,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_if_B_neq_0(const opcode& opc) // ?B#0
 {
 	FUCTRACE;
-	return b_.equal(first(opc),last(opc),0);
+	return b_.get(first(opc),last(opc)) != 0;
 }
 
 /* \brief ?C#0
@@ -1459,7 +1459,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_if_C_neq_0(const opcode& opc) // ?C#0
 {
 	FUCTRACE;
-	return c_.equal(first(opc),last(opc),0);
+	return c_.get(first(opc),last(opc)) != 0;
 }
 
 /* \brief CXISA
@@ -1507,7 +1507,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_if_A_less_C(const opcode& opc) // ?A<C
 {
 	FUCTRACE;
-	return a_.less(first(opc), last(opc),c_);
+	return a_.get(first(opc), last(opc)) < c_.get(first(opc), last(opc)) ? 1:0;
 }
 
 /* \brief ?A<C
@@ -1527,7 +1527,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_if_A_less_B(const opcode& opc) // ?A<B
 {
 	FUCTRACE;
-	return a_.less(first(opc), last(opc),b_);
+	return a_.get(first(opc), last(opc)) < b_.get(first(opc), last(opc)) ? 1:0;
 }
 
 /* \brief ST=C
@@ -1621,7 +1621,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_if_A_neq_0(const opcode& opc) // ?A#0
 {
 	FUCTRACE;
-	return a_.equal(first(opc),last(opc),0);
+	return a_.get(first(opc),last(opc)) != 0;
 }
 
 /* \brief ?A#C
@@ -1641,7 +1641,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_if_A_neq_C(const opcode& opc) // ?A#C
 {
 	FUCTRACE;
-	return a_.equal(first(opc),last(opc),c_);
+	return a_.get(first(opc),last(opc)) != c_.get(first(opc),last(opc));
 }
 
 /* \brief C=ST
