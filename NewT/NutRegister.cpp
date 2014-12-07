@@ -72,7 +72,7 @@ const NutRegister& NutRegister::swap(NutRegister &rh)
 //	return adc(first, last, Register(val<<(first << 2)), carry, base);
 //}
 
-digit NutRegister::adc(unsigned first, unsigned last, const Register& rh, uint8_t carry, uint8_t base)
+digit NutRegister::adc(unsigned first, unsigned last, const Register& rh, uint8_t base, int carry)
 {
 	for(unsigned i = first; i <= last; i++)
 	{
@@ -86,7 +86,7 @@ digit NutRegister::adc(unsigned first, unsigned last, const Register& rh, uint8_
 }
 
 
-digit NutRegister::sbc(unsigned first, unsigned last, const Register& rh, uint8_t carry, uint8_t base)
+digit NutRegister::sbc(unsigned first, unsigned last, const Register& rh, uint8_t base, int carry)
 {
 	for(unsigned i = first; i <= last; i++)
 	{
@@ -97,7 +97,7 @@ digit NutRegister::sbc(unsigned first, unsigned last, const Register& rh, uint8_
 	return carry;
 }
 
-digit NutRegister::xsbc(unsigned first, unsigned last, Register& rh, uint8_t carry, uint8_t base)
+digit NutRegister::xsbc(unsigned first, unsigned last, Register& rh, uint8_t base, int carry)
 {
 	for(unsigned i = first; i <= last; i++)
 	{

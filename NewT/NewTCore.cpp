@@ -66,7 +66,7 @@ NewT::NewT()
 	,m_(0)
 	,n_(0)
 	,g_{0,0}
-	,pc_(0)
+	,pc_{0}
 	,st_(0)
 	,fo_(0)
 	,carry_(1)
@@ -773,7 +773,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_A_equ_A_add_B(const opcode& opc) // A=A+B
 {
 	FUCTRACE;
-	return a_.adc(first(opc), last(opc), b_, 0, numbase_);
+	return a_.adc(first(opc), last(opc), b_, numbase_);
 }
 
 /* \brief M from C
@@ -861,7 +861,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_A_equ_A_add_C(const opcode& opc) // A=A+C
 {
 	FUCTRACE;
-	return a_.adc(first(opc), last(opc),c_,0,numbase_);
+	return a_.adc(first(opc), last(opc),c_,numbase_);
 }
 
 /* \brief A=A-1
@@ -882,7 +882,7 @@ bool NewT:: op_A_equ_A_add_1(const opcode& opc) // A=A+1
 {
 	FUCTRACE;
 	Register reg;
-	return a_.adc(first(opc), last(opc),reg,1, numbase_);
+	return a_.adc(first(opc), last(opc),reg, numbase_,1);
 }
 
 /* \brief  C=M
@@ -973,7 +973,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_A_equ_A_sub_B(const opcode& opc) // A=A-B
 {
 	FUCTRACE;
-	return a_.sbc(first(opc), last(opc),b_,0,numbase_);
+	return a_.sbc(first(opc), last(opc),b_,numbase_);
 }
 
 /* \brief A=A-1
@@ -994,7 +994,7 @@ bool NewT:: op_A_equ_A_sub_1(const opcode& opc) // A=A-1
 {
 	FUCTRACE;
 	Register reg;
-	return a_.sbc(first(opc), last(opc),reg,1, numbase_);
+	return a_.sbc(first(opc), last(opc),reg, numbase_,1);
 }
 
 /* \brief CMEX
@@ -1126,7 +1126,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_A_equ_A_sub_C(const opcode& opc) // A=A-C
 {
 	FUCTRACE;
-	return a_.sbc(first(opc),last(opc),c_,0,numbase_);
+	return a_.sbc(first(opc),last(opc),c_,numbase_);
 }
 
 /* \brief C=C+C
@@ -1146,7 +1146,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_C_add_C(const opcode& opc) // C=C+C
 {
 	FUCTRACE;
-	return c_.adc(first(opc),last(opc),c_,0,numbase_);
+	return c_.adc(first(opc),last(opc),c_,numbase_);
 }
 
 
@@ -1167,7 +1167,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_A_add_C(const opcode& opc) // C=A+C
 {
 	FUCTRACE;
-	return c_.adc(first(opc),last(opc),a_,0,numbase_);
+	return c_.adc(first(opc),last(opc),a_,numbase_);
 }
 
 /* \brief C=C+1
@@ -1187,8 +1187,8 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_C_add_1(const opcode& opc) // C=C+1
 {
 	FUCTRACE;
-	Register reg;
-	return c_.adc(first(opc),last(opc),reg,1,numbase_);
+	NutRegister reg;
+	return c_.adc(first(opc),last(opc),reg,numbase_,1);
 }
 
 /* \brief F=SB
@@ -1255,7 +1255,7 @@ Assembly Syntax | Encoding     | Machine Cycle
 bool NewT:: op_C_equ_A_sub_C(const opcode& opc) // C=A-C
 {
 	FUCTRACE;
-	return c_.xsbc(first(opc),last(opc),a_,0,numbase_);
+	return c_.xsbc(first(opc),last(opc),a_,numbase_);
 }
 
 /* \brief C=C-1
@@ -1276,7 +1276,7 @@ bool NewT:: op_C_equ_C_sub_1(const opcode& opc) // C=C-1
 {
 	FUCTRACE;
 	Register reg;
-	return c_.sbc(first(opc),last(opc),reg,1,numbase_);
+	return c_.sbc(first(opc),last(opc),reg,numbase_,1);
 }
 
 /* \brief SB=F
@@ -1366,7 +1366,7 @@ bool NewT:: op_C_equ_0_sub_C(const opcode& opc) // C=-C
 {
 	FUCTRACE;
 	Register reg;
-	return c_.xsbc(first(opc),last(opc),reg,0,numbase_);
+	return c_.xsbc(first(opc),last(opc),reg,numbase_);
 }
 
 /* \brief C=-C-1
@@ -1387,7 +1387,7 @@ bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
 {
 	FUCTRACE;
 	Register reg;
-	return c_.xsbc(first(opc),last(opc),reg,1,numbase_);
+	return c_.xsbc(first(opc),last(opc),reg,numbase_,1);
 }
 
 /* \brief FEXSB
@@ -2537,10 +2537,16 @@ NewTPeriphery* 	NewT::dev(address_t addr)
 	return it != dev_.end() ? it->second : 0;
 }
 
-opcode NewT::rom(bank_t bank, address_t addr) const
+opcode NewT::rom(page_t page, bank_t bank, address_t addr) const
 {
-	hrom_t cit = rom_[bank].find(addr);
-	return cit != rom_[bank].end() ? cit->second: opcode(0);
+	hrom_t cit = rom_[page][bank].find(addr);
+	return cit != rom_[page][bank].end() ? cit->second: opcode(0);
+}
+
+opcode NewT::rom(bank_t bank, address_t pc) const
+{
+	page_t page = (page_t) ( pc / PAGESIZE);
+	return page < MAX_PAGE ? rom( page, bank, pc % PAGESIZE) : opcode(0);
 }
 
 NewT::hram_t NewT::ram(address_t addr)
@@ -3040,11 +3046,14 @@ ostream& operator << (ostream &os, const opcode& opc)
 
 void NewT::dumpnut(ostream&os) const
 {
-	static int dd = 0;
 	#define SSIZE 14
 	int i;
 
-	os   << dec << setw(6) << dd++
+#define PC pc_
+
+#include "/home/juergen/hpnut/Debug/dbg.c"
+
+	os   << dec << setw(6) << dd
 		 << " pc=" << hex << setw(4) << setfill('0') << (unsigned)pc_ << ' ' << setw(3) << (unsigned)rom(bank_,pc_)
 		 << " a=" << hex << setw(14) << setfill('0') << (regvalue_t) a_
 		 << " b=" << hex << setw(14) << setfill('0') << (regvalue_t) b_
@@ -3071,8 +3080,7 @@ void NewT::dumpnut(ostream&os) const
 		os << ' ' << hex << setw(4) << setfill('0') << (unsigned)stack_[(i+stacktop_) % STACK_DEPTH];
 
 	os << endl;
-	if(dd == 6578)
-		dd += 0;
+
 }
 
 } // namespace NEWT

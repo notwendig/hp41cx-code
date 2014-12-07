@@ -19,9 +19,9 @@ public:
 
 	void add_test( opcode op1)
 	{
-		rom_[Bank1].clear();
-		rom_[Bank1][0] = op1;
-		rom_[Bank1][1] = (opcode) 0;
+		rom_[Page0][Bank1].clear();
+		rom_[Page0][Bank1][0] = op1;
+		rom_[Page0][Bank1][1] = (opcode) 0;
 	}
 
 protected:

@@ -78,8 +78,6 @@ public:
 	friend istream& operator >> (istream& is,       opcode& o);
 
 	operator unsigned () const {return val;};
-	operator address_t () const {return val;};
-	operator regvalue_t () const {return val;};
 
 protected:
 	union {
@@ -92,7 +90,7 @@ protected:
 		};
 		struct {
 			uint16_t
-			_x_:2,
+			:2,
 			tef_:3;
 		};
 	};
@@ -108,6 +106,22 @@ protected:
  * HP41CX, since it included the x-functions and the time modules).
  */
 
+#define PAGESIZE 4096
+
+/* TODO:
+ * CPU SPECIAL CASES
+ * The bankswitching scheme has several special cases that are not well documented.
+ * If the PC is in page 3 or page 5, and ENBANK2 is executed, page 5 bank 2 is enabled.
+ * If an ENBANK is executed in pages 8 to F, it affects both banks of the current
+ * port: 8-9 A-B, etc.
+ * If a NCXQ instruction is executed and there is no ROM at that address, the PC is only
+ * incremented by 2.
+ * The HEPAX ROM uses ENBANK3 and ENBANK4. These are emulated for pages 5 to F.
+ * When a POWOFF is executed, an ENBANK1 is effectively executed, the PC is set
+ * to 0000 and the carry is set according to the state of the display. If the display
+ * is ON, the CPU goes into light sleep and the carry is cleared. If the display is OFF,
+ * the CPU goes into deep sleep and will not wake up unless the ON key is pressed.
+ */
 class NewT
 {
 public:
@@ -115,7 +129,9 @@ public:
 	virtual ~NewT();
 
 	//! Bank selection type
-	typedef enum { Bank1, Bank2, Bank3, Bank4, MAX_BANK } bank_t;
+	typedef enum { Bank1,  Bank2,  Bank3,  Bank4, MAX_BANK} bank_t;
+	typedef enum { Page0,  Page1,  Page2,  Page3,  Page5,  Page6,  Page7,  Page8,
+				   Page9,  Page10, Page11, Page12, Page13, Page14, Page15, MAX_PAGE } page_t;
 
 	address_t step(void);	// Do one staep at pc_
 	address_t pc(void) const { return pc_;};	// current programm pointer
@@ -139,10 +155,9 @@ protected:
 	// trace execution to an out-stream
 	void trace(ostream& os);
 #endif
-
 	map<address_t, Register > ram_;			// Register memory map
 	map<address_t, NewTPeriphery* > dev_;	// Periphery map
-	map<address_t, opcode> rom_[MAX_BANK];	// Rom map
+	map<address_t, opcode> rom_[MAX_PAGE][MAX_BANK];	// Rom map
 
 	// Interators for the maps above.
 	typedef map<address_t, Register>::iterator hram_t;
@@ -150,7 +165,8 @@ protected:
 	typedef map<address_t, opcode >::const_iterator hrom_t;
 
 	// access operations
-	opcode rom(bank_t bank, address_t addr) const;
+	opcode rom(page_t page, bank_t bank, address_t addr) const;
+	opcode rom(bank_t bank, address_t pc) const;
 	NewTPeriphery *dev(address_t addr);
 	hram_t ram(address_t addr);
 
@@ -183,7 +199,9 @@ protected:
 
 	// Nut internal controll register
 	digit       g_[2];
-	address_t   pc_;
+
+	address_t pc_;
+
 	uint16_t    st_;
 	uint8_t     fo_;
 	uint8_t     carry_;

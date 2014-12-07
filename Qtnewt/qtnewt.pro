@@ -18,7 +18,8 @@ include(../QtCommon.pri)
 SOURCES += main.cpp\
 	HP41.cpp \
 	HP41TextDisplay.cpp \
-	qtio.cpp
+	qtio.cpp \
+    HP41CXLabel.cpp
 
 HEADERS  += \
 	HP41.h \

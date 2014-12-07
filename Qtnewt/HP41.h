@@ -17,6 +17,7 @@
 #include <QBitmap>
 #include <QTimer>
 #include <QSocketNotifier>
+#include <QMap>
 
 #include <fstream>
 
@@ -115,8 +116,9 @@ protected:
 	void	trace(bank_t bank, address_t addr) const
 	{
 		static ofstream os("newt.txt");
+
+		cout << setw(15) << left << label_.value(addr,"") << right << disassemble(bank, addr) << endl;
 		dumpnut(os);
-		cout << disassemble(bank, addr) << endl;
 	}
 
 	const QPixmap *schablone_[3];
@@ -155,10 +157,8 @@ private:
 
 	QSocketNotifier *wakeup_;
 
-#ifdef 	TRACEFILE
-	ofstream traceout;
-	virtual void	trace(address_t addr, const opcode& opc);
-#endif
+	void initLabel_();
+	QMap<address_t,const char*> label_;
 
 };
 

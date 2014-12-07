@@ -18,7 +18,7 @@ const char* NewT::timefield(opcode opc) const
 		"<M>",  //!< Mantissa Only
 		"<S>",  //!< Mantissa Sign
 	};
-	return tf[opc.row()&0x7];
+	return tf[opc.tef()];
 }
 
 string NewT::disassemble(bank_t bank, address_t&pc) const

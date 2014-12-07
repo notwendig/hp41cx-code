@@ -96,6 +96,8 @@ HP41::HP41(qtio* parent)
 	{
 		schablone_[i] = new QPixmap(QString(":/pictures/S%1.png") .arg(i-1));
 	}
+
+	initLabel_();
 }
 
 HP41::~HP41()
@@ -108,13 +110,12 @@ void HP41::run ()
 {
 	pc_ = 0;
 	run_= 1;
-	pow_= 1;
 	cerr << "POWERON";
 	do {
 		QCoreApplication::processEvents();
 		step();
-		usleep(60);
-	} while (pow_);
+		usleep(10);
+	} while (run_);
 	cerr << "POWEROFF";
 	saveRam(ramfile_);
 	emit sig_hpquit();
@@ -274,7 +275,7 @@ void HP41::loadRom(const QString& file) throw()
 {
 
 	opcode code;
-	address_t addr, bank, amax=0;
+	address_t addr, bank, page;
 
 	ifstream f(file.toAscii().constData());
 	map<address_t, opcode>::iterator it;
@@ -287,30 +288,35 @@ void HP41::loadRom(const QString& file) throw()
 
 	while(f)
 	{
-		f >> skipws >> hex >> bank >> skipws >> addr >> skipws >> code;
-		if(f && (unsigned)code <= 0x3FF && bank < MAX_BANK )
+		char c;
+		f >> skipws;
+		c = f.get();
+		if( !f.eof() && c != '#')
 		{
-			it = rom_[bank].find(addr);
-			if( it != rom_[bank].end()) // check rom installed
+			f.unget();
+			f >> skipws >> hex >> bank >> skipws >> page >> skipws >> addr >> skipws >> code;
+			if(f && (unsigned)code <= 0x3FF && bank < MAX_BANK && page < MAX_PAGE && addr < PAGESIZE)
 			{
-				rom_[bank][addr] = code;
-				if(addr > amax)
-					amax = addr;
+				it = rom_[page][bank].find(addr);
+				if( it != rom_[page][bank].end()) // check rom installed
+				{
+					rom_[page][bank][addr] = code;
+				}
+				else
+				{
+					cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") does not exist";
+					throw;
+				}
 			}
 			else
-			{
-				cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") does not exist";
-				throw;
-			}
+				if(f.eof())
+					break;
+				else
+				{
+					cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") syntax error";
+					throw;
+				}
 		}
-		else
-			if(f.eof())
-				break;
-			else
-			{
-				cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") syntax error";
-				throw;
-			}
 		f.ignore ( numeric_limits<streamsize>::max(), '\n');
 	}
 }
@@ -330,9 +336,13 @@ void HP41::addRam(address_t addr, address_t size)
 
 void HP41::addRom(bank_t bank, address_t addr, address_t size)
 {
-
 	for(address_t n = addr; n < addr+size; n++)
-		rom_[bank][n] = opcode(0);
+	{
+		unsigned page = n / PAGESIZE;
+		unsigned a = n % PAGESIZE;
+		assert( page < MAX_PAGE);
+		rom_[page][bank][a] = opcode(0);
+	}
 }
 
 bool HP41::op_POWOFF(const opcode& opc) // POWOFF
@@ -345,11 +355,10 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	int    rc;
 	struct timespec timeToWait;
 	pc_ = 0;
-	pow_ = run_;
 
 	if(key_ == HPK_NONE && run_)
 	{
-		qDebug() << "SLEEP";
+//		qDebug() << ";SLEEP" << endl;
 		do {
 		timeToWait.tv_sec = time(NULL) + 660;
 		timeToWait.tv_nsec = 0ULL;
@@ -359,14 +368,14 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 
 		if(rc == ETIMEDOUT)
 		{
-			qDebug() << "DEEPSLEEP";
+//			qDebug() << "DEEPSLEEP";
 			hp41txtDipl_->off();
 		}
 
 		pthread_mutex_unlock(&mutex_);
 
 		} while( rc == ETIMEDOUT);
-		qDebug() << "RUNNING";
+//		qDebug() << "RUNNING";
 	}
 
 	return false;
@@ -427,45 +436,5 @@ bool HP41:: op_CHKKB(const opcode& opc) // CHKKB
 	FUCTRACE;
 	return keyf_;
 }
-
-
-#ifdef 	TRACEFILE
-
-ofstream HP41::traceout;
-
-void HP41::trace(address_t add, const opcode& opc)
-{
-	static unsigned cur = 0;
-
-	const NewT& nut = *this;
-
-	traceout << dec << setw(6) << cur++
-			 << ", a=" << hex << setw(4) << addr
-			 << ", o=" << hex << setw(3) << (int)opc
-			 << "cy " << hex << setw(1) << (unsigned)(nut.carry_) << ", "
-			 << "ra " << nut.a_									<< ", "
-			 << "rb " << nut.b_									<< ", "
-			 << "rc " << nut.c_									<< ", "
-			 << "rm " << nut.m_									<< ", "
-			 << "rn " << nut.n_									<< ", "
-			 << "rg " << (unsigned)nut.g_[0] << (unsigned)nut.g_[1] << ", "
-			 << "ba " << dec << setw(2) << (unsigned) nut.numbase_ << ", "
-			 << "st " << hex << setw(4) << setfill('0') << nut.st_ << ", "
-
-			 << "sp " << dec << nut.stacktop_ << ", "
-			 << hex << setw(4) << setfill('0') << nut.stack_[0] << ", "
-			 << hex << setw(4) << setfill('0') << nut.stack_[1] << ", "
-			 << hex << setw(4) << setfill('0') << nut.stack_[2] << ", "
-			 << hex << setw(4) << setfill('0') << nut.stack_[3]	<< ", "
-
-			 << "fo " << hex << setw(2) << setfill('0') << (unsigned)nut.fo_ << ", "
-			 << "pt " << (char)(nut.pqsel_ ? 'q' : 'p')			<< ", "
-			 << "px " << dec << setw(2) << setfill(' ') << (unsigned)nut.p()	<< ", "
-			 << "qx " << dec << setw(2) << setfill(' ') << (unsigned)nut.q()
-			 << endl;
-	return os;
-}
-#endif
-
 
 } /* namespace NEWT */
