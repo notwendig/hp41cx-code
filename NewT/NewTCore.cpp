@@ -2980,6 +2980,7 @@ static const char token[] = {
 char buffer[80];
 char *ptr;
 char c;
+unsigned t1,t2;
 	do{
 		is.getline(buffer,sizeof buffer);
 		ptr = strchr(buffer,' ');
@@ -2995,15 +2996,14 @@ char c;
 			stringstream ss(ptr);
 			switch((tmp-token)/3)
 			{
-			case 0:	ss >> (unsigned short&) nut.carry_; break;	// "cy "
+			case 0:	ss >> t1; nut.carry_ = t1; break;	// "cy "
 			case 1: ss >> nut.a_; break;		// "ra "
 			case 2: ss >> nut.b_; break;		// "rb "
 			case 3: ss >> nut.c_; break;		// "rc "
 			case 4: ss >> nut.m_; break;		// "rm "
 			case 5: ss >> nut.n_; break;		// "rn "
-			case 6: ss >> (unsigned short&)nut.g_[0]
-						>> (unsigned short&)nut.g_[1]; break;	// "rg "
-			case 7: ss >> (unsigned short&)nut.numbase_; break;		// "ba "
+			case 6: ss >> t1 >> t2; nut.g_[0] = t1; nut.g_[1] = t2; break; // "rg "
+			case 7: ss >> t1; nut.numbase_ = t1; break;		// "ba "
 			case 8: ss >> hex >> showbase >> nut.st_; break;// "st "
 			case 9: ss >> dec >> nut.stacktop_
 					   >>  hex >> showbase >> nut.stack_[0]
@@ -3011,7 +3011,7 @@ char c;
 						>>  hex >> showbase >> nut.stack_[2]
 						>>  hex >> showbase >> nut.stack_[3];
 						break;		// "sp "
-			case 10: ss >> (unsigned short&)nut.fo_; break;		// "fo "
+			case 10: ss >> t1; nut.fo_ = t1; break;		// "fo "
 			case 11: ss >> c;
 				nut.pqsel_ = c == 'p' ? 0:1; break;		// "pt "
 			case 12: ss >> nut.pq_[NewT::P]; break;		// "px "

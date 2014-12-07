@@ -21,7 +21,7 @@
 namespace NEWT
 {
 
-#if 0
+#if defined(DEBUG) && defined(OPCTRACE)
 #define TRACE(opc) ___TRACE _t_(opc,__FUNCTION__, this)
 #define FUCTRACE  TRACE(opc)
 #else

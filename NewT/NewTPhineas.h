@@ -100,8 +100,8 @@ public:
 	friend ostream& operator << (ostream& os, const NewTPhineas& obj);
 
 protected:
-	typedef enum {TIMER_A , TIMER_B, TIMER_MAX } timer_t;
-	timer_t timer_reg_sel;
+	typedef enum {TIMER_A , TIMER_B, TIMER_MAX } hptimer_t;
+	hptimer_t timer_reg_sel;
 	long long host_timer(void);
 	regvalue_t bcd(long long val);
 	long long dec(regvalue_t val);

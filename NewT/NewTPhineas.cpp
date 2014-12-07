@@ -81,7 +81,8 @@ void NewTPhineas::timer()
 	if(st(true))
 	{
 		char a = 1;
-		::write(HP41::wakeupFd_[0], &a, sizeof(a));
+		ssize_t ss = ::write(HP41::wakeupFd_[0], &a, sizeof(a));
+		(void)ss;
 	}
 	usleep(1);
 }
@@ -354,6 +355,7 @@ istream& operator >> (istream& is,       NewTPhineas& obj)
 	char buffer[80];
 	char *ptr;
 	time_t t1;
+	int sel;
 	bool end = false;
 
 	is >> *(NewTPeriphery*) &obj >> hex >> showbase;
@@ -397,7 +399,8 @@ istream& operator >> (istream& is,       NewTPhineas& obj)
 			case 8: ss  >> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_A]
 						>> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_B];
 				break; // "ts "
-			case 9:	ss  >> hex >> showbase >> (int&)obj.timer_reg_sel;
+			case 9:	ss  >> hex >> showbase >> sel;
+				obj.timer_reg_sel = static_cast<NewTPhineas::hptimer_t>(sel);
 				break; // "sl "
 			case 10: end = true;
 				break; // "END"
