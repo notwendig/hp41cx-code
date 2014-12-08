@@ -7,7 +7,11 @@
 QT       += core gui
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+<<<<<<< HEAD
 CONFIG += debug_and_release
+=======
+
+>>>>>>> 15d900e505432ac7d47fe3e5e075140878d981b2
 LIBS += -lNewT
 TARGET = qtnewt
 TEMPLATE = app
