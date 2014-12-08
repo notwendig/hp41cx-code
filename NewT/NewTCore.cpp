@@ -3056,7 +3056,7 @@ void NewT::dumpnut(ostream&os) const
 
 #define PC pc_
 
-#include "/home/juergen/hpnut/Debug/dbg.c"
+#include "../dbg.c"
 
 	os   << dec << setw(6) << dd
 		 << " pc=" << hex << setw(4) << setfill('0') << (unsigned)pc_ << ' ' << setw(3) << (unsigned)rom(bank_,pc_)
