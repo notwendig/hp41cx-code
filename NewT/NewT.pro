@@ -4,10 +4,14 @@
 #
 #-------------------------------------------------
 
+VERSION=1.0.3
 
-TARGET = NewT
+
 TEMPLATE = lib
-CONFIG += staticlib
+CONFIG += sharedlib debug_and_release
+DEFINES +=
+DESTDIR =~/lib
+TARGET = NewT
 
 include(../QtCommon.pri)
 
@@ -16,15 +20,15 @@ SOURCES += \
 	NewTPeriphery.cpp \
 	NutRegister.cpp \
 	register.cpp \
-    NewTPhineas.cpp \
-    NewTDis.cpp
+	NewTPhineas.cpp \
+	NewTDis.cpp
 
 HEADERS += \
 	NewTCore.h \
 	NewTPeriphery.h \
 	NutRegister.h \
 	register.h \
-    NewTPhineas.h
+	NewTPhineas.h
 unix {
 	target.path = $(HOME)/lib
 	INSTALLS += target
@@ -33,4 +37,4 @@ unix {
 OTHER_FILES += \
 	libNewT.doxyfile \
 	../QtCommon.pri \
-    ../README.TXT
+	../README.TXT

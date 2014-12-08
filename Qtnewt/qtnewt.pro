@@ -8,18 +8,25 @@ QT       += core gui
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
-LIBS += -L ../NewT -lNewT -lrt
+LIBS += -lNewT
 TARGET = qtnewt
 TEMPLATE = app
 INCLUDEPATH += ../NewT
 
+DESTDIR =$(HOME)/bin
+
+DEFINES += VERSION=1.0.3
+
+
 include(../QtCommon.pri)
+
+LIBS += -L $(HOME)/lib -lrt
 
 SOURCES += main.cpp\
 	HP41.cpp \
 	HP41TextDisplay.cpp \
 	qtio.cpp \
-    HP41CXLabel.cpp
+	HP41CXLabel.cpp
 
 HEADERS  += \
 	HP41.h \
