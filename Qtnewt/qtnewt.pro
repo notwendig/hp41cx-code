@@ -7,19 +7,16 @@
 QT       += core gui
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
-<<<<<<< HEAD
-CONFIG += debug_and_release
-=======
+CONFIG += debug_and_release qdbus
 
->>>>>>> 15d900e505432ac7d47fe3e5e075140878d981b2
 LIBS += -lNewT
 TARGET = qtnewt
 TEMPLATE = app
 INCLUDEPATH += ../NewT
 
 DESTDIR =$(HOME)/bin
+VERSION =1.0.3
 
-DEFINES += VERSION=1.0.3
 
 
 include(../QtCommon.pri)
@@ -35,7 +32,8 @@ SOURCES += main.cpp\
 HEADERS  += \
 	HP41.h \
 	HP41TextDisplay.h \
-	qtio.h
+	qtio.h \
+    main.h
 
 FORMS    += \
 	qtio.ui

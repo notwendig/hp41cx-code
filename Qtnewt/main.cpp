@@ -22,14 +22,85 @@
 // =============================================================================
 
 #include "qtio.h"
+#include "main.h"
 #include <QApplication>
+#include <QtDBus/QtDBus>
 
+#include <iostream>
+#include <ctype.h>
+#include <csignal>
+
+#define SERVICE_NAME            "NadiSoft.QtDBus.QtNewT"
+
+const QString copyright(COPYRIGHT);
+const QString strversion(STRVERSION);
+
+using namespace std;
+
+static qtio *w = 0;
+
+QString dbushp41cx::ontop(const QString &arg)
+{
+
+	if(w && arg == QApplication::instance()->applicationName())
+	{
+		QMetaObject::invokeMethod(w, "slot_ontop");
+	}
+
+	return QApplication::instance()->applicationName();
+}
 
 int main(int argc, char **argv)
 {
+	cout << endl;
+	QApplication::setOrganizationName("NadiSoft");
+	QApplication::setOrganizationDomain("NadiSoft.de");
+
 	QApplication a(argc, argv);
-	qtio w;
-	w.show();
+
+	a.setApplicationVersion(strversion);
+
+	if (!QDBusConnection::sessionBus().isConnected())
+	{
+		cerr << "Cannot connect to the D-Bus session bus." << endl
+			 << "To start it, run:" << endl
+			 << "\teval `dbus-launch --auto-syntax`" << endl;
+		return 1;
+	}
+
+	QDBusInterface iface(SERVICE_NAME, "/", "", QDBusConnection::sessionBus());
+	if (iface.isValid())
+	{
+		QDBusReply<QString> reply = iface.call("ontop", a.applicationName());
+
+		if (!reply.isValid())
+		{
+			cerr << "Call failed: " << qPrintable(reply.error().message()) << endl;
+			return 1;
+		}
+		cout << qPrintable(reply.value()) << endl;
+		return 0;
+	}
+
+	cout << "Proc:        " << a.applicationName().toLocal8Bit().data() << endl
+		 << "Version:     " << a.applicationVersion().toLocal8Bit().data()  << endl
+		 << "Copyright:   " << copyright.toLocal8Bit().data() << endl
+		 << "OrgDomain:   " << a.organizationDomain().toLocal8Bit().data() << endl
+		 << "Organisation:" << a.organizationName().toLocal8Bit().data() << endl;
+
+	w = new qtio;
+
+	if (!QDBusConnection::sessionBus().registerService(SERVICE_NAME))
+	{
+		cerr << qPrintable(QDBusConnection::sessionBus().lastError().message()) << endl;
+		exit(1);
+	}
+
+	dbushp41cx dbus;
+	QDBusConnection::sessionBus().registerObject("/", &dbus, QDBusConnection::ExportAllSlots);
+
+	w->show();
+	cout << endl;
 	a.exec();
 }
 

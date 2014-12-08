@@ -31,6 +31,8 @@
 #include <QTimer>
 #include <QMetaType>
 #include <QFuture>
+#include <QSettings>
+#include <QApplication>
 
 #include "qtio.h"
 #include <unistd.h>
@@ -42,7 +44,6 @@
 namespace Ui {
 class qtio;
 }
-
 
 class hpkey : public QRect
 {
@@ -86,7 +87,21 @@ private slots:
 	void    slot_display(const unsigned short *bin);
 	void    slot_mode(NEWT::HP41TextDisplay::ann_t ann);
 	void    slot_schablone(const QPixmap* schablone);
-	void	slot_hpquit(void) { exit(0);}
+	void	slot_hpquit(void)
+	{
+		QSettings settings;
+		settings.beginGroup("MainWindow");
+		settings.setValue("pos", pos());
+		settings.endGroup();
+		QApplication::quit();
+	}
+	void	slot_ontop(void) {
+		setWindowState( (windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
+		raise();
+		activateWindow();
+		hp41_->poweron();
+	};
+
 protected:
 
 	const QPixmap m_bmap_backround;

@@ -53,6 +53,8 @@ qtio::qtio(QWidget *parent)
 	,ui(new Ui::qtio)
 	,hp41_(new NEWT::HP41(this))
 {
+	QSettings settings;
+	settings.beginGroup("MainWindow");
 
 	setStyleSheet("background:transparent;");
 	setAttribute(Qt::WA_TranslucentBackground);
@@ -80,7 +82,8 @@ qtio::qtio(QWidget *parent)
 
 	qRegisterMetaType<NEWT::keycode_t>("NEWT::keycode_t");
 	connect(this,SIGNAL(sig_onkey(NEWT::keycode_t)),hp41_,SLOT(slot_onkey(NEWT::keycode_t)));
-
+	move(settings.value("pos", QPoint(200, 200)).toPoint());
+	settings.endGroup();
 	hp41_->start();
 }
 

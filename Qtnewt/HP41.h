@@ -113,13 +113,18 @@ signals:
 protected:
 	void run ();
 
+#if defined(DEBUG) && (defined(DISASS) || defined(REGTRACE))
 	void	trace(bank_t bank, address_t addr) const
 	{
+#ifdef REGTRACE
 		static ofstream os("newt.txt");
-
-		cout << setw(15) << left << label_.value(addr,"") << right << disassemble(bank, addr) << endl;
 		dumpnut(os);
+#endif
+#ifdef DISASS
+		cout << setw(15) << left << label_.value(addr,"") << right << disassemble(bank, addr) << endl;
+#endif
 	}
+#endif
 
 	const QPixmap *schablone_[3];
 	unsigned curSchablone_;

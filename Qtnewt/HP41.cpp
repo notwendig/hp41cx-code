@@ -97,7 +97,12 @@ HP41::HP41(qtio* parent)
 		schablone_[i] = new QPixmap(QString(":/pictures/S%1.png") .arg(i-1));
 	}
 
+	QSettings settings;
+	settings.beginGroup("HP41");
+	curSchablone_ = settings.value("schablone",0).toUInt();
+	settings.endGroup();
 	initLabel_();
+	emit sig_schablone(schablone_[curSchablone_]);
 }
 
 HP41::~HP41()
@@ -118,6 +123,10 @@ void HP41::run ()
 	} while (run_);
 	cerr << "POWEROFF";
 	saveRam(ramfile_);
+
+	QSettings settings;
+	settings.beginGroup("HP41");
+	settings.setValue("schablone", curSchablone_);
 	emit sig_hpquit();
 }
 
@@ -360,7 +369,7 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	{
 //		qDebug() << ";SLEEP" << endl;
 		do {
-		timeToWait.tv_sec = time(NULL) + 660;
+		timeToWait.tv_sec = time(NULL) + 11*60;
 		timeToWait.tv_nsec = 0ULL;
 
 		pthread_mutex_lock(&mutex_);
