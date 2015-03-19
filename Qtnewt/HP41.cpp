@@ -263,8 +263,8 @@ bool HP41::saveRam(const QString&file)
 	f << "NUT-LCD" << endl
 	  << *hp41txtDipl_ << endl;
 
-	f << "PHINEAS" << endl
-	  << *phineas_ << endl;
+//	f << "PHINEAS" << endl
+//	  << *phineas_ << endl;
 
 	f << "RAM" << endl;
 	for( it = ram_.begin(); it != ram_.end(); it++)

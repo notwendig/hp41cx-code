@@ -8,6 +8,7 @@
 
 #include <sstream>
 #include <iomanip>
+#include <sys/timerfd.h>
 
 namespace NEWT {
 
@@ -34,57 +35,32 @@ long long NewTPhineas::host_timer(void)
 			tz.tz_minuteswest * 6000L;
 }
 
-long long NewTPhineas::dec(regvalue_t val)
+regvalue_t NewTPhineas::bcd2bin(regvalue_t val) const
 {
 	regvalue_t res = 0;
-	regvalue_t mult = 1;
+	regvalue_t mult= 1;
+	val &= 0xFFFFFFFFFFFFFFLL;
 
 	while(val)
 	{
 		res += (val % 10) * mult;
-		mult *= 10;
+		mult *=10;
 		val /= 10;
 	}
 	return res;
 }
 
-regvalue_t NewTPhineas::bcd(long long val)
+regvalue_t NewTPhineas::bin2bcd(regvalue_t val) const
 {
 	regvalue_t res = 0;
 	int cy = 0;
 	for(int i = 0; cy || val; i += 4, val /= 10)
 	{
 		regvalue_t n = (val % 10) + cy;
-		if(n >= 10)
-		{
-			n -= 10;
-			cy = 1;
-		} else
-			cy = 0;
-		res |= (n << i);
+		cy = n / 10;
+		res |= (n % 10) << i;
 	}
-	return res;
-}
-
-void NewTPhineas::timer()
-{
-	if(timer_status_ & ITEN)
-	{
-		interval_timer_ ++;
-		if(interval_timer_ >= interval_)
-		{
-			timer_status_ |= DTZIT;
-			interval_timer_ = 0;
-		}
-	}
-
-	if(st(true))
-	{
-		char a = 1;
-		ssize_t ss = ::write(HP41::wakeupFd_[0], &a, sizeof(a));
-		(void)ss;
-	}
-	usleep(1);
+	return res & 0xFFFFFFFFFFFFFFLL;
 }
 
 #define TM (char)('A' + timer_reg_sel)
@@ -96,15 +72,13 @@ const Register& NewTPhineas::get(address_t addr)
 	switch (n)
 	{
 	case 0x0: /* 038: RTIME */
-		c = bcd(/*clock_reg[timer_reg_sel] +*/ host_timer()) & 0xFFFFFFFFFFFF00;
-		clock_decr[timer_reg_sel] = 0LL;
+		c = bin2bcd(clock_reg[timer_reg_sel]);
 		clog << "RTIME_" << TM
 			 << ", c " << c
 			 << ", CLK_" << TM << hex << setw(14) << clock_reg[timer_reg_sel] << endl;
 		break;
 	case 0x1: /* 078: RTIMEST */
-		c = bcd(/*clock_reg[timer_reg_sel] +*/ host_timer()) & 0xFFFFFFFFFFFF00;
-		clock_decr[timer_reg_sel] = host_timer();
+		c = bin2bcd(clock_reg[timer_reg_sel]);
 		clog << "RTIMEST_" << TM
 			 << ", c " << c
 			 << ", CLK_" << TM << hex << setw(14) << clock_reg[timer_reg_sel] << endl;
@@ -119,7 +93,7 @@ const Register& NewTPhineas::get(address_t addr)
 	case 0x3: /* 0f8: RSTS */
 		if(timer_reg_sel == TIMER_A)
 		{
-			c = st(true);//timer_status_;
+			c = timer_status_ & ~PUS;
 			clog << "RSTS c " << c << ", st " << (PHINEASFLG_t) st(true) << endl;
 		}
 		else
@@ -133,7 +107,7 @@ const Register& NewTPhineas::get(address_t addr)
 		clog << "RSCR c " << c << endl;
 		break;
 	case 0x5: /* 178: RINT */
-		c = bcd(interval_timer_);
+		c = bin2bcd(interval_);
 		clog << "RINT c " << c << endl;
 		break;
 	case 0x6: /* 1b8: ??? */
@@ -158,17 +132,13 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 	switch (n)
 	{
 	case 0x0: /* 028: WTIME   write C to clock register */
-		clock_reg[timer_reg_sel] = dec(c) - host_timer();
-		clock_decr[timer_reg_sel] = 0LL;
+		clock_reg[timer_reg_sel] = bin2bcd(c);
 		clog << "WTIME_" << TM
 			 << ", c " << c
 			 << ", CLK_" << TM << hex << setw(14) << clock_reg[timer_reg_sel] << endl;
 		break;
 	case 0x1: /* 068: WTIMEST  write C to clock register and set to decr */
-		if(clock_decr[timer_reg_sel])
-			clock_decr[timer_reg_sel] = host_timer() - clock_decr[timer_reg_sel];
-		clock_reg[timer_reg_sel] = dec(c) - host_timer() + clock_decr[timer_reg_sel];
-		clock_decr[timer_reg_sel] = 0LL;
+		clock_reg[timer_reg_sel] = bcd2bin(c);
 		clog << "WTIMEST_" << TM
 			 << ", c " << c
 			 << ", CLK_" << TM << hex << setw(14) << clock_reg[timer_reg_sel] << endl;
@@ -198,17 +168,15 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 		clog << "WSCR " << c << endl;
 		break;
 	case 0x5: /* 168: WINTST  write C to interval timer and start */
-		interval_ = dec(c & 0xFFFFF);
+		interval_ = bcd2bin(c) % 100000;
 		interval_timer_ = 0;
 		timer_status_ |= ITEN;
-		start_timer();
 		clog << "WINTST c " << c << ", st " << (PHINEASFLG_t) st(true) << endl;
 		break;
 	case 0x6: /* 1a8: ??? */
 		break;
 	case 0x7: /* 1e8: STPINT  stop interval timer */
 		timer_status_ &= ~ITEN;
-		start_timer();
 		clog << "STPINT st " << (PHINEASFLG_t) st(true) << endl;
 		break;
 	case 0x8: /* 228: WKUPOFF */
@@ -273,67 +241,103 @@ NewTPhineas::NewTPhineas(address_t  start, address_t size)
 , accuracy_factor(0)
 , interval_timer_(0)
 , interval_(0)
-, clock_decr{0,0}
 , clock_reg{host_timer(),host_timer()}
 , alarm_reg{0,0}
 , timer_scratch{0,0}
-, freq_nanosecs_(HZ10240)
+, running_(INITIAL)
+, info_{-1,0,HZ10240}
 {
-	pPhineas_ = this;
-
-	sa_.sa_flags = SA_SIGINFO;
-	sa_.sa_sigaction = handler;
-	sigemptyset(&sa_.sa_mask);
-	if (sigaction(SIG, &sa_, NULL) == -1)
-		throw "sigaction";
-
-	sigemptyset(&mask_);
-	sigaddset(&mask_, SIG);
-	if (sigprocmask(SIG_SETMASK, &mask_, NULL) == -1)
-		throw "sigprocmask";
-
-	sev_.sigev_notify = SIGEV_SIGNAL;
-	sev_.sigev_signo = SIG;
-	sev_.sigev_value.sival_ptr = &timerid_;
-	if (timer_create(CLOCKID, &sev_, (void**)&timerid_) == -1)
-		throw "timer_create";
-
+	make_periodic();
+	pthread_create(&tthread_, 0, handler, this);
 }
 
 NewTPhineas::~NewTPhineas()
 {
-	timer_delete(&timerid_);
+	if(running_== RUNNING)
+	{
+		running_ = REQSTOP;
+		while(running_ != STOPPED)
+			usleep(10);
+	}
+	if(info_.timer_fd != -1)
+		close(info_.timer_fd);
 }
 
-
-void NewTPhineas::start_timer(void)
+int NewTPhineas::make_periodic (void)
 {
-	its_.it_value.tv_sec = freq_nanosecs_ / 1000000000;
-	its_.it_value.tv_nsec = freq_nanosecs_ % 1000000000;
-	its_.it_interval.tv_sec = its_.it_value.tv_sec;
-	its_.it_interval.tv_nsec = its_.it_value.tv_nsec;
+	struct itimerspec itval;
 
-	if (timer_settime((void*)timerid_, 0, &its_, NULL) == -1)
-		throw "timer_settime";
+	/* Make the timer periodic */
+	itval.it_interval.tv_sec = 0;
+	itval.it_interval.tv_nsec = info_.hz;
+	itval.it_value.tv_sec = 0;
+	itval.it_value.tv_nsec = info_.hz;
+
+	info_.wakeups_missed = 0;
+
+	/* Create the timer */
+
+	if(info_.timer_fd == -1)
+		info_.timer_fd = timerfd_create (CLOCK_MONOTONIC, 0);
+	if (info_.timer_fd == -1)
+		return -1;
+
+	return timerfd_settime (info_.timer_fd, 0, &itval, NULL);
 }
 
-void NewTPhineas::stop_timer(void)
+void *NewTPhineas::handler( void *phineas)
 {
-	its_.it_value.tv_sec = 0;
-	its_.it_value.tv_nsec = 0;
-	its_.it_interval.tv_sec = its_.it_value.tv_sec;
-	its_.it_interval.tv_nsec = its_.it_value.tv_nsec;
-
-	if (timer_settime((void*)timerid_, 0, &its_, NULL) == -1)
-		throw "timer_settime";
+	return static_cast<NewTPhineas*>(phineas)->hptimer();
 }
 
-NewTPhineas* NewTPhineas::pPhineas_ = 0;
-
-void NewTPhineas::handler(int sig, siginfo_t *si, void *uc)
+void *NewTPhineas::hptimer(void)
 {
-	if(pPhineas_)
-		pPhineas_->timer();
+	running_ = RUNNING;
+	while(running_ == RUNNING)
+	{
+		if(timer_status_ & ITEN)
+		{
+			if(++interval_timer_ >= 100000 || // 999.99
+			   interval_timer_ == interval_)
+			{
+				timer_status_ |= DTZIT;
+				interval_timer_ = 0;
+			}
+		}
+
+		if(timer_status_ & CKAEN)
+		{
+			if(++clock_reg[TIMER_A] >= 0x5AF3107A3FFFLL)
+			{
+				clock_reg[TIMER_A] = 0;
+				timer_status_ |= DTZA;
+			}
+			if( (timer_status_ & ALAEN) && alarm_reg[TIMER_A] == bin2bcd(clock_reg[TIMER_A]))
+			{
+				timer_status_ |= ALMA;
+			}
+		}
+
+		if(timer_status_ & CKBEN)
+		{
+			if(++clock_reg[TIMER_B] >= 0x5AF3107A3FFFLL)
+			{
+				clock_reg[TIMER_B] = 0;
+				timer_status_ |= DTZB;
+			}
+			if( (timer_status_ & ALBEN) && alarm_reg[TIMER_B] == bin2bcd(clock_reg[TIMER_B]))
+			{
+				timer_status_ |= ALMB;
+			}
+		}
+
+		/* Wait for the next timer event. If we have missed any the
+		   number is written to "missed" */
+		if(!--info_.wakeups_missed)
+			read (info_.timer_fd, &info_.wakeups_missed, sizeof (info_.wakeups_missed));
+	}
+	running_ = STOPPED;
+	return 0;
 }
 
 istream& operator >> (istream& is,       NewTPhineas& obj)
@@ -376,33 +380,30 @@ istream& operator >> (istream& is,       NewTPhineas& obj)
 		if(tmp)
 			switch((tmp-token)/3)
 			{
-			case 0: ss  >> hex >> showbase >> obj.clock_decr [NewTPhineas::TIMER_A]
-						>> hex >> showbase >> obj.clock_decr [NewTPhineas::TIMER_B];
-				break; // "cd "
-			case 1: ss  >> hex >> showbase >> obj.sec_wakeup
+			case 0: ss  >> hex >> showbase >> obj.sec_wakeup
 						>> hex >> showbase >> obj.min_wakeup ;
 				break;	// "wu "
-			case 2: ss  >> hex >> showbase >> t1; break;	// "tm "
-			case 3: ss  >> hex >> showbase >> obj.clock_reg [NewTPhineas::TIMER_A]
+			case 1: ss  >> hex >> showbase >> t1; break;	// "tm "
+			case 2: ss  >> hex >> showbase >> obj.clock_reg [NewTPhineas::TIMER_A]
 						>> hex >> showbase >> obj.clock_reg [NewTPhineas::TIMER_B];
 				break;	// "cl "
-			case 4: ss  >> hex >> showbase >> obj.alarm_reg [NewTPhineas::TIMER_A]
+			case 3: ss  >> hex >> showbase >> obj.alarm_reg [NewTPhineas::TIMER_A]
 						>> hex >> showbase >> obj.alarm_reg [NewTPhineas::TIMER_B];
 				break;	// "al "
-			case 5: ss  >> hex >> showbase >> obj.timer_status_;
+			case 4: ss  >> hex >> showbase >> obj.timer_status_;
 				break; // "st "
-			case 6: ss  >> hex >> showbase >> obj.accuracy_factor;
+			case 5: ss  >> hex >> showbase >> obj.accuracy_factor;
 				break; // "ac "
-			case 7: ss  >> hex >> showbase >> obj.interval_timer_
+			case 6: ss  >> hex >> showbase >> obj.interval_timer_
 						>> hex >> showbase >> obj.interval_ ;
 				break; // "it "
-			case 8: ss  >> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_A]
+			case 7: ss  >> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_A]
 						>> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_B];
 				break; // "ts "
-			case 9:	ss  >> hex >> showbase >> sel;
+			case 8:	ss  >> hex >> showbase >> sel;
 				obj.timer_reg_sel = static_cast<NewTPhineas::hptimer_t>(sel);
 				break; // "sl "
-			case 10: end = true;
+			case 9: end = true;
 				break; // "END"
 			default:  throw "error";
 			}
@@ -414,8 +415,6 @@ istream& operator >> (istream& is,       NewTPhineas& obj)
 ostream& operator << (ostream& os, const NewTPhineas& obj)
 {
 	os << *(NewTPeriphery*) &obj << hex << showbase << endl
-	   << "cd " << obj.clock_decr [NewTPhineas::TIMER_A] << ' '
-				<< obj.clock_decr [NewTPhineas::TIMER_B] << endl
 	   << "wu " << obj.sec_wakeup << ' ' << obj.min_wakeup << endl
 	   << "cl " << obj.clock_reg [NewTPhineas::TIMER_A] << ' '
 				<< obj.clock_reg [NewTPhineas::TIMER_B] << endl

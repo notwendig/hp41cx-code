@@ -103,8 +103,8 @@ protected:
 	typedef enum {TIMER_A , TIMER_B, TIMER_MAX } hptimer_t;
 	hptimer_t timer_reg_sel;
 	long long host_timer(void);
-	regvalue_t bcd(long long val);
-	long long dec(regvalue_t val);
+	regvalue_t bcd2bin(regvalue_t val) const;
+	regvalue_t bin2bcd(regvalue_t val) const;
 	int sec_wakeup;
 	int min_wakeup;
 	unsigned	timer_status_;
@@ -112,25 +112,27 @@ protected:
 	unsigned	interval_timer_;
 	unsigned	interval_;
 
-	long long  clock_decr   [TIMER_MAX];
 	long long  clock_reg    [TIMER_MAX];
 	regvalue_t alarm_reg    [TIMER_MAX];
 	regvalue_t timer_scratch[TIMER_MAX];
 private:
 
-	void timer();			// increment interval timer 1/10sec timer
-	void start_timer(void);	// start 1/10 sec interval timer
-	void stop_timer(void);	// stop 1/10 sec interval timer
-	static NewTPhineas* pPhineas_;	// self referenz for interrupt handler
-	static void handler(int sig, siginfo_t *si, void *uc); // timer int.handler
+	typedef enum { INITIAL, RUNNING, REQSTOP, STOPPED } taskstate_t;
+	taskstate_t running_;
 
-	// pthread timer variables
-	timer_t timerid_;		// pthread timer
-	struct sigevent sev_;
-	struct itimerspec its_;
-	long long freq_nanosecs_;
-	sigset_t mask_;
-	struct sigaction sa_;
+	typedef struct
+	{
+		int timer_fd;
+		unsigned hz;
+		unsigned wakeups_missed;
+	}periodic_info_t;
+
+	periodic_info_t info_;
+	int make_periodic (void);
+	pthread_t tthread_;
+
+	static void* handler(void *self); // timer int.handler
+	void *hptimer(void);
 };
 
 } // namespace NEWT
