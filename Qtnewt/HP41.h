@@ -105,7 +105,7 @@ public:
 
 public slots:
 	void slot_onkey(NEWT::keycode_t key);
-	void slot_clock();
+	void slot_setclock(bool checked);
 signals:
 	void sig_schablone(const QPixmap* schablone);
 	void sig_hpquit(void);

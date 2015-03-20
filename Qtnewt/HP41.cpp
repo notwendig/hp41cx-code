@@ -180,14 +180,10 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 
 }
 
-void HP41::slot_clock()
+void HP41::slot_setclock(bool checked)
 {
-	char tmp;
-	wakeup_->setEnabled(false);
-	int x = ::read(wakeupFd_[1], &tmp, sizeof(tmp));
-	x++;
-	wakeup_->setEnabled(true);
-	poweron();
+	if(phineas_)
+		phineas_->set2host();
 }
 
 
@@ -263,8 +259,8 @@ bool HP41::saveRam(const QString&file)
 	f << "NUT-LCD" << endl
 	  << *hp41txtDipl_ << endl;
 
-//	f << "PHINEAS" << endl
-//	  << *phineas_ << endl;
+	f << "PHINEAS" << endl
+	  << *phineas_ << endl;
 
 	f << "RAM" << endl;
 	for( it = ram_.begin(); it != ram_.end(); it++)

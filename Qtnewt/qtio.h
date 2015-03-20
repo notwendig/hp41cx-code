@@ -33,6 +33,7 @@
 #include <QFuture>
 #include <QSettings>
 #include <QApplication>
+#include <QMenu>
 
 #include "qtio.h"
 #include <unistd.h>
@@ -71,6 +72,7 @@ public:
 	virtual void mouseMoveEvent(QMouseEvent *_event);
 	virtual void mousePressEvent(QMouseEvent *event);
 	virtual void mouseReleaseEvent(QMouseEvent *event);
+	virtual void contextMenuEvent(QContextMenuEvent *event);
 
 	hpkey* findKey(const QPoint &p);
 	hpkey* findPressedKey(void);
@@ -80,10 +82,14 @@ public:
 		if(hp41_->isFinished())
 			hp41_->start();
 	}
+protected:
+	QMenu *ctmenu;
+	QAction *ct_setclock;
 
 signals:
 	void sig_onkey(NEWT::keycode_t key);
 private slots:
+
 	void    slot_display(const unsigned short *bin);
 	void    slot_mode(NEWT::HP41TextDisplay::ann_t ann);
 	void    slot_schablone(const QPixmap* schablone);

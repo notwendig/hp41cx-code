@@ -52,6 +52,7 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include <unistd.h>
 #include <stdio.h>
 #include <signal.h>
+#include <pthread.h>
 #include <time.h>
 #include <sys/time.h>
 
@@ -60,9 +61,7 @@ namespace NEWT {
 /*
  * Phineas clock chip in Time Module and 41CX
  */
-#define CLOCKID CLOCK_REALTIME
-#define SIG SIGALRM //SIGRTMIN
-#define HZ10240 9765625LL		// periode 1/10240Hz in nanosec.
+#define HZ10240 10240 //9765625UL // periode 1/10240Hz * 100 in nanosec.
 
 class NewTPhineas: public NewTPeriphery
 {
@@ -74,6 +73,8 @@ public:
 	virtual const Register& get(address_t addr);
 	virtual void  set(address_t addr, const Register& c);
 	virtual pstatus_t st(bool seldev) const;
+
+	void	set2host(void);	// set clock to host clock
 
 	typedef enum {
 		ALMA	= 0x0001,	//  0 A valid compare flag. 1 on match.
@@ -102,9 +103,10 @@ public:
 protected:
 	typedef enum {TIMER_A , TIMER_B, TIMER_MAX } hptimer_t;
 	hptimer_t timer_reg_sel;
-	long long host_timer(void);
-	regvalue_t bcd2bin(regvalue_t val) const;
-	regvalue_t bin2bcd(regvalue_t val) const;
+	regvalue_t host_timer(void);
+	regvalue_t bin2bcd(regvalue_t val);
+	regvalue_t addbcd(regvalue_t val, regvalue_t sum=1, unsigned digits = 14);
+
 	int sec_wakeup;
 	int min_wakeup;
 	unsigned	timer_status_;
@@ -112,7 +114,7 @@ protected:
 	unsigned	interval_timer_;
 	unsigned	interval_;
 
-	long long  clock_reg    [TIMER_MAX];
+	regvalue_t clock_reg    [TIMER_MAX];
 	regvalue_t alarm_reg    [TIMER_MAX];
 	regvalue_t timer_scratch[TIMER_MAX];
 private:
@@ -124,15 +126,39 @@ private:
 	{
 		int timer_fd;
 		unsigned hz;
-		unsigned wakeups_missed;
+		int		 acc;
+		unsigned long long wakeups_missed;
 	}periodic_info_t;
 
 	periodic_info_t info_;
 	int make_periodic (void);
 	pthread_t tthread_;
-
+	pthread_mutex_t  tmutex_;
 	static void* handler(void *self); // timer int.handler
 	void *hptimer(void);
+};
+
+static const char token[] = {
+	"tm "
+	"cl "
+	"al "
+	"st "
+	"ac "
+	"it "
+	"ts "
+	"sl "
+	"END"
+};
+enum tokenid {
+	tm,
+	cl,
+	al,
+	st,
+	ac,
+	it,
+	ts,
+	sl,
+	END
 };
 
 } // namespace NEWT

@@ -12,7 +12,7 @@ COPYRIGHT  ='\\\"GPL v3 (c) 2014 by J.W.Sievers <JSievers@NadiSoft.de>\\\"'
 # DISASS	Disassemble on runtime
 
 CONFIG(debug, debug|release){
-DEFINES += BUILD=DEBUG DEBUG=1 RELEASE=0 DISASS
+DEFINES += BUILD=DEBUG DEBUG=1 RELEASE=0 #DISASS
 TARGET = $$join(TARGET,,,d)
 LIBS = $$join(LIBS,,,d)
 STRVERSION =\\\"V$$VERSION-dbg\\\"

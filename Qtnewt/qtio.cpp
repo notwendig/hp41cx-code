@@ -31,6 +31,7 @@
 #include <QDebug>
 #include <QFontDatabase>
 #include <QByteArray>
+#include <QMenu>
 #include <iomanip>
 #include <assert.h>
 
@@ -56,7 +57,7 @@ qtio::qtio(QWidget *parent)
 	QSettings settings;
 	settings.beginGroup("MainWindow");
 
-	setStyleSheet("background:transparent;");
+	//setStyleSheet("background:transparent;");
 	setAttribute(Qt::WA_TranslucentBackground);
 	setWindowIcon(QIcon(":/pictures/hp41.ico"));
 	setWindowIconText("HP41CX");
@@ -84,6 +85,13 @@ qtio::qtio(QWidget *parent)
 	connect(this,SIGNAL(sig_onkey(NEWT::keycode_t)),hp41_,SLOT(slot_onkey(NEWT::keycode_t)));
 	move(settings.value("pos", QPoint(200, 200)).toPoint());
 	settings.endGroup();
+
+	ctmenu = new QMenu(this);
+	ct_setclock = new QAction(QString("Set Clock from &host"),this);
+
+	ctmenu->addAction(ct_setclock);
+	connect(ct_setclock,SIGNAL(triggered ( bool)),hp41_,SLOT(slot_setclock(bool)));
+
 	hp41_->start();
 }
 
@@ -98,6 +106,16 @@ qtio::~qtio()
 	}
 	delete hp41_;
 }
+
+void qtio::contextMenuEvent(QContextMenuEvent *event)
+ {
+	 QAction* selectedItem = ctmenu->exec(event->globalPos());
+	 if(selectedItem == ct_setclock)
+		 ;
+	 else
+		 ;
+
+ }
 
 void    qtio::slot_schablone(const QPixmap* schablone)
 {
