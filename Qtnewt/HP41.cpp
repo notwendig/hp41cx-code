@@ -53,7 +53,10 @@ HP41::HP41(qtio* parent)
 	QProcessEnvironment env(QProcessEnvironment::systemEnvironment ());
 	QString home = env.value ( QString("HOME"), QString("~/"));
 	QString aname = QCoreApplication::applicationName ();
-	romfile_ = home + "/." + aname + "_rom";
+#ifdef DEBUG
+    aname.chop(1); // remov d at end of name
+#endif
+    romfile_ = home + "/." + aname + "_rom";
 	ramfile_ = home + "/." + aname + "_ram";
 
 	addRam((NEWT::address_t)0x000, 16);		/* status registers */
@@ -191,7 +194,7 @@ bool HP41::loadRam(const QString& file)
 {
 	bool ok = false;
 	char buffer[80];
-	ifstream f(file.toAscii().constData());
+    ifstream f(file.toLatin1().constData());
 
 	if(f)
 	{
@@ -244,7 +247,7 @@ bool HP41::loadRam(const QString& file)
 
 bool HP41::saveRam(const QString&file)
 {
-	ofstream f(file.toAscii().constData());
+    ofstream f(file.toLatin1().constData());
 	hram_t it;
 
 	if (!f)
@@ -279,51 +282,51 @@ bool HP41::saveRam(const QString&file)
 void HP41::loadRom(const QString& file) throw()
 {
 
-	opcode code;
-	address_t addr, bank, page;
+    opcode code;
+    address_t addr, bank, page;
 
-	ifstream f(file.toAscii().constData());
-	map<address_t, opcode>::iterator it;
+    ifstream f(file.toLatin1().constData());
+    map<address_t, opcode>::iterator it;
 
-	if(!f)
-	{
-		cerr << "Rom-file " << file.data() << " can't open for reading." << endl;
-		throw;
-	}
+    if(!f)
+    {
+        cerr << "Rom-file " << file.data() << " can't open for reading." << endl;
+        throw;
+    }
 
-	while(f)
-	{
-		char c;
-		f >> skipws;
-		c = f.get();
-		if( !f.eof() && c != '#')
-		{
-			f.unget();
-			f >> skipws >> hex >> bank >> skipws >> page >> skipws >> addr >> skipws >> code;
-			if(f && (unsigned)code <= 0x3FF && bank < MAX_BANK && page < MAX_PAGE && addr < PAGESIZE)
-			{
-				it = rom_[page][bank].find(addr);
-				if( it != rom_[page][bank].end()) // check rom installed
-				{
-					rom_[page][bank][addr] = code;
-				}
-				else
-				{
-					cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") does not exist";
-					throw;
-				}
-			}
-			else
-				if(f.eof())
-					break;
-				else
-				{
-					cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") syntax error";
-					throw;
-				}
-		}
-		f.ignore ( numeric_limits<streamsize>::max(), '\n');
-	}
+    while(f)
+    {
+        char c;
+        f >> skipws;
+        c = f.get();
+        if( !f.eof() && c != '#')
+        {
+            f.unget();
+            f >> skipws >> hex >> bank >> skipws >> page >> skipws >> addr >> skipws >> code;
+            if(f && (unsigned)code <= 0x3FF && bank < MAX_BANK && page < MAX_PAGE && addr < PAGESIZE)
+            {
+                it = rom_[page][bank].find(addr);
+                if( it != rom_[page][bank].end()) // check rom installed
+                {
+                    rom_[page][bank][addr] = code;
+                }
+                else
+                {
+                    cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") does not exist";
+                    throw;
+                }
+            }
+            else
+                if(f.eof())
+                    break;
+                else
+                {
+                    cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") syntax error";
+                    throw;
+                }
+        }
+        f.ignore ( numeric_limits<streamsize>::max(), '\n');
+    }
 }
 
 void HP41::addDev(address_t addr, NewTPeriphery* dev)

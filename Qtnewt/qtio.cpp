@@ -111,9 +111,9 @@ void qtio::contextMenuEvent(QContextMenuEvent *event)
  {
 	 QAction* selectedItem = ctmenu->exec(event->globalPos());
 	 if(selectedItem == ct_setclock)
-		 ;
+     {}
 	 else
-		 ;
+     {}
 
  }
 

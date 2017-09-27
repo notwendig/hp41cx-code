@@ -4,22 +4,28 @@
 #
 #-------------------------------------------------
 
-QT       += core gui
+QT       += core gui dbus
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
-CONFIG += debug_and_release qdbus
+CONFIG += debug_and_release
 
 LIBS += -lNewT
 TARGET = qtnewt
 TEMPLATE = app
 INCLUDEPATH += ../NewT
-
 DESTDIR =$(HOME)/bin
-VERSION =1.0.3
-
-
+VERSION =1.0.4
+HP41ROM =$(HOME)/.qtnewt_rom
 
 include(../QtCommon.pri)
+
+HPROM.depends = ../roms/NUTCX.HEX ../roms/XFUNS3-2D.HEX ../roms/TIME-2C.HEX ../roms/XFUNS5-2D.HEX
+HPROM.target = $$HP41ROM
+HPROM.commands = cat $$HPROM.depends > $$HPROM.target
+
+QMAKE_EXTRA_TARGETS += HPROM
+
+PRE_TARGETDEPS =  $$HP41ROM
 
 LIBS += -L $(HOME)/lib -lrt
 
