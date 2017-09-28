@@ -14,7 +14,7 @@ History:
 ========
 17/09/27 V  1.0.4
 		Change to Qt 5.7.1
-		Add ROM Target
+		Add ROM Target to project
 
 14/12/04	V 1.0.3 
  NewT-NUT Version 1.0.1
