@@ -33,7 +33,8 @@ SOURCES += main.cpp\
 	HP41.cpp \
 	HP41TextDisplay.cpp \
 	qtio.cpp \
-	HP41CXLabel.cpp
+	HP41CXLabel.cpp \
+	ttt.cpp
 
 HEADERS  += \
 	HP41.h \
