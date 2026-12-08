@@ -28,15 +28,18 @@ istream& operator >> (istream& is, NewTPeriphery& obj)
 {
 	char buffer[80];
 	is.getline(buffer,sizeof buffer);
-	int rc = sscanf(buffer,obj.ifmt_,&obj.start_,&obj.size_);
-	assert(2 == rc);
+	address_t start = 0, size = 0;
+	int rc = sscanf(buffer,obj.ifmt_,&start,&size);
+	if(rc != 2 || start != obj.start_ || size != obj.size_)
+		is.setstate(ios::failbit);
 	return is;
 }
 
 ostream& operator << (ostream& os, const NewTPeriphery& obj)
 {
 	char buffer[80];
-	assert( 0 < snprintf(buffer,sizeof buffer,obj.ofmt_,obj.start_,obj.size_));
+	if(snprintf(buffer,sizeof buffer,obj.ofmt_,obj.start_,obj.size_) <= 0)
+		os.setstate(ios::failbit);
 	os << buffer;
 	return os;
 }

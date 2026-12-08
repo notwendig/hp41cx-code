@@ -13,7 +13,7 @@ namespace NEWT {
 using namespace std;
 
 #define STACK_DEPTH 4
-#define NUTVERSION "NewT 1.0.1"
+#define NUTVERSION "NewT 2.0.0"
 
 
 typedef enum {
@@ -130,7 +130,7 @@ public:
 
 	//! Bank selection type
 	typedef enum { Bank1,  Bank2,  Bank3,  Bank4, MAX_BANK} bank_t;
-	typedef enum { Page0,  Page1,  Page2,  Page3,  Page5,  Page6,  Page7,  Page8,
+	typedef enum { Page0,  Page1,  Page2,  Page3,  Page4, Page5,  Page6,  Page7,  Page8,
 				   Page9,  Page10, Page11, Page12, Page13, Page14, Page15, MAX_PAGE } page_t;
 
 	address_t step(void);						// Do one staep at pc_
@@ -336,7 +336,7 @@ private:
 	static const int tmap_[15];
 
 	// map from register index to high opcode bits
-	int itmap(digit i) const { assert( i < 15); return itmap_[i];}
+	int itmap(digit i) const { assert( i < 14); return itmap_[i];}
 	static const int itmap_[14];
 	// Fetch rom-code at given address
 	uint16_t getst(void) const;

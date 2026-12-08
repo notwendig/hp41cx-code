@@ -98,8 +98,6 @@ qtio::qtio(QWidget *parent)
 
 qtio::~qtio()
 {
-	delete ui;
-
 	for( int i = 0; i < 18; i++)
 	{
 		delete m_14seg[i];
@@ -123,11 +121,11 @@ void    qtio::slot_schablone(const QPixmap* schablone)
 	update();
 }
 
-void    qtio::slot_display(const unsigned short *bin)
+void    qtio::slot_display(NEWT::DisplayBuffer bin)
 {
-	if(memcmp(m_binDisplay,bin,sizeof(m_binDisplay)))
+	if(memcmp(m_binDisplay,bin.data(),sizeof(m_binDisplay)))
 	{
-		memcpy(m_binDisplay,bin,sizeof(m_binDisplay));
+		memcpy(m_binDisplay,bin.data(),sizeof(m_binDisplay));
 		update(m_numbRect);
 		usleep(200);
 	}
@@ -187,7 +185,7 @@ void qtio::paintEvent(QPaintEvent *e)
 
 			unsigned char p = m_binDisplay[d] >> 8;
 			unsigned char c = m_binDisplay[d] & 0xFF;
-			unsigned seg = m_charmap[c ];
+			unsigned seg = c < std::size(m_charmap) ? m_charmap[c] : 0;
 
 			switch(p)
 			{
@@ -264,13 +262,14 @@ void qtio::mouseMoveEvent(QMouseEvent *event)
 		if(key && !key->contains(event->pos()))
 		{
 			*key = false;
+			emit sig_onkey(NEWT::HPK_NONE);
 			update(*key);
 		}
 		else if(!m_move.isNull())
 		{
-			const QPoint delta = event->globalPos() - m_move;
+			const QPoint delta = event->globalPosition().toPoint() - m_move;
 			move(x()+delta.x(), y()+delta.y());
-			m_move =  event->globalPos();
+			m_move =  event->globalPosition().toPoint();
 		}
 	}
 }
@@ -287,7 +286,7 @@ void qtio::mousePressEvent(QMouseEvent *event)
 			update(*key);
 		}
 		else
-			m_move = event->globalPos();
+			m_move = event->globalPosition().toPoint();
 	}
 }
 
@@ -295,7 +294,7 @@ void qtio::mouseReleaseEvent(QMouseEvent *event)
 {
 	if (event->button()==Qt::LeftButton)
 	{
-		hpkey *key = findKey(event->pos());
+		hpkey *key = findPressedKey();
 		if(key && *key)
 		{
 			*key = false;
@@ -309,6 +308,7 @@ void qtio::mouseReleaseEvent(QMouseEvent *event)
 
 void  qtio::keyPressEvent(QKeyEvent *event)
 {
+   if(event->isAutoRepeat()) return;
    NEWT::keycode_t key = NEWT::HPK_NONE;
 
    bool ctrl = event->modifiers() == Qt::ControlModifier;
@@ -335,6 +335,7 @@ void  qtio::keyPressEvent(QKeyEvent *event)
 	  case Qt::Key_N: key = NEWT::HPK_N; break;
 	  case Qt::Key_O: key = ctrl ? NEWT::HPK_ON : NEWT::HPK_O; break;
 	  case Qt::Key_P: key = ctrl ? NEWT::HPK_PRGM : NEWT::HPK_P; break;
+	  case Qt::Key_Enter:
 	  case Qt::Key_Return: key = NEWT::HPK_N; break;
 	  case Qt::Key_Backspace: key = NEWT::HPK_BACK; break;
 	  case Qt::Key_Delete: key = NEWT::HPK_BACK; break;
@@ -380,6 +381,7 @@ void  qtio::keyPressEvent(QKeyEvent *event)
 
 void  qtio::keyReleaseEvent(QKeyEvent *event)
 {
+	if(event->isAutoRepeat()) return;
 	emit sig_onkey(NEWT::HPK_NONE);
 }
 
@@ -572,5 +574,6 @@ const unsigned qtio::m_charmap[0x50] = {
 hpkey::hpkey(QRect krect, NEWT::keycode_t code)
 	:QRect(krect)
 	,m_code(code)
+	,m_state(false)
 {
 }

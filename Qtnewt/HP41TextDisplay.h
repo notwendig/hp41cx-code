@@ -10,11 +10,13 @@
 
 #include <NewTPeriphery.h>
 #include <QObject>
+#include <array>
 
 extern "C" void displaychanged(void);
 
 namespace NEWT
 {
+using DisplayBuffer = std::array<unsigned short, 12>;
 
 
 class HP41TextDisplay: public QObject, public NewTPeriphery
@@ -63,7 +65,7 @@ public:
 
 
 signals:
-	void    sig_display(const unsigned short *bin);
+	void    sig_display(NEWT::DisplayBuffer bin);
 	void    sig_mode(NEWT::HP41TextDisplay::ann_t ann);
 
 protected:
@@ -87,6 +89,7 @@ protected:
 	Register lcd_c;
 	address_t lcd_ann;
 private:
+	mutable DisplayBuffer buffer_{};
 };
 
 class HP41TextHalfDisplay: public QObject, public NewTPeriphery
@@ -107,7 +110,8 @@ public:
 	friend istream& operator >> (istream& is, HP41TextHalfDisplay& lcd)
 	{
 		is >> *(NewTPeriphery*) &lcd;
-		is.ignore(80,'\n');
+		std::string end;
+		if(!std::getline(is,end) || end != "END") is.setstate(std::ios::failbit);
 		return is;
 	}
 	friend ostream& operator << (ostream& os, const HP41TextHalfDisplay& lcd)
@@ -124,5 +128,7 @@ private:
 
 
 } /* namespace NEWT */
+
+Q_DECLARE_METATYPE(NEWT::DisplayBuffer)
 
 #endif /* HP41TEXTDISPLAY_H_ */

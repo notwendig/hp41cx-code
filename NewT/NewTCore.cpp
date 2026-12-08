@@ -39,7 +39,7 @@
 
 namespace NEWT {
 
-#if defined(DEBUG) && defined(OPCTRACE)
+#if DEBUG && defined(OPCTRACE)
 #define TRACE(opc) ___TRACE _t_(opc,__FUNCTION__, this)
 #define FUCTRACE  TRACE(opc)
 #else
@@ -104,7 +104,7 @@ unsigned NewT::last(const opcode& opc) const
 	{
 	case PT:    return pt();
 	case X:     return 2;
-	case WPT:   return p();
+	case WPT:   return pt();
 	case W:     return 13;
 	case PQ:    return p() > q() ? 13: q();
 	case XS:    return 2;
@@ -2183,7 +2183,7 @@ bool NewT:: op_if_Fd_eq_1(const opcode& opc) // ?Fd=1
 {
 	FUCTRACE;
 	uint16_t flags = getst();
-	return 	flags & (1 << itmap(opc.row()));
+	return 	flags & (1 << tmap(opc.row()));
 }
 bool NewT:: op_RCRD(const opcode& opc) // RCRD
 {
@@ -2588,7 +2588,7 @@ uint16_t NewT::getst(void) const
 	uint16_t res = 0;
 	map<address_t, NewTPeriphery* >::const_iterator it;
 	for(it = dev_.begin(); it != dev_.end(); it++)
-		res |= it->second->st(device_);
+		res |= it->second->st(it->second == device_);
 	return res;
 }
 
@@ -2941,7 +2941,7 @@ ostream& operator << (ostream& os, const NewT& nut)
 	   << "rn " << nut.n_									LINEBRK
 	   << "rg " << (unsigned)nut.g_[0] << ' ' << (unsigned)nut.g_[1] LINEBRK
 	   << "ba " << dec << setw(2) << (unsigned) nut.numbase_ LINEBRK
-	   << "st 0x" << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
+	   << "st 0x" << noshowbase << hex << setw(4) << setfill('0') << nut.st_ LINEBRK
 
 	   << "sp " << dec << nut.stacktop_ << " 0x"
 	   << hex << setw(4) << setfill('0') << nut.stack_[0] << " 0x"
@@ -2958,78 +2958,63 @@ ostream& operator << (ostream& os, const NewT& nut)
 #undef LINEBRK
 }
 
-istream& operator >> (istream& is,       NewT& nut)
+istream& operator >> (istream& is, NewT& nut)
 {
-static const char token[] = {
-	"cy "
-	"ra "
-	"rb "
-	"rc "
-	"rm "
-	"rn "
-	"rg "
-	"ba "
-	"st "
-	"sp "
-	"fo "
-	"pt "
-	"px "
-	"qx "
-	"END"
-	};
-char buffer[80];
-char *ptr;
-char c;
-unsigned t1,t2;
-	do{
-		is.getline(buffer,sizeof buffer);
-		ptr = strchr(buffer,' ');
-
-		if(ptr)
-			*ptr++ =0;
-		else
-			ptr = buffer;
-
-		const char *tmp = *buffer ? strstr(token, buffer):0;
-		if(tmp)
+	NutRegister a(nut.a_), b(nut.b_), c(nut.c_), m(nut.m_), n(nut.n_);
+	unsigned carry = nut.carry_, g0 = nut.g_[0], g1 = nut.g_[1];
+	unsigned base = nut.numbase_, status = nut.st_, top = nut.stacktop_;
+	unsigned flags = nut.fo_, p = nut.p(), q = nut.q();
+	address_t stack[STACK_DEPTH];
+	memcpy(stack, nut.stack_, sizeof stack);
+	char selected = nut.pqsel_ ? 'q' : 'p';
+	string line;
+	while(getline(is, line))
+	{
+		istringstream row(line);
+		string name;
+		if(!(row >> name)) continue;
+		if(name == "END")
 		{
-			stringstream ss(ptr);
-			switch((tmp-token)/3)
-			{
-			case 0:	ss >> t1; nut.carry_ = t1; break;	// "cy "
-			case 1: ss >> nut.a_; break;		// "ra "
-			case 2: ss >> nut.b_; break;		// "rb "
-			case 3: ss >> nut.c_; break;		// "rc "
-			case 4: ss >> nut.m_; break;		// "rm "
-			case 5: ss >> nut.n_; break;		// "rn "
-			case 6: ss >> t1 >> t2; nut.g_[0] = t1; nut.g_[1] = t2; break; // "rg "
-			case 7: ss >> t1; nut.numbase_ = t1; break;		// "ba "
-			case 8: ss >> hex >> showbase >> nut.st_; break;// "st "
-			case 9: ss >> dec >> nut.stacktop_
-					   >>  hex >> showbase >> nut.stack_[0]
-						>>  hex >> showbase >> nut.stack_[1]
-						>>  hex >> showbase >> nut.stack_[2]
-						>>  hex >> showbase >> nut.stack_[3];
-						break;		// "sp "
-			case 10: ss >> t1; nut.fo_ = t1; break;		// "fo "
-			case 11: ss >> c;
-				nut.pqsel_ = c == 'p' ? 0:1; break;		// "pt "
-			case 12: ss >> nut.pq_[NewT::P]; break;		// "px "
-			case 13: ss >> nut.pq_[NewT::Q]; break;		// "qx "
-			case 14: return is;
-			default: throw;
-			}
+			if(carry > 1 || g0 > 15 || g1 > 15 || (base != 10 && base != 16) ||
+				status > 0x3FFF || top >= STACK_DEPTH || flags > 0xFF ||
+				p >= REG_SIZE || q >= REG_SIZE || (selected != 'p' && selected != 'q'))
+				break;
+			nut.a_ = a; nut.b_ = b; nut.c_ = c; nut.m_ = m; nut.n_ = n;
+			nut.carry_ = carry; nut.g_[0] = g0; nut.g_[1] = g1;
+			nut.numbase_ = base; nut.st_ = status; nut.stacktop_ = top;
+			nut.fo_ = flags; nut.p(p); nut.q(q); nut.pqsel_ = selected == 'q';
+			memcpy(nut.stack_, stack, sizeof stack);
+			return is;
 		}
-	}while(is);
+		if(name == "cy") row >> carry;
+		else if(name == "ra") row >> a;
+		else if(name == "rb") row >> b;
+		else if(name == "rc") row >> c;
+		else if(name == "rm") row >> m;
+		else if(name == "rn") row >> n;
+		else if(name == "rg") row >> hex >> g0 >> g1;
+		else if(name == "ba") row >> base;
+		else if(name == "st") row >> hex >> status;
+		else if(name == "sp") row >> top >> hex >> stack[0] >> stack[1] >> stack[2] >> stack[3];
+		else if(name == "fo") row >> hex >> flags;
+		else if(name == "pt") row >> selected;
+		else if(name == "px") row >> p;
+		else if(name == "qx") row >> q;
+		else break;
+		if(!row) break;
+	}
+	is.setstate(ios::failbit);
 	return is;
 }
 
 istream& operator >> (istream& is, opcode& o)
 {
-	is >> hex >> setw(3) >> o.val;
-	if(o.val > 0x3FF)
-		cerr << "Opcode 0x" << hex << o.val << " out of range.";
-	o.val &= 0x3FF;
+	unsigned value = 0;
+	if(is >> hex >> value)
+	{
+		if(value > 0x3FF) is.setstate(ios::failbit);
+		else o.val = value;
+	}
 	return is;
 }
 

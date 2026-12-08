@@ -28,54 +28,46 @@ ostream& operator << (ostream& os, const HP41TextDisplay& lcd)
 {
 
 	os << *(const NewTPeriphery*) &lcd << endl
-	   << "st " << dec << 1 /*lcd.status_*/ << endl
+	   << "st " << dec << lcd.status_ << endl
 	   << "ra  " << lcd.lcd_a << endl
 	   << "rb  " << lcd.lcd_b << endl
 	   << "rc  " << lcd.lcd_c << endl
-	   << "an  " << hex << showbase << setw(4) << setfill('0') << lcd.lcd_ann << endl
+	   << "an  " << hex << showbase << lcd.lcd_ann << endl
 	   << "END" << endl;
 	return os;
 }
 
 istream& operator >> (istream& is, HP41TextDisplay& lcd)
 {
-	static const char token[] = {
-		"st "
-		"ra "
-		"rb "
-		"rc "
-		"an "
-		"END"
-	};
-	char buffer[80];
-	char *ptr;
-
-	is >> *(NewTPeriphery*) &lcd;
-
-	while(is){
-		is.getline(buffer, sizeof buffer);
-		ptr = strchr(buffer,' ');
-
-		if(ptr)
-			*ptr++ =0;
-		else
-			ptr = buffer;
-
-		const char *tmp = strstr(token, buffer);
-		stringstream ss(ptr);
-		if(tmp)
-			switch((tmp-token)/3)
-			{
-			case 0: ss >> lcd.status_;break; // "st "
-			case 1: ss >> lcd.lcd_a; break;	// "ra "
-			case 2: ss >> lcd.lcd_b; break;	// "rb "
-			case 3: ss >> lcd.lcd_c; break;	// "rc "
-			case 4: ss >> hex >> showbase >> lcd.lcd_ann; break;	// "an "
-			case 5: return is; // "END"
-			default:  break;
-			}
-	};
-
+	is >> *static_cast<NewTPeriphery*>(&lcd);
+	if(!is) return is;
+	bool status = lcd.status_;
+	Register a(lcd.lcd_a), b(lcd.lcd_b), c(lcd.lcd_c);
+	unsigned annunciators = lcd.lcd_ann;
+	string line;
+	while(getline(is, line))
+	{
+		istringstream row(line);
+		string name;
+		if(!(row >> name)) continue;
+		if(name == "END")
+		{
+			if(annunciators > 0xFFF) break;
+			for(unsigned i = 0; i < HP41TextDisplay::DSIZE; ++i)
+				if(c.get(i) > 1) { is.setstate(ios::failbit); return is; }
+			lcd.status_ = status; lcd.lcd_a = a; lcd.lcd_b = b; lcd.lcd_c = c;
+			lcd.lcd_ann = annunciators;
+			return is;
+		}
+		if(name == "st") row >> status;
+		else if(name == "ra") row >> a;
+		else if(name == "rb") row >> b;
+		else if(name == "rc") row >> c;
+		else if(name == "an") row >> hex >> annunciators;
+		else break;
+		if(!row) break;
+	}
+	is.setstate(ios::failbit);
 	return is;
 }
 
@@ -372,7 +364,8 @@ void HP41TextDisplay::show(void)
 //			  << ", x=" << lcd_ann
 //			  << std::endl;
 
-	emit sig_display(display_to_buf());
+	display_to_buf();
+	emit sig_display(buffer_);
 	emit sig_mode(ann_to_buf());
 }
 
@@ -387,7 +380,7 @@ HP41TextDisplay::ann_t HP41TextDisplay::ann_to_buf(void) const
 
 const unsigned short* HP41TextDisplay::display_to_buf(void) const
 {
-	static unsigned short buf[DSIZE];
+	unsigned short *buf = buffer_.data();
 	int i, b;
 	int row;
 	unsigned tmp;
@@ -398,12 +391,6 @@ const unsigned short* HP41TextDisplay::display_to_buf(void) const
 		{
 			row = (lcd_b.get(i) & 3) | (lcd_c.get(i) << 2); // 0-7
 			tmp =  (row << 4) + lcd_a.get(i);
-
-			if(tmp > 0x3F)
-			{
-				if(tmp > 0x100 && buf[i] < 0x110)
-					tmp -= 0xC0;
-			}
 
 			 buf[b] = tmp + ((lcd_b.get(i) >> 2) << 8);
 		}

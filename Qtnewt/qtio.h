@@ -90,7 +90,7 @@ signals:
 	void sig_onkey(NEWT::keycode_t key);
 private slots:
 
-	void    slot_display(const unsigned short *bin);
+	void    slot_display(NEWT::DisplayBuffer bin);
 	void    slot_mode(NEWT::HP41TextDisplay::ann_t ann);
 	void    slot_schablone(const QPixmap* schablone);
 	void	slot_hpquit(void)
@@ -175,7 +175,7 @@ protected:
 
 	int m_appFontId;
 private:
-	Ui::qtio *ui;
+	std::unique_ptr<Ui::qtio> ui;
 	NEWT::HP41* hp41_;
 
 	QFuture<void> future_;

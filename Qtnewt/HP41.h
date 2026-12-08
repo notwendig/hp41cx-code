@@ -16,10 +16,11 @@
 #include <QThread>
 #include <QBitmap>
 #include <QTimer>
-#include <QSocketNotifier>
 #include <QMap>
 
 #include <fstream>
+#include <atomic>
+#include <memory>
 
 class qtio;
 
@@ -92,7 +93,7 @@ public:
 	HP41(qtio* parent);
 	virtual ~HP41();
 
-	void loadRom(const QString&file) throw();
+	void loadRom(const QString&file);
 	bool loadRam(const QString& file);
 	bool saveRam(const QString& file);
 
@@ -113,7 +114,7 @@ signals:
 protected:
 	void run ();
 
-#if defined(DEBUG) && (defined(DISASS) || defined(REGTRACE))
+#if DEBUG && (defined(DISASS) || defined(REGTRACE))
 	void	trace(bank_t bank, address_t addr) const
 	{
 #ifdef REGTRACE
@@ -129,13 +130,12 @@ protected:
 	const QPixmap *schablone_[3];
 	unsigned curSchablone_;
 
-	static int wakeupFd_[2];
 
 private:
 	qtio* parent_;
-	HP41TextDisplay *hp41txtDipl_;
-	HP41TextHalfDisplay *hp41txtDiplhalfnut_;
-	NewTPhineas *phineas_;
+	std::unique_ptr<HP41TextDisplay> hp41txtDipl_;
+	std::unique_ptr<HP41TextHalfDisplay> hp41txtDiplhalfnut_;
+	std::unique_ptr<NewTPhineas> phineas_;
 
 	// NUN hw interface
 	virtual bool op_DISOFF(const opcode& opc); // DISOFF
@@ -146,21 +146,20 @@ private:
 	virtual bool op_CHKKB(const opcode& opc); // CHKKB
 	virtual bool op_POWOFF(const opcode& opc); // POWOFF
 
-	keycode_t key_;
-	bool      keyf_;
+	std::atomic<keycode_t> key_;
+	std::atomic<bool> keyf_;
 
 	int                 poweron_;
 	pthread_cond_t      cond_;
 	pthread_mutex_t     mutex_;
 	pthread_mutex_t     keymutex_;
 
-	int		run_;
+	std::atomic<bool> run_;
 	int		pow_;
 
 	QString romfile_;
 	QString ramfile_;
 
-	QSocketNotifier *wakeup_;
 
 	void initLabel_();
 	QMap<address_t,const char*> label_;

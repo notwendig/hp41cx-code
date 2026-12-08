@@ -24,7 +24,12 @@
 #include "qtio.h"
 #include "main.h"
 #include <QApplication>
-#include <QtDBus/QtDBus>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDBusError>
+#include <memory>
+#include <exception>
 
 #include <iostream>
 #include <ctype.h>
@@ -88,12 +93,19 @@ int main(int argc, char **argv)
 		 << "OrgDomain:   " << a.organizationDomain().toLocal8Bit().data() << endl
 		 << "Organisation:" << a.organizationName().toLocal8Bit().data() << endl;
 
-	w = new qtio;
+	std::unique_ptr<qtio> window;
+	try { window.reset(new qtio); }
+	catch(const std::exception& error)
+	{
+		cerr << "Start fehlgeschlagen: " << error.what() << endl;
+		return 1;
+	}
+	w = window.get();
 
 	if (!QDBusConnection::sessionBus().registerService(SERVICE_NAME))
 	{
 		cerr << qPrintable(QDBusConnection::sessionBus().lastError().message()) << endl;
-		exit(1);
+		return 1;
 	}
 
 	dbushp41cx dbus;
@@ -101,6 +113,6 @@ int main(int argc, char **argv)
 
 	w->show();
 	cout << endl;
-	a.exec();
+	return a.exec();
 }
 

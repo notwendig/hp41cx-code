@@ -12,16 +12,18 @@
 #include <fstream>
 #include <unistd.h>
 #include <QCoreApplication>
-#include <QProcessEnvironment>
 #include <cstring>
-#include <sys/types.h> /* See NOTES */
-#include <sys/socket.h>
-
+#include <sstream>
+#include <stdexcept>
+#include <QDir>
+#include <QFile>
+#include <QSaveFile>
+#include <QScopeGuard>
 
 namespace NEWT
 {
 
-#if defined(DEBUG) && defined(OPCTRACE)
+#if DEBUG && defined(OPCTRACE)
 #define TRACE(opc) ___TRACE _t_(opc,__FUNCTION__, this)
 #define FUCTRACE  TRACE(opc)
 #else
@@ -31,7 +33,6 @@ namespace NEWT
 
 using namespace std;
 
-int HP41::wakeupFd_[2] = {0,0};
 
 HP41::HP41(qtio* parent)
 	:NewT()
@@ -46,17 +47,14 @@ HP41::HP41(qtio* parent)
 	,cond_(PTHREAD_COND_INITIALIZER)
 	,mutex_(PTHREAD_MUTEX_INITIALIZER)
 	,keymutex_(PTHREAD_MUTEX_INITIALIZER)
+	,run_(true)
 #ifdef 	TRACEFILE
 	,traceout(TRACEFILE)
 #endif
 {
-	QProcessEnvironment env(QProcessEnvironment::systemEnvironment ());
-	QString home = env.value ( QString("HOME"), QString("~/"));
+	QString home = QDir::homePath();
 	QString aname = QCoreApplication::applicationName ();
-#ifdef DEBUG
-    aname.chop(1); // remov d at end of name
-#endif
-    romfile_ = home + "/." + aname + "_rom";
+	romfile_ = home + "/." + aname + "_rom";
 	ramfile_ = home + "/." + aname + "_ram";
 
 	addRam((NEWT::address_t)0x000, 16);		/* status registers */
@@ -70,29 +68,25 @@ HP41::HP41(qtio* parent)
 	addRom(Bank1, 0x5000, 0x1000);	// 0-5000-5FFF TIMER-2C
 	addRom(Bank2, 0x5000, 0x1000);	// 1-5000-5FFF FUNS5-2D
 
-	addDev((NEWT::address_t)NEWT::PF_DISPLAY, hp41txtDipl_);
+	addDev((NEWT::address_t)NEWT::PF_DISPLAY, hp41txtDipl_.get());
 //	addDev((NEWT::address_t)NEWT::PF_HNDDISPLAY, hp41txtDiplhalfnut_);
-	addDev((NEWT::address_t)NEWT::PF_TIMER, phineas_);
+	addDev((NEWT::address_t)NEWT::PF_TIMER, phineas_.get());
 
 	loadRom(romfile_);
-	loadRam(ramfile_);
+	if(QFile::exists(ramfile_) && !loadRam(ramfile_))
+		throw runtime_error("Ungueltiger gespeicherter Rechnerzustand: " + ramfile_.toStdString());
 
 	qRegisterMetaType<NEWT::HP41TextDisplay::ann_t>("NEWT::HP41TextDisplay::ann_t");
-	qRegisterMetaType<const unsigned short*>("const unsigned short*");
+	qRegisterMetaType<NEWT::DisplayBuffer>("NEWT::DisplayBuffer");
 	qRegisterMetaType<const QBitmap*>("const QBitmap*");
 
-	int res = ::socketpair(AF_UNIX, SOCK_STREAM, 0, wakeupFd_);
-	if(res)
-		perror("socket");
-	wakeup_ = new QSocketNotifier(wakeupFd_[1], QSocketNotifier::Read, this);
-
-
-	connect(wakeup_, SIGNAL(activated(int)), this, SLOT(slot_clock()));
-
-	connect(hp41txtDipl_,SIGNAL(sig_display(const unsigned short*)),parent,SLOT(slot_display(const unsigned short*)));
-	connect(hp41txtDipl_,SIGNAL(sig_mode(NEWT::HP41TextDisplay::ann_t)),parent,SLOT(slot_mode(NEWT::HP41TextDisplay::ann_t)));
-	connect(this,SIGNAL(sig_schablone(const QPixmap*)),parent,SLOT(slot_schablone(const QPixmap*)));
-	connect(this,SIGNAL(sig_hpquit()),parent,SLOT(slot_hpquit()));
+	if(parent)
+	{
+		connect(hp41txtDipl_.get(),SIGNAL(sig_display(NEWT::DisplayBuffer)),parent,SLOT(slot_display(NEWT::DisplayBuffer)));
+		connect(hp41txtDipl_.get(),SIGNAL(sig_mode(NEWT::HP41TextDisplay::ann_t)),parent,SLOT(slot_mode(NEWT::HP41TextDisplay::ann_t)));
+		connect(this,SIGNAL(sig_schablone(const QPixmap*)),parent,SLOT(slot_schablone(const QPixmap*)));
+		connect(this,SIGNAL(sig_hpquit()),parent,SLOT(slot_hpquit()));
+	}
 
 	schablone_[0] = 0;
 	for(int i = 1; i < 3; i++)
@@ -102,7 +96,7 @@ HP41::HP41(qtio* parent)
 
 	QSettings settings;
 	settings.beginGroup("HP41");
-	curSchablone_ = settings.value("schablone",0).toUInt();
+	curSchablone_ = settings.value("schablone",0).toUInt() % 3;
 	settings.endGroup();
 	initLabel_();
 	emit sig_schablone(schablone_[curSchablone_]);
@@ -110,17 +104,20 @@ HP41::HP41(qtio* parent)
 
 HP41::~HP41()
 {
-	if(isRunning())
-		quit();
+	run_ = false;
+	poweron();
+	wait();
+	for(int i = 1; i < 3; ++i) delete schablone_[i];
+	pthread_cond_destroy(&cond_);
+	pthread_mutex_destroy(&mutex_);
+	pthread_mutex_destroy(&keymutex_);
 }
 
 void HP41::run ()
 {
 	pc_ = 0;
-	run_= 1;
 	cerr << "POWERON";
 	do {
-		QCoreApplication::processEvents();
 		step();
 		usleep(10);
 	} while (run_);
@@ -176,7 +173,7 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 #pragma GCC diagnostic pop
 
 	pthread_mutex_lock(&keymutex_);
-	key_ = (NEWT::keycode_t)(key_ | key);
+	key_ = key;
 	keyf_= true;
 	pthread_mutex_unlock(&keymutex_);
 	poweron();
@@ -189,69 +186,66 @@ void HP41::slot_setclock(bool checked)
 		phineas_->set2host();
 }
 
-
 bool HP41::loadRam(const QString& file)
 {
-	bool ok = false;
-	char buffer[80];
-    ifstream f(file.toLatin1().constData());
-
-	if(f)
+	if(isRunning()) return false;
+	ifstream f(QFile::encodeName(file).constData());
+	if(!f) return false;
+	// Restore all devices if a later section is invalid, not just the RAM map.
+	ostringstream coreState, lcdState, timerState;
+	coreState << *static_cast<NewT*>(this);
+	lcdState << *hp41txtDipl_;
+	timerState << *phineas_;
+	auto rollback = qScopeGuard([&] {
+		istringstream core(coreState.str()), lcd(lcdState.str()), timer(timerState.str());
+		core >> *static_cast<NewT*>(this);
+		lcd >> *hp41txtDipl_;
+		timer >> *phineas_;
+	});
+	unsigned sections = 0;
+	auto memory = ram_;
+	for(auto &entry : memory) entry.second = 0;
+	string line;
+	while(getline(f, line))
 	{
-		while(f) {
-			f.getline(buffer,sizeof buffer);
-			int n  = strlen(buffer);
-			if(n == 3 && !strcasecmp(buffer, "RAM"))
+		if(line.empty()) continue;
+		if(line == "RAM")
+		{
+			sections |= 8;
+			bool end = false;
+			while(getline(f, line))
 			{
-				address_t addr;
-				regvalue_t val;
-
-				while(f)
-				{
-					f >> hex >> showbase >> addr
-					  >> hex >> showbase >> val;
-					if( f.fail())
-					{
-						char tmp[4];
-						f.clear();
-						f.getline(tmp,3);
-						if(!f || !strcasecmp(tmp,"END"))
-							throw;
-						break;
-					}
-					ram_.at(addr) = val;
-				}
+				if(line == "END") { end = true; break; }
+				istringstream row(line);
+				unsigned addr = 0;
+				regvalue_t value = 0;
+				if(!(row >> hex >> addr >> value) || addr > 0xFFFF ||
+					value > Register::MAX_REG || ram_.find(addr) == ram_.end())
+					return false;
+				memory.at(addr) = value;
 			}
-			else if(n == 8 && !strcasecmp("NUT-CORE", buffer))
-			{
-				f >> *(NewT*) this;
-			}
-			else if(n == 7 && !strcasecmp("NUT-LCD", buffer))
-			{
-				f >> *hp41txtDipl_;
-			}
-			else if(n == 11 && !strcasecmp("NUT-LCDHALF", buffer))
-			{
-				f >> *hp41txtDiplhalfnut_;
-			}
-			else if(n == 7 && !strcasecmp("PHINEAS", buffer))
-			{
-				f >> *phineas_;
-			}
+			if(!end) return false;
 		}
+		else if(line == "NUT-CORE") { sections |= 1; f >> *static_cast<NewT*>(this); }
+		else if(line == "NUT-LCD") { sections |= 2; f >> *hp41txtDipl_; }
+		else if(line == "NUT-LCDHALF") f >> *hp41txtDiplhalfnut_;
+		else if(line == "PHINEAS") { sections |= 4; f >> *phineas_; }
+		else return false;
+		if(f.fail()) return false;
 	}
-
-	f.close();
-	return ok;
+	if(f.bad() || sections != 15) return false;
+	ram_.swap(memory);
+	rollback.dismiss();
+	return true;
 }
 
 bool HP41::saveRam(const QString&file)
 {
-    ofstream f(file.toLatin1().constData());
+	if(isRunning() && QThread::currentThread() != this) return false;
+	QSaveFile output(file);
+	if(!output.open(QIODevice::WriteOnly)) return false;
+	ostringstream f;
 	hram_t it;
-
-	if (!f)
-		return false;
 
 	f << "NUT-CORE" << endl
 	  << *(NewT*)this << endl;
@@ -274,59 +268,50 @@ bool HP41::saveRam(const QString&file)
 	}
 	f << "END" << endl << endl;
 
-	f.close();
-	return true;
+	const string data = f.str();
+	return output.write(data.data(), data.size()) == qint64(data.size()) && output.commit();
 }
 
-
-void HP41::loadRom(const QString& file) throw()
+void HP41::loadRom(const QString& file)
 {
-
-    opcode code;
-    address_t addr, bank, page;
-
-    ifstream f(file.toLatin1().constData());
-    map<address_t, opcode>::iterator it;
-
-    if(!f)
-    {
-        cerr << "Rom-file " << file.data() << " can't open for reading." << endl;
-        throw;
-    }
-
-    while(f)
-    {
-        char c;
-        f >> skipws;
-        c = f.get();
-        if( !f.eof() && c != '#')
-        {
-            f.unget();
-            f >> skipws >> hex >> bank >> skipws >> page >> skipws >> addr >> skipws >> code;
-            if(f && (unsigned)code <= 0x3FF && bank < MAX_BANK && page < MAX_PAGE && addr < PAGESIZE)
-            {
-                it = rom_[page][bank].find(addr);
-                if( it != rom_[page][bank].end()) // check rom installed
-                {
-                    rom_[page][bank][addr] = code;
-                }
-                else
-                {
-                    cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") does not exist";
-                    throw;
-                }
-            }
-            else
-                if(f.eof())
-                    break;
-                else
-                {
-                    cerr << file.data() << "Rom (bank " << bank << ", addr " << addr << ") syntax error";
-                    throw;
-                }
-        }
-        f.ignore ( numeric_limits<streamsize>::max(), '\n');
-    }
+	if(isRunning()) throw runtime_error("ROM kann nur bei gestopptem Prozessor geladen werden");
+	QFile input(file);
+	QByteArray data;
+	if(input.exists())
+	{
+		if(!input.open(QIODevice::ReadOnly))
+			throw runtime_error("ROM-Datei kann nicht gelesen werden: " + file.toStdString());
+		data = input.readAll();
+	}
+	else
+	{
+		const char *files[] = {"NUTCX.HEX", "XFUNS3-2D.HEX", "TIME-2C.HEX", "XFUNS5-2D.HEX"};
+		for(const char *name : files)
+		{
+			QFile firmware(QString(":/roms/") + name);
+			if(!firmware.open(QIODevice::ReadOnly))
+				throw runtime_error("Mitgelieferte Firmware fehlt");
+			data += firmware.readAll();
+			data += '\n';
+		}
+	}
+	istringstream firmware(data.toStdString());
+	string line;
+	unsigned count = 0;
+	while(getline(firmware, line))
+	{
+		if(line.find_first_not_of(" \t\r") == string::npos) continue;
+		if(line[line.find_first_not_of(" \t\r")] == '#') continue;
+		istringstream row(line);
+		unsigned bank, page, addr, code;
+		if(!(row >> hex >> bank >> page >> addr >> code) || code > 0x3FF ||
+			bank >= MAX_BANK || page >= MAX_PAGE || addr >= PAGESIZE ||
+			rom_[page][bank].find(addr) == rom_[page][bank].end())
+			throw runtime_error("Ungueltige ROM-Zeile: " + line);
+		rom_[page][bank][addr] = opcode(code);
+		++count;
+	}
+	if(!count) throw runtime_error("ROM-Datei ist leer");
 }
 
 void HP41::addDev(address_t addr, NewTPeriphery* dev)
@@ -364,27 +349,16 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	struct timespec timeToWait;
 	pc_ = 0;
 
-	if(key_ == HPK_NONE && run_)
+	pthread_mutex_lock(&mutex_);
+	while(key_ == HPK_NONE && run_ && !poweron_)
 	{
-//		qDebug() << ";SLEEP" << endl;
-		do {
 		timeToWait.tv_sec = time(NULL) + 11*60;
-		timeToWait.tv_nsec = 0ULL;
-
-		pthread_mutex_lock(&mutex_);
+		timeToWait.tv_nsec = 0;
 		rc = pthread_cond_timedwait(&cond_, &mutex_, &timeToWait);
-
-		if(rc == ETIMEDOUT)
-		{
-//			qDebug() << "DEEPSLEEP";
-			hp41txtDipl_->off();
-		}
-
-		pthread_mutex_unlock(&mutex_);
-
-		} while( rc == ETIMEDOUT);
-//		qDebug() << "RUNNING";
+		if(rc == ETIMEDOUT) hp41txtDipl_->off();
 	}
+	poweron_ = 0;
+	pthread_mutex_unlock(&mutex_);
 
 	return false;
 }
@@ -405,13 +379,12 @@ bool HP41::op_DISTOG(const opcode& opc)
 	return false;
 }
 
-
 bool HP41:: op_C_equ_KEYS(const opcode& opc) // C=KEYS
 {
 	FUCTRACE;
 	yieldCurrentThread();
 	pthread_mutex_lock(&keymutex_);
-	c_.set(3,4,key_);
+	c_.set(3,4,key_.load());
 	pthread_mutex_unlock(&keymutex_);
 	return false;
 }
@@ -420,7 +393,7 @@ bool HP41:: op_GOKEYS(const opcode& opc) // GOKEYS
 {
 	FUCTRACE;
 	pthread_mutex_lock(&keymutex_);
-	pc_ = (pc_ & ~0xFF ) | key_;
+	pc_ = (pc_ & ~0xFF ) | key_.load();
 	pthread_mutex_unlock(&keymutex_);
 	return false;
 }

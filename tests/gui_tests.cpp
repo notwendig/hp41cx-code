@@ -1,0 +1,257 @@
+#include "qtio.h"
+#include <QtTest/QtTest>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QFile>
+#include <QDir>
+#include <QAction>
+#include <QTimer>
+#include <sstream>
+
+using namespace NEWT;
+
+class TestWindow : public qtio
+{
+public:
+	bool hasOverlay() const { return m_bmap_schablone!=nullptr; }
+	QString modeText() const { return m_modeDisplay; }
+	QMenu* menu() const { return ctmenu; }
+	QString displayText() const
+	{
+		QString text;
+		for(unsigned short value : m_binDisplay)
+		{
+			unsigned character = value & 0xFF;
+			text += QChar(character < 0x20 ? character + 0x40 : character);
+			if(value >> 8) text += '.';
+		}
+		return text.trimmed();
+	}
+};
+
+class GuiTests : public QObject
+{
+	Q_OBJECT
+private slots:
+	void init()
+	{
+		// HOME is created exclusively for this executable in main().
+		QFile::remove(QDir::homePath()+"/.qtnewt_ram");
+		QSettings settings; settings.clear();
+	}
+	void keyboardMappings_data()
+	{
+		QTest::addColumn<int>("key"); QTest::addColumn<int>("modifiers"); QTest::addColumn<int>("expected");
+		const std::pair<int,keycode_t> letters[]={{Qt::Key_A,HPK_A},{Qt::Key_B,HPK_B},{Qt::Key_C,HPK_C},
+			{Qt::Key_D,HPK_D},{Qt::Key_E,HPK_E},{Qt::Key_F,HPK_F},{Qt::Key_G,HPK_G},{Qt::Key_H,HPK_H},
+			{Qt::Key_I,HPK_I},{Qt::Key_J,HPK_J},{Qt::Key_K,HPK_K},{Qt::Key_L,HPK_L},{Qt::Key_M,HPK_M},
+			{Qt::Key_N,HPK_N},{Qt::Key_O,HPK_O},{Qt::Key_P,HPK_P},{Qt::Key_Q,HPK_Q},{Qt::Key_R,HPK_R},
+			{Qt::Key_S,HPK_S},{Qt::Key_T,HPK_T},{Qt::Key_U,HPK_U},{Qt::Key_V,HPK_V},{Qt::Key_W,HPK_W},
+			{Qt::Key_X,HPK_X},{Qt::Key_Y,HPK_Y},{Qt::Key_Z,HPK_Z}};
+		for(auto [key,expected] : letters)
+			QTest::addRow("letter-%c",key) << key << 0 << int(expected);
+		const std::pair<int,keycode_t> special[]={{Qt::Key_Escape,HPK_ESC},{Qt::Key_Enter,HPK_N},
+			{Qt::Key_Return,HPK_N},{Qt::Key_Backspace,HPK_BACK},{Qt::Key_Delete,HPK_BACK},{Qt::Key_0,HPK_SPC},
+			{Qt::Key_1,HPK_Z},{Qt::Key_2,HPK_EQU},{Qt::Key_3,HPK_QUE},{Qt::Key_4,HPK_V},{Qt::Key_5,HPK_W},
+			{Qt::Key_6,HPK_X},{Qt::Key_7,HPK_R},{Qt::Key_8,HPK_S},{Qt::Key_9,HPK_T},
+			{Qt::Key_Minus,HPK_Q},{Qt::Key_Plus,HPK_U},{Qt::Key_Asterisk,HPK_Y},{Qt::Key_Slash,HPK_DIV},
+			{Qt::Key_Colon,HPK_DIV},{Qt::Key_Comma,HPK_DOT},{Qt::Key_Period,HPK_DOT},{Qt::Key_Space,HPK_SPC},
+			{Qt::Key_Equal,HPK_EQU},{Qt::Key_Question,HPK_QUE},{Qt::Key_Shift,HPK_2nd}};
+		for(auto [key,expected] : special) QTest::addRow("special-%x",key) << key << 0 << int(expected);
+		for(auto [key,expected] : {std::pair{int(Qt::Key_A),HPK_ALPHA},std::pair{int(Qt::Key_O),HPK_ON},
+			std::pair{int(Qt::Key_P),HPK_PRGM},std::pair{int(Qt::Key_U),HPK_USER}})
+			QTest::addRow("control-%c",key) << key << int(Qt::ControlModifier) << int(expected);
+	}
+	void keyboardMappings()
+	{
+		QFETCH(int,key); QFETCH(int,modifiers); QFETCH(int,expected);
+		qtio window;
+		// Check the public input signal independently of CPU scanning speed.
+		QObject::disconnect(&window,SIGNAL(sig_onkey(NEWT::keycode_t)),nullptr,nullptr);
+		QSignalSpy keys(&window,&qtio::sig_onkey);
+		QKeyEvent press(QEvent::KeyPress,key,Qt::KeyboardModifiers(modifiers));
+		QApplication::sendEvent(&window,&press); QCOMPARE(keys.size(),1);
+		QCOMPARE(int(keys[0][0].value<keycode_t>()),expected); QVERIFY(press.isAccepted());
+		QKeyEvent release(QEvent::KeyRelease,key,Qt::KeyboardModifiers(modifiers));
+		QApplication::sendEvent(&window,&release); QCOMPARE(keys.size(),2);
+		QCOMPARE(keys[1][0].value<keycode_t>(),HPK_NONE);
+	}
+	void ignoredKeysAndAutoRepeat()
+	{
+		qtio window; QSignalSpy keys(&window,&qtio::sig_onkey);
+		QKeyEvent unknown(QEvent::KeyPress,Qt::Key_F12,Qt::NoModifier);
+		QApplication::sendEvent(&window,&unknown); QVERIFY(!unknown.isAccepted()); QVERIFY(keys.isEmpty());
+		for(QEvent::Type type : {QEvent::KeyPress,QEvent::KeyRelease})
+		{
+			QKeyEvent repeated(type,Qt::Key_2,Qt::NoModifier,"2",true);
+			QApplication::sendEvent(&window,&repeated);
+		}
+		QVERIFY(keys.isEmpty());
+	}
+	void mouseDraggingAndPainting()
+	{
+		TestWindow window; window.show(); QTest::qWait(20);
+		QVERIFY(!window.findKey(QPoint(0,400)));
+		QSignalSpy keys(&window,&qtio::sig_onkey);
+		QTest::mousePress(&window,Qt::LeftButton,Qt::NoModifier,QPoint(60,140));
+		QVERIFY(window.findPressedKey()); window.repaint();
+		QMouseEvent leave(QEvent::MouseMove,QPointF(5,400),window.mapToGlobal(QPoint(5,400)),
+			Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
+		QApplication::sendEvent(&window,&leave);
+		QVERIFY(!window.findPressedKey()); QCOMPARE(keys.last()[0].value<keycode_t>(),HPK_NONE);
+		QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(5,400));
+		QPoint origin=window.pos();
+		QTest::mousePress(&window,Qt::LeftButton,Qt::NoModifier,QPoint(10,400));
+		QMouseEvent drag(QEvent::MouseMove,QPointF(20,410),window.mapToGlobal(QPoint(20,410)),
+			Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
+		QApplication::sendEvent(&window,&drag); QCOMPARE(window.pos(),origin+QPoint(10,10));
+		QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(20,410));
+		QVERIFY(!window.grab().isNull());
+	}
+	void overlaysModeAndContextMenu()
+	{
+		TestWindow window; window.show(); QVERIFY(!window.hasOverlay());
+		for(unsigned i=0;i<3;++i)
+		{
+			QTest::mousePress(&window,Qt::LeftButton,Qt::NoModifier,QPoint(210,160));
+			QCOMPARE(window.hasOverlay(),i!=2); window.repaint();
+			QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(210,160));
+		}
+		for(unsigned mask : {0xFFFU,0U})
+		{
+			QVERIFY(QMetaObject::invokeMethod(&window,"slot_mode",Qt::DirectConnection,
+				Q_ARG(NEWT::HP41TextDisplay::ann_t,HP41TextDisplay::ann_t(mask))));
+			QCOMPARE(window.modeText().contains("ALPHA"),mask!=0);
+			QCOMPARE(window.modeText().contains("BAT"),mask!=0);
+			window.repaint();
+		}
+		for(unsigned punctuation=0;punctuation<4;++punctuation)
+		{
+			DisplayBuffer data; data.fill((punctuation<<8)|1);
+			QVERIFY(QMetaObject::invokeMethod(&window,"slot_display",Qt::DirectConnection,Q_ARG(NEWT::DisplayBuffer,data)));
+			window.repaint();
+		}
+		QAction *clock=window.menu()->actions().first(); QSignalSpy triggered(clock,&QAction::triggered);
+		clock->trigger(); QCOMPARE(triggered.size(),1);
+		QTimer::singleShot(20,window.menu(),&QMenu::close);
+		QContextMenuEvent context(QContextMenuEvent::Mouse,QPoint(10,400),window.mapToGlobal(QPoint(10,400)));
+		QApplication::sendEvent(&window,&context);
+		QVERIFY(!window.menu()->isVisible());
+		QVERIFY(QMetaObject::invokeMethod(&window,"slot_ontop",Qt::DirectConnection));
+	}
+	void displayStateRoundTrip()
+	{
+		HP41TextDisplay display(0xFD, 1), restored(0xFD, 1);
+		display.set(0, Register(0x123456789ABC));
+		display.set(0x10, Register(0xABC));
+		display.off();
+		std::ostringstream saved; saved << display;
+		std::istringstream input(saved.str()); input >> restored;
+		QVERIFY(bool(input));
+		std::ostringstream actual; actual << restored;
+		QCOMPARE(actual.str(), saved.str());
+		QVERIFY(!restored.status());
+		std::istringstream corrupt("addr=0x00fd, size=1\nrc ffffffffffffff\nEND\n");
+		corrupt >> restored;
+		QVERIFY(corrupt.fail());
+	}
+	void queuedDisplayCopiesItsData()
+	{
+		qRegisterMetaType<DisplayBuffer>("NEWT::DisplayBuffer");
+		HP41TextDisplay display(0xFD, 1);
+		QList<DisplayBuffer> received;
+		connect(&display, &HP41TextDisplay::sig_display, this,
+			[&received](DisplayBuffer buffer) { received.append(buffer); }, Qt::QueuedConnection);
+		display.set(0, Register(0x111111111111));
+		display.set(0, Register(0x222222222222));
+		QCoreApplication::processEvents();
+		QCOMPARE(received.size(), 2);
+		QCOMPARE(received[0][0], 1);
+		QCOMPARE(received[1][0], 2);
+	}
+	void firmwareAndStateFiles()
+	{
+		HP41 machine(nullptr);
+		QTemporaryDir directory;
+		QVERIFY(directory.isValid());
+		QString file = directory.filePath("zustand-ä.ram");
+		QVERIFY(machine.saveRam(file));
+		QVERIFY(machine.loadRam(file));
+		QFile invalid(file);
+		QVERIFY(invalid.open(QIODevice::WriteOnly | QIODevice::Truncate));
+		invalid.write("RAM\nffff 1\nEND\n"); invalid.close();
+		QVERIFY(!machine.loadRam(file));
+		QVERIFY(invalid.open(QIODevice::WriteOnly | QIODevice::Truncate));
+		invalid.close();
+		QVERIFY(!machine.loadRam(file));
+		QVERIFY(invalid.open(QIODevice::WriteOnly | QIODevice::Truncate));
+		invalid.write("ROM FEHLER\n"); invalid.close();
+		QVERIFY_EXCEPTION_THROWN(machine.loadRom(file), std::runtime_error);
+	}
+	void mouseReleaseAndShutdown()
+	{
+		qtio window;
+		window.show();
+		QSignalSpy keys(&window, &qtio::sig_onkey);
+		QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, QPoint(60, 140));
+		QVERIFY(window.findPressedKey());
+		QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, QPoint(5, 400));
+		QVERIFY(!window.findPressedKey());
+		QVERIFY(keys.size() >= 2);
+		QCOMPARE(keys.last().at(0).value<keycode_t>(), HPK_NONE);
+		QTest::qWait(300);
+		// Even unsupported LCD codes must not index beyond the segment table.
+		DisplayBuffer unsupported; unsupported.fill(0x7F);
+		QVERIFY(QMetaObject::invokeMethod(&window, "slot_display", Qt::DirectConnection,
+			Q_ARG(NEWT::DisplayBuffer, unsupported)));
+		window.repaint();
+	}
+	void calculatorArithmetic_data()
+	{
+		QTest::addColumn<QList<int>>("sequence"); QTest::addColumn<double>("expected");
+		QTest::newRow("addition") << QList<int>{Qt::Key_2,Qt::Key_Return,Qt::Key_3,Qt::Key_Plus} << 5.0;
+		QTest::newRow("subtraction") << QList<int>{Qt::Key_9,Qt::Key_Return,Qt::Key_4,Qt::Key_Minus} << 5.0;
+		QTest::newRow("multiplication") << QList<int>{Qt::Key_6,Qt::Key_Return,Qt::Key_7,Qt::Key_Asterisk} << 42.0;
+		QTest::newRow("division") << QList<int>{Qt::Key_8,Qt::Key_Return,Qt::Key_2,Qt::Key_Slash} << 4.0;
+		QTest::newRow("square-root") << QList<int>{Qt::Key_9,Qt::Key_C} << 3.0;
+		QTest::newRow("reciprocal") << QList<int>{Qt::Key_4,Qt::Key_B} << 0.25;
+		QTest::newRow("negative") << QList<int>{Qt::Key_5,Qt::Key_O} << -5.0;
+		QTest::newRow("decimal") << QList<int>{Qt::Key_1,Qt::Key_Period,Qt::Key_5,Qt::Key_Return,Qt::Key_2,Qt::Key_Asterisk} << 3.0;
+		QTest::newRow("stack-swap") << QList<int>{Qt::Key_2,Qt::Key_Return,Qt::Key_8,Qt::Key_F,Qt::Key_Slash} << 4.0;
+		QTest::newRow("logarithm") << QList<int>{Qt::Key_1,Qt::Key_0,Qt::Key_D} << 1.0;
+	}
+	void calculatorArithmetic()
+	{
+		QFETCH(QList<int>,sequence); QFETCH(double,expected);
+		TestWindow window;
+		window.show();
+		QTest::qWait(400);
+		auto press = [&window](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier)
+		{
+			QTest::keyPress(&window, key, modifiers);
+			QTest::qWait(80);
+			QTest::keyRelease(&window, key, modifiers);
+			QTest::qWait(200);
+		};
+		press(Qt::Key_O, Qt::ControlModifier);
+		press(Qt::Key_Backspace);
+		for(int key : sequence) press(Qt::Key(key));
+		auto result = [&window]() { bool ok=false; double value=QString(window.displayText()).remove('_').toDouble(&ok); return ok?value:1e100; };
+		QTRY_VERIFY2_WITH_TIMEOUT(std::abs(result()-expected)<0.00005,qPrintable(window.displayText()),5000);
+	}
+};
+
+int main(int argc, char **argv)
+{
+	QTemporaryDir home;
+	if(!home.isValid()) return 1;
+	qputenv("HOME", home.path().toUtf8());
+	qputenv("XDG_CONFIG_HOME", home.path().toUtf8());
+	QApplication app(argc, argv);
+	app.setApplicationName("qtnewt");
+	app.setOrganizationName("HP41CXTests");
+	GuiTests tests;
+	return QTest::qExec(&tests, argc, argv);
+}
+
+#include "gui_tests.moc"

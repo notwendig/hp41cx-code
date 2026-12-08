@@ -1,0 +1,152 @@
+# HP-41CX / QtNewT 2.0.0
+
+[English](README.md) · [Testsuite](tests/README.md) · [Versionsänderungen](CHANGELOG.md)
+
+Ein HP-41CX-Taschenrechner-Emulator für Linux mit C++-NUT-Prozessorkern,
+Phineas-Timer, Qt-Oberfläche, eingebundener Firmware und Befehlstabellenprogramm.
+
+## Voraussetzungen
+
+- Linux, ein C++20-Compiler und CMake ab 3.21.
+- Qt ab 6.11 innerhalb von Qt 6: Entwicklungskomponenten Core, Gui, Widgets und DBus.
+- Tests: Qt Test, Python 3, `dbus-run-session`, `gdbus`, `desktop-file-validate` und `ldd`.
+- Coverage: GCC, ein passendes `gcov` sowie `gcovr`. Python benötigt keine Zusatzpakete.
+
+Geprüft mit GCC 16.2.1 und Qt 6.11.2. Qt 5 und qmake werden nicht mehr unterstützt.
+Der Timer verwendet Linux `timerfd` und POSIX-Schnittstellen.
+
+## Kompilieren und starten
+
+```sh
+git clone ssh://timetube@git.code.sf.net/p/hp41cx/code hp41cx-code
+cd hp41cx-code
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --parallel
+ctest --test-dir build-release --output-on-failure
+./build-release/bin/qtnewt
+```
+
+Für die Entwicklung ein eigenes Verzeichnis und `-DCMAKE_BUILD_TYPE=Debug`
+verwenden. Qt Creator öffnet die `CMakeLists.txt` im Projektstamm. Bei mehreren
+Qt-Installationen `-DCMAKE_PREFIX_PATH=/pfad/zu/Qt/6.11/gcc_64` ergänzen.
+`-DBUILD_TESTING=OFF` erstellt das Projekt ohne Testabhängigkeiten. Programme
+entstehen unter `build-release/bin/`, die Bibliothek unter `build-release/lib/`.
+Der Build schreibt keine persönlichen Dateien.
+
+Die Oberfläche benötigt eine grafische Sitzung und einen Sitzungs-D-Bus.
+Bei Bedarf `dbus-run-session -- ./build-release/bin/qtnewt` verwenden. Ein zweiter
+Aufruf aktiviert die laufende Instanz. `mkopcmap` gibt vier NUT-Befehlstabellen aus.
+
+## Im Benutzerkonto installieren
+
+```sh
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$HOME/.local" -DCMAKE_INSTALL_LIBDIR=lib
+cmake --build build-release --parallel
+cmake --install build-release
+~/.local/bin/qtnewt
+```
+
+Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.0.0` und
+symbolische Links für ABI 2. Ein relativer Laufzeitsuchpfad findet die Bibliothek;
+`LD_LIBRARY_PATH` ist nicht erforderlich. Version 2 ändert die NewT-ABI.
+Verknüpfte Anwendungen neu kompilieren; die neue Bibliothek nicht als Ersatz
+für eine ältere `libNewT.so.1` einsetzen.
+
+Menüeintrag **HP-41CX** und Symbol liegen unter
+`share/applications/qtnewt.desktop` und `share/pixmaps/hp41cx.png`.
+Für den kurzen Aufruf `qtnewt` muss `~/.local/bin` in `PATH` stehen.
+Optional nach der Installation einen Desktop-Starter anlegen:
+
+```sh
+install -m 755 "$HOME/.local/share/applications/qtnewt.desktop" \
+  "$(xdg-user-dir DESKTOP)/qtnewt.desktop"
+```
+
+Je nach Desktop-Umgebung anschließend **Starten erlauben** oder eine vergleichbare
+Aktion wählen. Das Desktop-Verzeichnis kann ein eigener Pfad sein. CMake mit dem
+endgültigen Präfix konfigurieren: Der Menüeintrag enthält absolute Programm- und
+Symbolpfade.
+
+## Bedienung
+
+Rechnertasten anklicken. Zum Verschieben einen freien Fensterbereich ziehen;
+der Modul-/Schablonenbereich schaltet die Schablonen weiter. Das Kontextmenü
+bietet **Set Clock from host** zur Übernahme der Rechnerzeit. Escape oder der
+kleine Schließen-Bereich speichert den Zustand und beendet das Programm.
+
+| Computertaste | Rechneraktion |
+| --- | --- |
+| `0`–`9`, `+`, `-`, `*`, `/` | Zahlen und Grundrechenarten |
+| Return / Eingabe am Ziffernblock | ENTER |
+| Punkt / Komma | Dezimaltrennzeichen |
+| Rücktaste / Entf | Rückpfeil |
+| Umschalt | Umschalttaste des Rechners |
+| Strg+O | ON |
+| Strg+A / Strg+P / Strg+U | ALPHA / PRGM / USER |
+
+Buchstaben entsprechen physischen Rechnertasten. Beispiele: `B` Kehrwert,
+`C` Quadratwurzel, `D` Logarithmus, `F` X/Y-Tausch, `H`/`I`/`J` sin/cos/tan,
+`N` ENTER, `O` CHS, `P` EEX, `Q` Minus und `U` Plus. Dies sind physische
+Tastenzuordnungen und keine direkten ALPHA-Kommandos.
+Beispiel: `2`, Return, `3`, `+` berechnet 5.
+
+## Firmware, Zustand und Wiederherstellung
+
+Die vier Dateien aus `roms/` sind als Qt-Ressourcen eingebunden. Eine persönliche
+`~/.qtnewt_rom` hat Vorrang; andernfalls ist keine externe ROM-Datei erforderlich.
+Build und Installation erzeugen oder überschreiben keine persönliche ROM-Datei.
+Siehe [ROM-Format und Reihenfolge](roms/README.TXT).
+
+Reguläres Beenden speichert Prozessor, Anzeige, Timer und RAM atomar in
+`~/.qtnewt_ram`. Ungültige Dateien führen zu einer Fehlermeldung. Ein ausdrücklich
+aufgerufener fehlgeschlagener Ladevorgang stellt den bisherigen Zustand wieder
+her. `QSettings` speichert Fensterposition und Schablone. Ein umbenanntes Programm
+verwendet auch einen anderen Standardnamen für ROM und Zustand.
+
+Scheitert der Start an einer persönlichen ROM- oder Zustandsdatei, alle Instanzen
+schließen, die genannte Datei sichern und umbenennen, danach neu starten.
+Für einen Speicher-Neustart `~/.qtnewt_ram` sichern und umbenennen. Gespeicherte
+Programme und Berechnungen erscheinen dann nicht im frischen Rechner. Die
+Sicherung bewahrt die bisherigen Daten.
+
+## Tests und Coverage
+
+```sh
+ctest --test-dir build-release --output-on-failure
+ctest --test-dir build-release -L unit --output-on-failure
+cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DHP41_ENABLE_COVERAGE=ON
+cmake --build build-coverage --target coverage --parallel
+```
+
+Zwölf Testgruppen prüfen Register, Befehle, Speicher, Timer, Anzeige,
+Zustandsdateien, Eingabe, Rechenoperationen, Start, D-Bus und temporäre Installation.
+GUI-Tests verwenden `offscreen`; Tests verwenden temporäre Benutzerverzeichnisse
+und eigene D-Bus-Sitzungen. Coverage-Berichte liegen unter
+`build-coverage/coverage/`; unter 90 % Zeilenabdeckung schlägt das Ziel fehl.
+Der Entwicklungsstand erreichte 96,7 % Zeilen- und 57,5 % Zweigabdeckung.
+[Prüfumfang und Grenzen](tests/README.md) sind gesondert dokumentiert.
+
+Sanitizer: einen eigenen Debug-Build mit `-DHP41_ENABLE_SANITIZERS=ON` einrichten.
+Dafür müssen die AddressSanitizer-/UndefinedBehaviorSanitizer-Laufzeitbibliotheken
+des Compilers installiert sein. Auch Valgrind kann die Testprogramme prüfen.
+
+## Struktur und Grenzen
+
+`NewT/` enthält Prozessor, Register, Disassembler und Timer, `Qtnewt/` den Rechner-
+Thread und die Oberfläche. `resources/` enthält Bilder, Schablonen und Firmware;
+`tests/` enthält die Regressionstests.
+
+WROM, CLRDATA, Teile der Peripherie und die Halfnut-Anzeige enthalten weiterhin
+nicht implementiertes Verhalten. Das Bankumschalten ist vereinfacht. Die Tests
+belegen nicht sämtliche physischen ROM-Bankregeln, Langzeitgenauigkeit des Timers,
+alle Erweiterungs-ROMs, jeden Thread-Ablauf oder jede Desktop-Umgebung.
+Coverage ist kein Nachweis vollständiger Rechnerkorrektheit.
+
+## Historie und Hinweise
+
+Die [Versionsänderungen 2.0.0](CHANGELOG.md) beschreiben die Modernisierung.
+Ursprüngliche Autoren- und Lizenzhinweise bleiben in Quelldateien und der
+[historischen README](doc/README.legacy.md) erhalten; diese Version ersetzt sie
+nicht. Ältere PDFs unter `doc/`, einschließlich `Bauanleitung.pdf`, beschreiben
+den historischen Qt-5-/qmake-Stand.

@@ -4,11 +4,13 @@
 
 #include "NewTPhineas.h"
 
-#include "../Qtnewt/HP41.h"
 
 #include <sstream>
 #include <iomanip>
 #include <sys/timerfd.h>
+#include <poll.h>
+#include <system_error>
+#include <cerrno>
 
 namespace NEWT {
 
@@ -27,28 +29,32 @@ NewTPhineas::NewTPhineas(address_t  start, address_t size)
 , clock_reg{0,0}
 , alarm_reg{0,0}
 , timer_scratch{0,0}
-, running_(INITIAL)
+, stopping_(false)
 , info_{-1,HZ10240,0,0}
-, tmutex_( PTHREAD_MUTEX_INITIALIZER)
+
 {
-	make_periodic();
-	pthread_create(&tthread_, 0, handler, this);
+	if(make_periodic() != 0)
+	{
+		int error = errno;
+		if(info_.timer_fd != -1) close(info_.timer_fd);
+		throw std::system_error(error, std::generic_category(), "Phineas timer");
+	}
+	try { tthread_ = std::thread(&NewTPhineas::hptimer, this); }
+	catch(...) { close(info_.timer_fd); throw; }
 }
 
 NewTPhineas::~NewTPhineas()
 {
-	if(running_== RUNNING)
-	{
-		running_ = REQSTOP;
-		while(running_ != STOPPED)
-			usleep(10);
-	}
+	stopping_ = true;
+	if(tthread_.joinable())
+		tthread_.join();
 	if(info_.timer_fd != -1)
 		close(info_.timer_fd);
 }
 
 pstatus_t NewTPhineas::st(bool seldev) const
 {
+	 std::lock_guard<std::recursive_mutex> lock(tmutex_);
 	 return (pstatus_t) (((seldev && (timer_status_ & SET_ALM)) ? ALM:0) |
 				  ((timer_status_ & SET_SER) ? SER:0));
 }
@@ -57,12 +63,13 @@ pstatus_t NewTPhineas::st(bool seldev) const
 regvalue_t NewTPhineas::host_timer(void)
 {
 	struct timeval tv;
-	struct timezone tz;
-	gettimeofday(&tv, &tz);
-	return	25567L * 24 * 360000L  +
-			tv.tv_sec * 100 +
-			tv.tv_usec / 10000L -
-			tz.tz_minuteswest * 6000L;
+	gettimeofday(&tv, nullptr);
+	time_t seconds = tv.tv_sec;
+	struct tm local;
+	localtime_r(&seconds, &local);
+	return 25567ULL * 24 * 360000 +
+		(tv.tv_sec + local.tm_gmtoff) * 100 + tv.tv_usec / 10000;
+
 }
 
 regvalue_t NewTPhineas::bin2bcd(regvalue_t val)
@@ -70,7 +77,7 @@ regvalue_t NewTPhineas::bin2bcd(regvalue_t val)
 	regvalue_t res = 0;
 	int cy = 0;
 
-	for(int i = 0; cy || val; i += 4, val /= 10)
+	for(int i = 0; i < 56 && (cy || val); i += 4, val /= 10)
 	{
 		regvalue_t n = (val % 10) + cy;
 		cy = n / 10;
@@ -83,17 +90,18 @@ regvalue_t NewTPhineas::bin2bcd(regvalue_t val)
 
 const Register& NewTPhineas::get(address_t addr)
 {
+#ifdef PHINEAS_TRACE
 	static const char* const FTXT[2][16] = {
 		// 0      1         2      3      4      5        6     7     8     9     A     B     C     D     E     F
 		{"RTIME","RTIMEST","RALM","RSTS","RSCR","RINTST","???","???","???","???","???","???","???","???","???","???"},
 		{"RTIME","RTIMEST","RALM","RACC","RSCR","RINTST","???","???","???","???","???","???","???","???","???","???"}
 	};
+#endif
 
 	int n = addr & 0xF;
-	static Register c;
+	Register &c = result_;
 
-
-	pthread_mutex_lock(&tmutex_);
+	std::lock_guard<std::recursive_mutex> lock(tmutex_);
 	switch (n)
 	{
 	case 0x0: /* 038: RTIME */
@@ -134,26 +142,31 @@ const Register& NewTPhineas::get(address_t addr)
 		c = 0;
 		break;
 	}
-	pthread_mutex_unlock(&tmutex_);
+
+#ifdef PHINEAS_TRACE
 	clog << endl << "GET PHINEAS[" << TM << "], cmd:" << n << "/" << FTXT[timer_reg_sel][n] << ": c=" << c << ", STAT:" << (PHINEASFLG_t) timer_status_
 		 << endl << *this << endl;
+#endif
 
 	return c;
 }
 
 void  NewTPhineas::set(address_t addr, const Register& c)
 {
+#ifdef PHINEAS_TRACE
 	static const char* const FTXT[2][16] = {
 		// 0     1         2      3      4      5        6     7        8         9         A        B       C       D        E       F
 		{"WTIME","WTIMEST","WALM","WSTS","WSCR","WINTST","???","STPINT","CLRTEST","SETTEST","ALMOFF","ALMON","STOPC","STARTC","SLKTA","SLKTB"},
 		{"WTIME","WTIMEST","WALM","WACC","WSCR","WINTST","???","STPINT","CLRTEST","SETTEST","ALMOFF","ALMON","STOPC","STARTC","SLKTA","SLKTB"}
 	};
+#endif
 	int n = addr & 0xF;
 
+	std::lock_guard<std::recursive_mutex> lock(tmutex_);
+#ifdef PHINEAS_TRACE
 	clog << endl << "SET PHINEAS[" << TM << "], cmd:" << n << "/" << FTXT[timer_reg_sel][n] << ": c=" << c << ", STAT:" << (PHINEASFLG_t) timer_status_;
+#endif
 
-
-	pthread_mutex_lock(&tmutex_);
 	switch (n)
 	{
 	case 0x0: /* 028: WTIME   write C to clock register */
@@ -180,7 +193,7 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 				int d = (n&0xf) + ((n>>4)&0xf)*10 + ((n>>8)&0xf)*100;
 				if(n&0x1000)
 					d = -d;
-				info_.hz = (1.0/(10240.0-d) * 1000000000.0);
+				info_.acc = d;
 				make_periodic();
 			}
 		}
@@ -223,11 +236,12 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 		timer_reg_sel = TIMER_B;
 		break;
 	}
-	pthread_mutex_unlock(&tmutex_);
+
+#ifdef PHINEAS_TRACE
 	clog << endl << *this << endl;
+#endif
 	return;
 }
-
 
 
 regvalue_t NewTPhineas::addbcd(regvalue_t val, regvalue_t sum, unsigned digits)
@@ -247,18 +261,18 @@ regvalue_t NewTPhineas::addbcd(regvalue_t val, regvalue_t sum, unsigned digits)
 int NewTPhineas::make_periodic (void)
 {
 	struct itimerspec itval;
-	unsigned long long ns = (1.0 / (info_.hz - info_.acc) * 100000000000.0);;
+	unsigned long long ns = 100000000000ULL / (info_.hz - info_.acc);
 	/* Make the timer periodic */
 
 	itval.it_value.tv_sec =
-	itval.it_interval.tv_sec = ns / 100000000000LL;
+	itval.it_interval.tv_sec = ns / 1000000000ULL;
 	itval.it_interval.tv_nsec =
-	itval.it_value.tv_nsec = ns % 100000000000LL;
+	itval.it_value.tv_nsec = ns % 1000000000ULL;
 
 	/* Create the timer */
 
 	if(info_.timer_fd == -1)
-		info_.timer_fd = timerfd_create (CLOCK_MONOTONIC, 0);
+		info_.timer_fd = timerfd_create (CLOCK_MONOTONIC, TFD_CLOEXEC);
 	if (info_.timer_fd == -1)
 		return -1;
 
@@ -272,133 +286,130 @@ void *NewTPhineas::handler( void *phineas)
 
 void *NewTPhineas::hptimer(void)
 {
-	running_ = RUNNING;
-	info_.wakeups_missed = 1;
-
-	while(running_ == RUNNING)
+	while(!stopping_)
 	{
-		pthread_mutex_lock(&tmutex_);
-		if(timer_status_ & ITEN)
+		struct pollfd event = {info_.timer_fd, POLLIN, 0};
+		int ready = poll(&event, 1, 50);
+		if(ready < 0 && errno == EINTR) continue;
+		if(ready < 0) break;
+		if(ready == 0) continue;
+		uint64_t ticks = 0;
+		if(read(info_.timer_fd, &ticks, sizeof ticks) != sizeof ticks) break;
+		while(ticks-- && !stopping_)
 		{
-			if(!(interval_timer_ = addbcd(interval_timer_,1,5)) ||
-			   interval_timer_ == interval_)
+			std::lock_guard<std::recursive_mutex> lock(tmutex_);
+			if(timer_status_ & ITEN)
 			{
-				timer_status_ |= DTZIT;
-				interval_timer_ = 0;
+				if(!(interval_timer_ = addbcd(interval_timer_,1,5)) ||
+				   interval_timer_ == interval_)
+				{
+					timer_status_ |= DTZIT;
+					interval_timer_ = 0;
+				}
 			}
+
+			if(timer_status_ & CKAEN)
+			{
+				if(!(clock_reg[TIMER_A] = addbcd(clock_reg[TIMER_A])))
+				{
+					clock_reg[TIMER_A] = 0;
+					timer_status_ |= DTZA;
+				}
+				if( (timer_status_ & ALAEN) && alarm_reg[TIMER_A] == clock_reg[TIMER_A])
+				{
+					timer_status_ |= ALMA;
+				}
+			}
+
+			if(timer_status_ & CKBEN)
+			{
+				if(!(clock_reg[TIMER_B] = addbcd(clock_reg[TIMER_B])))
+				{
+					clock_reg[TIMER_B] = 0;
+					timer_status_ |= DTZB;
+				}
+				if( (timer_status_ & ALBEN) && alarm_reg[TIMER_B] == clock_reg[TIMER_B])
+				{
+					timer_status_ |= ALMB;
+				}
+			}
+
+
 		}
-
-		if(timer_status_ & CKAEN)
-		{
-			if(!(clock_reg[TIMER_A] = addbcd(clock_reg[TIMER_A])))
-			{
-				clock_reg[TIMER_A] = 0;
-				timer_status_ |= DTZA;
-			}
-			if( (timer_status_ & ALAEN) && alarm_reg[TIMER_A] == clock_reg[TIMER_A])
-			{
-				timer_status_ |= ALMA;
-			}
-		}
-
-		if(timer_status_ & CKBEN)
-		{
-			if(!(clock_reg[TIMER_B] = addbcd(clock_reg[TIMER_B])))
-			{
-				clock_reg[TIMER_B] = 0;
-				timer_status_ |= DTZB;
-			}
-			if( (timer_status_ & ALBEN) && alarm_reg[TIMER_B] == clock_reg[TIMER_B])
-			{
-				timer_status_ |= ALMB;
-			}
-		}
-
-		pthread_mutex_unlock(&tmutex_);
-
-		/* Wait for the next timer event. If we have missed any the
-		   number is written to "missed" */
-		if(!--info_.wakeups_missed)
-			read (info_.timer_fd, &info_.wakeups_missed, sizeof (info_.wakeups_missed));
 	}
-	running_ = STOPPED;
+
 	return 0;
 }
 
 void	NewTPhineas::set2host(void)	// NO PHINEA FUNCTION set clock to host clock
 {
-	pthread_mutex_lock(&tmutex_);
+	std::lock_guard<std::recursive_mutex> lock(tmutex_);
 	clock_reg[TIMER_B] = bin2bcd(host_timer());
 	timer_status_ |= CKBEN;
-	pthread_mutex_unlock(&tmutex_);
+
 }
 
 istream& operator >> (istream& is, NewTPhineas& obj)
 {
-
-	char buffer[80];
-	char *ptr;
-	time_t t1=time(0),t2 = time(0);
-	int sel;
-	bool end = false;
-
-	is >> *(NewTPeriphery*) &obj >> hex >> showbase;
-
-
-	while(!end && is)
+	std::lock_guard<std::recursive_mutex> lock(obj.tmutex_);
+	is >> *static_cast<NewTPeriphery*>(&obj);
+	if(!is) return is;
+	regvalue_t clocks[2] = {obj.clock_reg[0], obj.clock_reg[1]};
+	regvalue_t alarms[2] = {obj.alarm_reg[0], obj.alarm_reg[1]};
+	regvalue_t scratch[2] = {obj.timer_scratch[0], obj.timer_scratch[1]};
+	unsigned status = obj.timer_status_, interval = obj.interval_, counter = obj.interval_timer_;
+	regvalue_t accuracy = obj.accuracy_factor;
+	int selected = obj.timer_reg_sel;
+	time_t saved = time(nullptr);
+	string line;
+	while(getline(is, line))
 	{
-		is.getline(buffer, sizeof buffer);
-		ptr = strchr(buffer,' ');
-
-		if(ptr)
-			*ptr++ =0;
-		else
-			ptr = buffer;
-
-		const char *tmp = strstr(token, buffer);
-		stringstream ss(ptr);
-		if(tmp)
-			switch((tokenid)((tmp-token)/3))
+		istringstream row(line);
+		string name;
+		if(!(row >> name)) continue;
+		if(name == "END")
+		{
+			if(selected < 0 || selected >= NewTPhineas::TIMER_MAX || status > 0x1FFF ||
+				accuracy > 0x1FFF || interval > 0xFFFFF || counter > 0xFFFFF ||
+				clocks[0] > Register::MAX_REG || clocks[1] > Register::MAX_REG ||
+				alarms[0] > Register::MAX_REG || alarms[1] > Register::MAX_REG ||
+				scratch[0] > Register::MAX_REG || scratch[1] > Register::MAX_REG) break;
+			const time_t now = time(nullptr);
+			regvalue_t delta = obj.bin2bcd(now > saved ? regvalue_t(now - saved) * 100 : 0);
+			for(int i = 0; i < 2; ++i)
 			{
-			case tm: ss  >> hex >> showbase >> t1; break;	// "tm "
-			case cl: ss  >> hex >> showbase >> obj.clock_reg [NewTPhineas::TIMER_A]
-						 >> hex >> showbase >> obj.clock_reg [NewTPhineas::TIMER_B];
-				break;	// "cl "
-			case al: ss  >> hex >> showbase >> obj.alarm_reg [NewTPhineas::TIMER_A]
-						 >> hex >> showbase >> obj.alarm_reg [NewTPhineas::TIMER_B];
-				break;	// "al "
-			case st: ss  >> hex >> showbase >> obj.timer_status_;
-				break; // "st "
-			case ac: ss  >> hex >> showbase >> obj.accuracy_factor;
-				break; // "ac "
-			case it: ss  >> hex >> showbase >> obj.interval_timer_
-						 >> hex >> showbase >> obj.interval_ ;
-				break; // "it "
-			case ts: ss  >> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_A]
-						 >> hex >> showbase >> obj.timer_scratch[NewTPhineas::TIMER_B];
-				break; // "ts "
-			case sl: ss  >> hex >> showbase >> sel;
-				obj.timer_reg_sel = static_cast<NewTPhineas::hptimer_t>(sel);
-				break; // "sl "
-			case END: end = true;
-				break; // "END"
-			default:  throw "error";
+				obj.clock_reg[i] = (status & (i ? NewTPhineas::CKBEN : NewTPhineas::CKAEN))
+					? obj.addbcd(clocks[i], delta) : clocks[i];
+				obj.alarm_reg[i] = alarms[i]; obj.timer_scratch[i] = scratch[i];
 			}
-	};
-
-	regvalue_t delta = obj.bin2bcd( t2 - t1);
-	if(obj.timer_status_ & NewTPhineas::CKAEN)
-		obj.clock_reg [NewTPhineas::TIMER_A] = obj.addbcd(obj.clock_reg [NewTPhineas::TIMER_A],delta);
-	if(obj.timer_status_ & NewTPhineas::CKBEN)
-		obj.clock_reg [NewTPhineas::TIMER_B] = obj.addbcd(obj.clock_reg [NewTPhineas::TIMER_B],delta);
-	if(obj.timer_status_ & NewTPhineas::ITEN)
-		obj.interval_timer_ = obj.addbcd(obj.interval_timer_,delta);
-
+			obj.timer_status_ = status; obj.interval_ = interval;
+			obj.interval_timer_ = (status & NewTPhineas::ITEN) ? obj.addbcd(counter, delta, 5) : counter;
+			obj.timer_reg_sel = static_cast<NewTPhineas::hptimer_t>(selected);
+			obj.accuracy_factor = accuracy;
+			int adjustment = (accuracy & 0xF) + ((accuracy >> 4) & 0xF) * 10 + ((accuracy >> 8) & 0xF) * 100;
+			obj.info_.acc = (accuracy & 0x1000) ? -adjustment : adjustment;
+			if(obj.make_periodic() != 0) is.setstate(ios::failbit);
+			return is;
+		}
+		row >> hex;
+		if(name == "tm") row >> saved;
+		else if(name == "cl") row >> clocks[0] >> clocks[1];
+		else if(name == "al") row >> alarms[0] >> alarms[1];
+		else if(name == "st") row >> status;
+		else if(name == "ac") row >> accuracy;
+		else if(name == "it") row >> counter >> interval;
+		else if(name == "ts") row >> scratch[0] >> scratch[1];
+		else if(name == "sl") row >> selected;
+		else break;
+		if(!row) break;
+	}
+	is.setstate(ios::failbit);
 	return is;
 }
 
 ostream& operator << (ostream& os, const NewTPhineas& obj)
 {
+	std::lock_guard<std::recursive_mutex> lock(obj.tmutex_);
 #define TTX(id) token[id*3] << token[id*3+1] << token[id*3+2]
 
 	os << *(NewTPeriphery*) &obj << hex << showbase << endl

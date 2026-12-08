@@ -55,6 +55,9 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include <pthread.h>
 #include <time.h>
 #include <sys/time.h>
+#include <atomic>
+#include <mutex>
+#include <thread>
 
 namespace NEWT {
 
@@ -119,8 +122,8 @@ protected:
 	regvalue_t timer_scratch[TIMER_MAX];
 private:
 
-	typedef enum { INITIAL, RUNNING, REQSTOP, STOPPED } taskstate_t;
-	taskstate_t running_;
+	std::atomic<bool> stopping_;
+	Register result_;
 
 	typedef struct
 	{
@@ -132,8 +135,8 @@ private:
 
 	periodic_info_t info_;
 	int make_periodic (void);
-	pthread_t tthread_;
-	pthread_mutex_t  tmutex_;
+	std::thread tthread_;
+	mutable std::recursive_mutex tmutex_;
 	static void* handler(void *self); // timer int.handler
 	void *hptimer(void);
 };

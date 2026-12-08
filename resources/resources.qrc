@@ -24,4 +24,10 @@
 		<file alias="S0.png">../resources/Schablone-White.png</file>
 		<file alias="S1.png">../resources/Schablone-Timer.png</file>
 	</qresource>
+	<qresource prefix="/roms">
+		<file alias="NUTCX.HEX">../roms/NUTCX.HEX</file>
+		<file alias="XFUNS3-2D.HEX">../roms/XFUNS3-2D.HEX</file>
+		<file alias="TIME-2C.HEX">../roms/TIME-2C.HEX</file>
+		<file alias="XFUNS5-2D.HEX">../roms/XFUNS5-2D.HEX</file>
+	</qresource>
 </RCC>

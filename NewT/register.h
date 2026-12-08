@@ -28,7 +28,7 @@ public:
 	void   	   		set(unsigned idx, digit val);
 	void   	   		set(unsigned first, unsigned last, regvalue_t val);
 	void   	   		set(unsigned first, unsigned last, const Register&d);
-	regvalue_t 		operator = (regvalue_t val) {return data_ = val;}
+	regvalue_t 		operator = (regvalue_t val) {return data_ = val & MAX_REG;}
 	const Register& operator = (const Register &rh);
 
 	digit      		get(unsigned idx) const;

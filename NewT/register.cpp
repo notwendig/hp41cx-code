@@ -101,9 +101,10 @@ ostream& operator << (ostream &os, const Register& d)
 
 istream& operator >> (istream &is,       Register& d)
 {
-	regvalue_t val;
+	regvalue_t val = 0;
 	is >> hex >> showbase >> val;
-	d = val;
+	if(is)
+		d = val;
 	return is;
 }
 } // namespace NEWT

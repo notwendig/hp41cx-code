@@ -1,44 +1,143 @@
-# NewT V 1.0.1 my own nut-processor emulation QtNewT V 1.0.3 qt user interface HP41CX #
+# HP-41CX / QtNewT 2.0.0
 
-## (c) 2014 by J.W.Sievers [mailto:notwendig@augenpunkte.de notwendig@augenpunkte.de] ##
-libNewT.a, libNsim.a, qtnsim and qznewt are free software; you can redistribute it and/or modify it under the terms of the GNU General Public License version 2 as published by the Free Software Foundation. Note that I am not granting permission to redistribute or modify libNewT.a and QtNewT under the terms of any later version of the General Public License. This program is distributed in the hope that it will be useful (or at least amusing), but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with this program (in the file &quot;COPYING&quot;); if not, write to the Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA. An Qt based HP-41cx Emulator first based on Eric's NSIM-0.61 Project.Ported to C++ and extended by an graphical Qt-based User-interface. Since Oct.2014 I developed my own NUT-Core implementation which is quite different from Eric's one. I called it NewT in fact of the existing NewT NUT Hardware revival.
+[Deutsch](README.de.md) · [Test guide](tests/README.en.md) · [Release notes](CHANGELOG.md)
 
- # History: #
+A Linux HP-41CX calculator emulator with a C++ NUT processor core, Phineas
+timer, Qt interface, bundled firmware, and an opcode-table utility.
 
-## 26/11/21 V 1.0.5 ## 
-Add/append Bauanleitung (build instruction)
+## Requirements
 
-## 17/09/20 V 1.0.4 ## 
-Change to Qt 5.7.1 Add ROM Target to project.
+- Linux, a C++20 compiler and CMake 3.21 or newer.
+- Qt 6.11 or newer within Qt 6: Core, Gui, Widgets and DBus development components.
+- Tests: Qt Test, Python 3, `dbus-run-session`, `gdbus`, `desktop-file-validate` and `ldd`.
+- Coverage: GCC, matching `gcov`, and `gcovr`. Python tests need no extra packages.
 
-## 14/12/04 V 1.0.3 ##
-NewT-NUT Version 1.0.1 Add new (HP41CX) rom files. Remember to (re)create your rom-file ~/.qtnewt_rom by using cat NUTCX.HEX XFUNS3-2D.HEX TIME-2C.HEX XFUNS5-2D.HEX &gt; ~/.qtnewt_rom Removing nsim/qtnsim reference-projekt from Eric. 14/11/30 Version 1.0.2 includes working phineas time module. 14/11/12 Add file qtnewt_rom. That rom file includes TIME-1C Module 14/11/11 To run the calculator you must copy the rom file &quot;hp41_rom&quot; to &quot;$(HOME)/.qtnewt_rom&quot; Project list
+Checked with GCC 16.2.1 and Qt 6.11.2. Qt 5 and qmake are no longer supported.
+The timer uses Linux `timerfd` and POSIX interfaces.
 
-* Debug 	......... Build directory 
-* doc   	......... Documents 
-* NewT  	......... My nut core emulation library
-* nsim-0.61 ......... REMOVED Reference nut emulation Copyright 1995, 2003, 2005 Eric Smith [mailto:eric@brouhaha.com eric@brouhaha.com] 
-* Qtnewt 	......... Qt-GUI Test-implementation HP41 uses NewT 
-* Qtnsim 	......... REMOVED Qt-GUI Test-implementation HP41 uses
-* nsim roms ......... HP41CX Rom Files 
-* README.TXT......... This file 
-* resources ......... Qt-GUI Resources
+## Build and run
 
-# Bauanleitung (build instruction) #
-The HP-41 Project are splitst up on two parts. Project NewT: A CORE shared library with the core functionality of the calculator. Project qenewt: A Qt-based GUI to present a nearly realistic Device to the users.
+```sh
+git clone ssh://timetube@git.code.sf.net/p/hp41cx/code hp41cx-code
+cd hp41cx-code
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --parallel
+ctest --test-dir build-release --output-on-failure
+./build-release/bin/qtnewt
+```
 
-If you have cloned and open these both Projects on the Qt-Creator Workbench you will see the following:
-[Build-instruction PDF](doc/Bauanleitung.pdf)
+For development, use a separate directory and `-DCMAKE_BUILD_TYPE=Debug`.
+Qt Creator opens the root `CMakeLists.txt`. Select a particular Qt installation
+with `-DCMAKE_PREFIX_PATH=/path/to/Qt/6.11/gcc_64`. `-DBUILD_TESTING=OFF` builds
+without test dependencies. Programs are written to `build-release/bin/`,
+the library to `build-release/lib/`. The build does not write personal files.
 
-Fist build the library by selecting NewT as active project and push the build-button. If everything went well you will see the following compiler-output log screen.
-[Build-instruction PDF](doc/Bauanleitung.pdf)
+The GUI needs a graphical session and a session D-Bus. If necessary, run
+`dbus-run-session -- ./build-release/bin/qtnewt`. A second invocation activates
+the existing instance. `mkopcmap` prints the four NUT instruction tables.
 
-As you can see the library libNewTd.so (d means Debug) were installed in your home-directory under ~/lib. ~/lib must be exist and the system must know about! (mkdir ~/lib and export LD_LIBRARY_PATH=r~/lib;$(LD_LIBRARY_PATH) are your friends :-).
+## Install in the user account
 
-Now you can build the GUI by selecting qtnewt as active project and click build.
+```sh
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$HOME/.local" -DCMAKE_INSTALL_LIBDIR=lib
+cmake --build build-release --parallel
+cmake --install build-release
+~/.local/bin/qtnewt
+```
 
-If your build went successful too, you can install the calculators firmware-rom file on your home directory by following the instruction at .../p41cx-code/roms/README.TXT
+Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.0.0`
+and ABI-2 symbolic links. Programs find the library through a relative runtime
+search path; `LD_LIBRARY_PATH` is unnecessary. Version 2 changes the NewT ABI;
+rebuild clients instead of substituting it for an older `libNewT.so.1`.
 
-„Hummel, Hummel – Mors, Mors“
+The **HP-41CX** menu entry and icon are installed under
+`share/applications/qtnewt.desktop` and `share/pixmaps/hp41cx.png`.
+Add `~/.local/bin` to `PATH` to use the short command `qtnewt`.
+For an optional desktop shortcut, after installation:
 
-Have a lot of fun and I hope always the right resultat. Jürgen [mailto:JSievers@NadiSoft.de JSievers@NadiSoft.de]
+```sh
+install -m 755 "$HOME/.local/share/applications/qtnewt.desktop" \
+  "$(xdg-user-dir DESKTOP)/qtnewt.desktop"
+```
+
+The desktop environment may require **Allow Launching** or an equivalent action.
+The configured desktop directory can be a custom location. Configure CMake with
+the intended prefix: the menu entry contains absolute executable and icon paths.
+
+## Controls
+
+Click the calculator keys. Drag an empty window area to move the calculator;
+the module/overlay area cycles overlays. The context menu offers
+**Set Clock from host**. Escape or the small exit area saves state and exits.
+
+| Host key | Calculator action |
+| --- | --- |
+| `0`–`9`, `+`, `-`, `*`, `/` | Numbers and arithmetic |
+| Return / keypad Enter | ENTER |
+| Period / comma | Decimal separator |
+| Backspace / Delete | Back arrow |
+| Shift | Calculator shift |
+| Ctrl+O | ON |
+| Ctrl+A / Ctrl+P / Ctrl+U | ALPHA / PRGM / USER |
+
+Letter keys map to physical calculator keys. Examples: `B` reciprocal, `C` square
+root, `D` logarithm, `F` swap X/Y, `H`/`I`/`J` sin/cos/tan, `N` ENTER,
+`O` CHS, `P` EEX, `Q` minus and `U` plus. These are physical key mappings,
+not direct commands in ALPHA mode. Example: `2`, Return, `3`, `+` calculates 5.
+
+## Firmware, state and recovery
+
+The four files in `roms/` are embedded as Qt resources. A personal
+`~/.qtnewt_rom` takes precedence; otherwise no external ROM is required.
+Build and installation never assemble or overwrite a personal ROM file.
+See [ROM format and concatenation order](roms/README.TXT).
+
+Normal exit atomically saves CPU, display, timer and RAM to `~/.qtnewt_ram`.
+Invalid files produce an error; a failed explicit state load restores the
+previous calculator state. `QSettings` stores window position and overlay.
+Renaming the executable changes the default ROM/state basename.
+
+If startup fails because of a personal ROM or state file, close all instances,
+back up and rename the reported file, then restart. For a memory reset, back
+up and rename `~/.qtnewt_ram`. Programs and calculations from that state will
+not appear in the fresh calculator; keep the backup to preserve them.
+
+## Tests and coverage
+
+```sh
+ctest --test-dir build-release --output-on-failure
+ctest --test-dir build-release -L unit --output-on-failure
+cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DHP41_ENABLE_COVERAGE=ON
+cmake --build build-coverage --target coverage --parallel
+```
+
+Twelve test groups cover registers, instructions, memory, timer, display,
+state files, input, arithmetic, startup, D-Bus and staged installation.
+GUI tests use `offscreen`; tests use temporary homes and private D-Bus sessions.
+Coverage reports are under `build-coverage/coverage/`; the target fails below
+90% line coverage. The development baseline measured 96.7% line and 57.5% branch
+coverage. See [test details and limits](tests/README.en.md).
+
+Sanitizers: configure another debug build with `-DHP41_ENABLE_SANITIZERS=ON`.
+Install the compiler's AddressSanitizer/UndefinedBehaviorSanitizer runtimes first.
+Valgrind can also run the test binaries.
+
+## Structure and limitations
+
+`NewT/` contains the processor, registers, disassembler and timer. `Qtnewt/`
+contains the threaded calculator and GUI; `resources/` contains images,
+overlays and firmware; `tests/` contains the regression suite.
+
+WROM, CLRDATA, parts of peripheral support and the Halfnut display still have
+unimplemented behavior. Bank switching is simplified. Tests do not establish
+all physical ROM-bank rules, long-term timer accuracy, expansion ROM behavior,
+every thread schedule or operation on every desktop environment. Coverage is
+not a proof of complete calculator correctness.
+
+## History and notices
+
+[Version 2.0.0 release notes](CHANGELOG.md) describe the modernization.
+Original author and licensing notices remain in source headers and the
+[historical README](doc/README.legacy.md); this release does not replace them.
+Older PDFs in `doc/`, including `Bauanleitung.pdf`, describe the Qt 5/qmake era.

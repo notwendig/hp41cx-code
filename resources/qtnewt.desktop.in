@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=HP-41CX
+GenericName=Calculator Emulator
+GenericName[de]=Taschenrechner-Emulator
+Comment=HP-41CX calculator with NUT processor emulation
+Comment[de]=HP-41CX-Taschenrechner mit NUT-Prozessoremulation
+Exec="@CMAKE_INSTALL_FULL_BINDIR@/qtnewt"
+TryExec=@CMAKE_INSTALL_FULL_BINDIR@/qtnewt
+Icon=@CMAKE_INSTALL_FULL_DATADIR@/pixmaps/hp41cx.png
+Terminal=false
+StartupNotify=true
+Categories=Utility;Calculator;
+Keywords=HP;41CX;Calculator;Emulator;
+Keywords[de]=HP;41CX;Taschenrechner;Rechner;Emulator;
