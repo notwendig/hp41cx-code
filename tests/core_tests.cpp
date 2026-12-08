@@ -121,7 +121,7 @@ int main()
 		badTimer >> timer;
 		check(badTimer.fail(), "invalid timer selection accepted");
 		// Setting accuracy must retain the clock rate instead of accelerating it tenfold.
-		timer.set(0xF, Register(0)); timer.set(3, Register(0x10));
+		timer.set(0xE, Register(0)); timer.set(3, Register(0x10));
 		timer.set(0, Register(0)); timer.set(0xD, Register(0));
 		std::this_thread::sleep_for(std::chrono::milliseconds(120));
 		std::ostringstream tickState; tickState << timer;

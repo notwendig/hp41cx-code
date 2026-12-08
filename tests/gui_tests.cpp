@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QAction>
 #include <QTimer>
+#include <QRegularExpression>
 #include <sstream>
 
 using namespace NEWT;
@@ -219,6 +220,41 @@ private slots:
 		QTest::newRow("decimal") << QList<int>{Qt::Key_1,Qt::Key_Period,Qt::Key_5,Qt::Key_Return,Qt::Key_2,Qt::Key_Asterisk} << 3.0;
 		QTest::newRow("stack-swap") << QList<int>{Qt::Key_2,Qt::Key_Return,Qt::Key_8,Qt::Key_F,Qt::Key_Slash} << 4.0;
 		QTest::newRow("logarithm") << QList<int>{Qt::Key_1,Qt::Key_0,Qt::Key_D} << 1.0;
+	}
+	void clockDisplayAdvancesWithoutKeyPress_data()
+	{
+		QTest::addColumn<bool>("shortcut");
+		QTest::newRow("shift-on") << true;
+		QTest::newRow("xeq-clock") << false;
+	}
+	void clockDisplayAdvancesWithoutKeyPress()
+	{
+		QFETCH(bool,shortcut);
+		TestWindow window; window.show(); QTest::qWait(400);
+		auto press = [&window](int key,Qt::KeyboardModifiers modifiers=Qt::NoModifier)
+		{
+			QTest::keyPress(&window,Qt::Key(key),modifiers); QTest::qWait(80);
+			QTest::keyRelease(&window,Qt::Key(key),modifiers); QTest::qWait(200);
+		};
+		press(Qt::Key_O,Qt::ControlModifier); press(Qt::Key_Backspace);
+		window.menu()->actions().first()->trigger();
+		if(shortcut)
+		{
+			press(Qt::Key_Shift); press(Qt::Key_O,Qt::ControlModifier);
+		}
+		else
+		{
+			press(Qt::Key_K); press(Qt::Key_A,Qt::ControlModifier);
+			for(int key : {Qt::Key_C,Qt::Key_L,Qt::Key_O,Qt::Key_C,Qt::Key_K}) press(key);
+			press(Qt::Key_A,Qt::ControlModifier);
+		}
+		const QRegularExpression clock("^[0-9]{1,2}\\.[0-9]{2}\\.[0-9]{2} [AP]M$");
+		QTRY_VERIFY2_WITH_TIMEOUT(clock.match(window.displayText()).hasMatch(),qPrintable(window.displayText()),2500);
+		QString initial=window.displayText();
+		QTRY_VERIFY2_WITH_TIMEOUT(clock.match(window.displayText()).hasMatch() && window.displayText()!=initial,
+			qPrintable(window.displayText()),2500);
+		press(Qt::Key_Backspace); press(Qt::Key_7);
+		QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().startsWith("7"),qPrintable(window.displayText()),2000);
 	}
 	void powerOffAndWake_data()
 	{

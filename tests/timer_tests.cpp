@@ -10,7 +10,7 @@ class Timer : public NewTPhineas
 public:
 	Timer() : NewTPhineas(0xFB,1) {}
 	using NewTPhineas::addbcd; using NewTPhineas::bin2bcd;
-	void select(unsigned clock) { set(clock ? 15 : 14,Register()); }
+	void select(unsigned clock) { set(clock ? 14 : 15,Register()); }
 	unsigned status()
 	{
 		std::istringstream input(state(*this)); std::string line;
@@ -106,6 +106,8 @@ private slots:
 		Timer timer; timer.set(3,Register()); timer.set(5,Register(3));
 		QCOMPARE(regvalue_t(timer.get(5)),3ULL); QVERIFY(timer.status() & Timer::ITEN);
 		QTRY_VERIFY_WITH_TIMEOUT(timer.status() & Timer::DTZIT,2000);
+		QVERIFY(unsigned(timer.st(true)) & Timer::ALM);
+		QVERIFY(!(unsigned(timer.st(false)) & Timer::ALM));
 		timer.set(7,Register()); QVERIFY(!(timer.status() & Timer::ITEN));
 		QVERIFY(unsigned(timer.st(false)) & Timer::SER);
 	}
@@ -134,8 +136,8 @@ private slots:
 	}
 	void hostClockAndLifecycle()
 	{
-		Timer timer; timer.set2host(); QVERIFY(timer.clock(1) > 0);
-		QVERIFY(timer.status() & Timer::CKBEN);
+		Timer timer; timer.set2host(); QVERIFY(timer.clock(0) > 0);
+		QVERIFY(timer.status() & Timer::CKAEN);
 		QElapsedTimer elapsed; elapsed.start();
 		for(unsigned i=0;i<50;++i) { Timer shortLived; }
 		QVERIFY(elapsed.elapsed() < 5000);

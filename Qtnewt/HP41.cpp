@@ -20,6 +20,7 @@
 #include <QFile>
 #include <QSaveFile>
 #include <QScopeGuard>
+#include <chrono>
 
 namespace NEWT
 {
@@ -362,18 +363,24 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	opcode opc2 = romActive(pc_++);
 	if( 0 != (int)opc2)
 		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;
-	int    rc;
 	struct timespec timeToWait;
 	pc_ = 0;
 	resetRomBanks();
 
 	pthread_mutex_lock(&mutex_);
-	while(key_ == HPK_NONE && run_ && !poweron_)
+	const auto displayTimeout = std::chrono::steady_clock::now() + std::chrono::minutes(11);
+	while(key_ == HPK_NONE && run_ && !poweron_ && !(unsigned(phineas_->st(false)) & NewTPhineas::SER))
 	{
-		timeToWait.tv_sec = time(NULL) + 11*60;
-		timeToWait.tv_nsec = 0;
-		rc = pthread_cond_timedwait(&cond_, &mutex_, &timeToWait);
-		if(rc == ETIMEDOUT) hp41txtDipl_->off();
+		// Timer service requests wake the NUT even when no key is pressed.
+		clock_gettime(CLOCK_REALTIME,&timeToWait);
+		timeToWait.tv_nsec += 10000000;
+		if(timeToWait.tv_nsec >= 1000000000)
+		{
+			++timeToWait.tv_sec;
+			timeToWait.tv_nsec -= 1000000000;
+		}
+		pthread_cond_timedwait(&cond_, &mutex_, &timeToWait);
+		if(std::chrono::steady_clock::now() >= displayTimeout) hp41txtDipl_->off();
 	}
 	poweron_ = 0;
 	pthread_mutex_unlock(&mutex_);

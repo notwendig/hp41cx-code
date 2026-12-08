@@ -15,7 +15,7 @@
 namespace NEWT {
 
 #define SET_SER (ALMA|DTZA|ALMB|DTZB|DTZIT|PUS)
-#define SET_ALM (ALMA|ALMB)
+#define SET_ALM SET_SER
 
 NewTPhineas::NewTPhineas(address_t  start, address_t size)
 :NewTPeriphery( start, size)
@@ -156,8 +156,8 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 #ifdef PHINEAS_TRACE
 	static const char* const FTXT[2][16] = {
 		// 0     1         2      3      4      5        6     7        8         9         A        B       C       D        E       F
-		{"WTIME","WTIMEST","WALM","WSTS","WSCR","WINTST","???","STPINT","CLRTEST","SETTEST","ALMOFF","ALMON","STOPC","STARTC","SLKTA","SLKTB"},
-		{"WTIME","WTIMEST","WALM","WACC","WSCR","WINTST","???","STPINT","CLRTEST","SETTEST","ALMOFF","ALMON","STOPC","STARTC","SLKTA","SLKTB"}
+		{"WTIME","WTIMEST","WALM","WSTS","WSCR","WINTST","???","STPINT","CLRTEST","SETTEST","ALMOFF","ALMON","STOPC","STARTC","SLKTB","SLKTA"},
+		{"WTIME","WTIMEST","WALM","WACC","WSCR","WINTST","???","STPINT","CLRTEST","SETTEST","ALMOFF","ALMON","STOPC","STARTC","SLKTB","SLKTA"}
 	};
 #endif
 	int n = addr & 0xF;
@@ -229,11 +229,11 @@ void  NewTPhineas::set(address_t addr, const Register& c)
 	case 0xd: /* 368: STARTC */
 		timer_status_ |= timer_reg_sel == TIMER_A ? CKAEN:CKBEN;
 		break;
-	case 0xe: /* 3a8: TIMER=A */
-		timer_reg_sel = TIMER_A;
-		break;
-	case 0xf: /* 3e8: TIMER=B */
+	case 0xe: /* 3a8: TIMER=B */
 		timer_reg_sel = TIMER_B;
+		break;
+	case 0xf: /* 3e8: TIMER=A */
+		timer_reg_sel = TIMER_A;
 		break;
 	}
 
@@ -344,8 +344,8 @@ void *NewTPhineas::hptimer(void)
 void	NewTPhineas::set2host(void)	// NO PHINEA FUNCTION set clock to host clock
 {
 	std::lock_guard<std::recursive_mutex> lock(tmutex_);
-	clock_reg[TIMER_B] = bin2bcd(host_timer());
-	timer_status_ |= CKBEN;
+	clock_reg[TIMER_A] = bin2bcd(host_timer());
+	timer_status_ |= CKAEN;
 
 }
 
