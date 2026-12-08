@@ -348,6 +348,7 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	int    rc;
 	struct timespec timeToWait;
 	pc_ = 0;
+	bank_ = Bank1;
 
 	pthread_mutex_lock(&mutex_);
 	while(key_ == HPK_NONE && run_ && !poweron_)
@@ -360,7 +361,8 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	poweron_ = 0;
 	pthread_mutex_unlock(&mutex_);
 
-	return false;
+	// The reset vector distinguishes light sleep from power-off using carry.
+	return !hp41txtDipl_->status();
 }
 
 bool HP41::op_DISOFF(const opcode& opc) // DISOFF

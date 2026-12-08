@@ -220,6 +220,70 @@ private slots:
 		QTest::newRow("stack-swap") << QList<int>{Qt::Key_2,Qt::Key_Return,Qt::Key_8,Qt::Key_F,Qt::Key_Slash} << 4.0;
 		QTest::newRow("logarithm") << QList<int>{Qt::Key_1,Qt::Key_0,Qt::Key_D} << 1.0;
 	}
+	void powerOffAndWake_data()
+	{
+		QTest::addColumn<bool>("mouse"); QTest::addColumn<int>("hold");
+		QTest::newRow("keyboard") << false << 80;
+		QTest::newRow("mouse") << true << 80;
+		QTest::newRow("short-keyboard") << false << 20;
+		QTest::newRow("short-mouse") << true << 20;
+	}
+	void powerOffAndWake()
+	{
+		QFETCH(bool,mouse); QFETCH(int,hold);
+		TestWindow window; window.show(); QTest::qWait(400);
+		auto press = [&](int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier)
+		{
+			bool on=key==Qt::Key_O && modifiers==Qt::ControlModifier;
+			if(mouse && on) QTest::mousePress(&window,Qt::LeftButton,Qt::NoModifier,QPoint(60,140));
+			else QTest::keyPress(&window,Qt::Key(key),modifiers);
+			QTest::qWait(on?hold:80);
+			if(mouse && on) QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(60,140));
+			else QTest::keyRelease(&window,Qt::Key(key),modifiers);
+			QTest::qWait(200);
+		};
+		press(Qt::Key_O,Qt::ControlModifier); press(Qt::Key_Backspace); press(Qt::Key_7);
+		QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().startsWith("7"),qPrintable(window.displayText()),2000);
+		for(unsigned cycle=0;cycle<3;++cycle)
+		{
+			press(Qt::Key_O,Qt::ControlModifier);
+			QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().isEmpty(),qPrintable(window.displayText()),2000);
+			press(Qt::Key_O,Qt::ControlModifier);
+			QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().startsWith("7"),qPrintable(window.displayText()),2000);
+		}
+	}
+	void wakeFromSavedPowerOff_data()
+	{
+		QTest::addColumn<bool>("legacyCarry");
+		QTest::newRow("current-state") << false;
+		QTest::newRow("legacy-cleared-carry") << true;
+	}
+	void wakeFromSavedPowerOff()
+	{
+		QFETCH(bool,legacyCarry);
+		auto press = [](TestWindow &window,int key,Qt::KeyboardModifiers modifiers=Qt::NoModifier)
+		{
+			QTest::keyPress(&window,Qt::Key(key),modifiers); QTest::qWait(80);
+			QTest::keyRelease(&window,Qt::Key(key),modifiers); QTest::qWait(200);
+		};
+		{
+			TestWindow window; window.show(); QTest::qWait(400);
+			press(window,Qt::Key_O,Qt::ControlModifier); press(window,Qt::Key_Backspace); press(window,Qt::Key_7);
+			QTRY_VERIFY_WITH_TIMEOUT(window.displayText().startsWith("7"),2000);
+			press(window,Qt::Key_O,Qt::ControlModifier);
+			QTRY_VERIFY_WITH_TIMEOUT(window.displayText().isEmpty(),2000);
+		}
+		if(legacyCarry)
+		{
+			QFile file(QDir::homePath()+"/.qtnewt_ram"); QVERIFY(file.open(QIODevice::ReadOnly));
+			QByteArray data=file.readAll(); file.close();
+			QVERIFY(data.contains("cy 1\n")); data.replace("cy 1\n","cy 0\n");
+			QVERIFY(file.open(QIODevice::WriteOnly|QIODevice::Truncate)); QCOMPARE(file.write(data),data.size());
+		}
+		TestWindow restored; restored.show(); QTest::qWait(400);
+		press(restored,Qt::Key_O,Qt::ControlModifier);
+		QTRY_VERIFY2_WITH_TIMEOUT(restored.displayText().startsWith("7"),qPrintable(restored.displayText()),2000);
+	}
 	void calculatorArithmetic()
 	{
 		QFETCH(QList<int>,sequence); QFETCH(double,expected);
