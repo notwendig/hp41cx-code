@@ -1,6 +1,6 @@
 # Release notes / Versionsänderungen
 
-## 2.1.0 — Unreleased / Unveröffentlicht
+## 2.1.0 — 2026-12-08
 
 ### English
 
@@ -11,6 +11,18 @@
 - Added synthetic module parser, placement, bank, configuration and GUI tests.
 - Fixed ON wake-up after power-off, including previously saved off states.
 - Added English/German module guides and the HP-41CX literature catalogue link.
+- Fixed CLOCK and SHIFT–ON by correcting timer register selection, alarm flags
+  and timer-driven CPU wake-up; host time now initializes the system clock.
+- Added Print, Load, Export and About to the context menu. The emulated HP 82143A
+  printer supports text/graphics output, MAN/NORM/TRACE, PRINT, paper advance
+  and PNG export, with bundled printer firmware and character generator.
+- Added program import/export for RAW and UTF-8 `.hptxt` listings, preserving
+  existing programs and data. Step numbers are optional; comment lines,
+  inline comments and aligned comment columns are ignored. Legacy `LBL'Fac`
+  labels are supported. Invalid imports leave memory unchanged.
+- Added German HP-41CX manuals and quick reference, plus printer, program-format
+  and GUI regression tests. All fifteen test groups pass with GCC 16.2.1,
+  Qt 6.11.2 and a Release build; the annotated factorial example computes 5! = 120.
 
 ### Deutsch
 
@@ -21,6 +33,20 @@
 - Synthetische Tests für Modulformate, Platzierung, Bänke, Konfiguration und Dialog ergänzt.
 - Aufwecken mit ON nach dem Ausschalten einschließlich gespeicherter Aus-Zustände korrigiert.
 - Deutsche/englische Modulanleitungen und Link zum HP-41CX-Literaturkatalog ergänzt.
+- CLOCK und SHIFT–ON durch korrigierte Timerregisterauswahl, Alarmflags und
+  Aufwecken des Prozessors durch den Timer repariert; die Rechnerzeit wird
+  jetzt in die Systemuhr übernommen.
+- Print, Load, Export und About im Kontextmenü ergänzt. Der emulierte HP 82143A
+  unterstützt Text/Grafik, MAN/NORM/TRACE, PRINT, Papiervorschub und PNG-Export;
+  Drucker-Firmware und Zeichensatz sind eingebunden.
+- Programmimport/-export für RAW und UTF-8-Listings `.hptxt` ergänzt, mit Erhalt
+  vorhandener Programme und Daten. Schrittnummern sind optional; Kommentarzeilen,
+  Endkommentare und ausgerichtete Kommentarspalten werden ignoriert. Auch
+  `LBL'Fac` wird unterstützt. Fehlerhafte Importe verändern den Speicher nicht.
+- Deutsche HP-41CX-Handbücher und Kurzanleitung sowie Drucker-, Programmformat-
+  und GUI-Regressionstests ergänzt. Alle fünfzehn Testgruppen bestehen mit
+  GCC 16.2.1, Qt 6.11.2 und einem Release-Build; das kommentierte Beispielprogramm
+  berechnet 5! = 120.
 
 ## 2.0.0 — 2026-12-08
 
