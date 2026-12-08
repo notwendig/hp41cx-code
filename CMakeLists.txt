@@ -36,7 +36,9 @@ include(CTest)
 
 add_library(NewT SHARED
     NewT/NewTCore.cpp NewT/NewTDis.cpp NewT/NewTPeriphery.cpp
-    NewT/NewTPhineas.cpp NewT/NutRegister.cpp NewT/register.cpp NewT/RomModule.cpp)
+    NewT/NewTPhineas.cpp NewT/NewTPrinter.cpp NewT/NewTPrinter.h NewT/PrinterFont.h
+    NewT/RawProgram.cpp NewT/RawProgram.h
+    NewT/NutRegister.cpp NewT/register.cpp NewT/RomModule.cpp)
 target_include_directories(NewT PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/NewT")
 target_link_libraries(NewT PUBLIC Threads::Threads)
 set_target_properties(NewT PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 3)
@@ -46,10 +48,13 @@ add_library(HP41Gui STATIC
     Qtnewt/HP41TextDisplay.cpp Qtnewt/HP41TextDisplay.h
     Qtnewt/ModuleConfiguration.cpp Qtnewt/ModuleConfiguration.h
     Qtnewt/ModuleDialog.cpp Qtnewt/ModuleDialog.h
+    Qtnewt/PrinterWindow.cpp Qtnewt/PrinterWindow.h
+    Qtnewt/ProgramText.cpp Qtnewt/ProgramText.h Qtnewt/ProgramTextTables.h
     Qtnewt/qtio.cpp Qtnewt/qtio.h Qtnewt/qtio.ui)
 set_target_properties(HP41Gui PROPERTIES AUTOMOC ON AUTOUIC ON)
 target_include_directories(HP41Gui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Qtnewt")
 target_link_libraries(HP41Gui PUBLIC NewT Qt6::Widgets)
+target_compile_definitions(HP41Gui PRIVATE HP41_VERSION="${PROJECT_VERSION}")
 
 add_executable(qtnewt Qtnewt/main.cpp Qtnewt/main.h resources/resources.qrc)
 set_target_properties(qtnewt PROPERTIES AUTOMOC ON AUTORCC ON)

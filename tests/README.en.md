@@ -31,6 +31,8 @@ checks use `DESTDIR` and never install into the real user or system prefix.
 | `register_suite` | All field bounds, digits, masks, copying, streams, shifts, logic and exchange; base-10/16 addition and subtraction with both input carries. |
 | `isa_suite` | All 1,024 opcode encodings; 32 arithmetic instructions × eight fields × two bases × four pointer configurations with eight operands each; branches, four-level stack, transfers, status, bus, ROM banks and disassembly. |
 | `timer_suite` | BCD reference model, A/B commands, start/stop, alarms, overflow, interval timer, calibration access, state validation and thread lifetime. |
+| `io_suite` | RAW import/export, preservation of programs and data, unchanged memory after rejected imports, printer protocol, characters, graphics and alignment. |
+| `program_suite` | Text listings, line numbers, comments, numbers, alpha strings, branches, register arguments, XROM and export/import round trips. |
 | `display_suite` | All 17 read/write addresses against a ring-buffer model, characters, punctuation, annunciators, on/off and invalid state. |
 | `module_suite` | MOD1/MOD2, packed/unpacked ROMs, HEX, malformed metadata, placement, bank groups, configuration, startup and dialog validation using synthetic modules. |
 | `state_suite` | Complete restoration, zeroing omitted RAM values, malformed/address-invalid firmware, file failures, rollback and running-CPU access guards. |

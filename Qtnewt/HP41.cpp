@@ -8,6 +8,10 @@
 #include "HP41.h"
 #include "qtio.h"
 #include "ModuleConfiguration.h"
+#include "RawProgram.h"
+#include "ProgramText.h"
+#include <QFileInfo>
+#include <QStringDecoder>
 #include <sys/time.h>
 #include <limits>
 #include <fstream>
@@ -21,6 +25,7 @@
 #include <QSaveFile>
 #include <QScopeGuard>
 #include <chrono>
+#include <future>
 
 namespace NEWT
 {
@@ -37,12 +42,14 @@ using namespace std;
 
 
 HP41::HP41(qtio* parent)
-	:NewT()
+	:QThread(parent)
+	,NewT()
 	,curSchablone_(0)
 	,parent_(parent)
 	,hp41txtDipl_(new HP41TextDisplay((NEWT::address_t)NEWT::PF_DISPLAY,1))
 	,hp41txtDiplhalfnut_(new HP41TextHalfDisplay((NEWT::address_t)NEWT::PF_HNDDISPLAY,1))
 	,phineas_(new NewTPhineas((NEWT::address_t)NEWT::PF_TIMER,1))
+	,printer_(new NewTPrinter)
 	,key_(HPK_NONE)
 	,keyf_(false)
 	,poweron_(0)
@@ -69,12 +76,30 @@ HP41::HP41(qtio* parent)
 	addRom(Bank1, 0x3000, 0x1000);	// 0-3000-3FFF FUNS3-2D
 	addRom(Bank1, 0x5000, 0x1000);	// 0-5000-5FFF TIMER-2C
 	addRom(Bank2, 0x5000, 0x1000);	// 1-5000-5FFF FUNS5-2D
+	addRom(Bank1, 0x6000, 0x1000);	// HP 82143A printer firmware
 
 	addDev((NEWT::address_t)NEWT::PF_DISPLAY, hp41txtDipl_.get());
 //	addDev((NEWT::address_t)NEWT::PF_HNDDISPLAY, hp41txtDiplhalfnut_);
 	addDev((NEWT::address_t)NEWT::PF_TIMER, phineas_.get());
+	addDev(9,printer_.get());
+	printer_->setOutput([this](const NewTPrinter::Line &line) {
+		emit sig_printerLine(QByteArray(reinterpret_cast<const char*>(line.data()),line.size()));
+	});
 
 	loadRom(romfile_);
+	{
+		QFile firmware(":/roms/PRINTER.HEX");
+		if(!firmware.open(QIODevice::ReadOnly)) throw runtime_error("Drucker-Firmware fehlt");
+		istringstream input(firmware.readAll().toStdString()); string line;
+		while(getline(input,line))
+		{
+			if(line.empty() || line[0]=='#') continue;
+			unsigned bank,page,address,code; istringstream row(line);
+			if(!(row>>hex>>bank>>page>>address>>code) || bank || page!=6 || address>=4096 || code>1023)
+				throw runtime_error("Ungueltige Drucker-Firmware");
+			rom_[page][bank][address]=opcode(code);
+		}
+	}
 	try
 	{
 		QSettings moduleSettings;
@@ -202,6 +227,80 @@ void HP41::slot_setclock(bool checked)
 {
 	if(phineas_)
 		phineas_->set2host();
+}
+
+void HP41::setPrinterKey(bool advance,bool pressed)
+{
+	printer_->setKey(advance,pressed);
+	if(pressed) poweron();
+}
+
+QString HP41::loadProgram(const QString &file)
+{
+	QString extension=QFileInfo(file).suffix().toLower();
+	if(extension!="raw" && extension!="hptxt") return "Unterstuetzt werden .raw und .hptxt";
+	QFile input(file);
+	if(!input.open(QIODevice::ReadOnly)) return "Programmdatei kann nicht gelesen werden";
+	QByteArray data=input.read(1024*1024+1);
+	if(input.error()!=QFile::NoError) return "Fehler beim Lesen der Programmdatei";
+	if(data.size()>1024*1024) return "Programmdatei ist groesser als 1 MiB";
+	if(QFileInfo(file).suffix().compare("hptxt",Qt::CaseInsensitive)==0)
+	{
+		QStringDecoder decoder(QStringDecoder::Utf8); QString text=decoder(data);
+		if(decoder.hasError()) return "Textdatei muss UTF-8 verwenden";
+		try { data=compileProgramText(text); }
+		catch(const std::exception &error) { return QString::fromUtf8(error.what()); }
+	}
+	return performIdleAction([this,data] {
+		try { importRawProgram(ram_,std::vector<uint8_t>(data.begin(),data.end())); }
+		catch(const std::exception &error) { return QString::fromUtf8(error.what()); }
+		return QString();
+	});
+}
+
+QString HP41::exportPrograms(const QString &file)
+{
+	QString extension=QFileInfo(file).suffix().toLower();
+	if(extension!="raw" && extension!="hptxt") return "Unterstuetzt werden .raw und .hptxt";
+	auto bytes=std::make_shared<QByteArray>();
+	QString error=performIdleAction([this,bytes] {
+		try
+		{
+			auto data=exportRawPrograms(ram_);
+			*bytes=QByteArray(reinterpret_cast<const char*>(data.data()),data.size());
+		}
+		catch(const std::exception &cause) { return QString::fromUtf8(cause.what()); }
+		return QString();
+	});
+	if(!error.isEmpty()) return error;
+	if(bytes->isEmpty()) return "Keine Programme im Hauptspeicher gefunden";
+	if(QFileInfo(file).suffix().compare("hptxt",Qt::CaseInsensitive)==0)
+	{
+		try { *bytes=decompileProgramText(*bytes).toUtf8(); }
+		catch(const std::exception &cause) { return QString::fromUtf8(cause.what()); }
+	}
+	QSaveFile output(file);
+	if(!output.open(QIODevice::WriteOnly) || output.write(*bytes)!=bytes->size() || !output.commit())
+		return "Programmdatei konnte nicht gespeichert werden";
+	return {};
+}
+
+QString HP41::performIdleAction(std::function<QString()> work)
+{
+	auto action=std::make_shared<std::packaged_task<QString()>>(std::move(work));
+	auto result=action->get_future();
+	if(!isRunning()) { (*action)(); return result.get(); }
+	pthread_mutex_lock(&mutex_);
+	idleAction_=[action]{ (*action)(); };
+	pthread_cond_broadcast(&cond_);
+	pthread_mutex_unlock(&mutex_);
+	if(result.wait_for(std::chrono::seconds(3))!=std::future_status::ready)
+	{
+		pthread_mutex_lock(&mutex_); idleAction_={}; pthread_mutex_unlock(&mutex_);
+		if(result.wait_for(std::chrono::seconds(0))!=std::future_status::ready)
+			return "Rechner ist beschaeftigt; laufendes Programm zuerst mit R/S anhalten";
+	}
+	return result.get();
 }
 
 bool HP41::loadRam(const QString& file)
@@ -369,8 +468,13 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 
 	pthread_mutex_lock(&mutex_);
 	const auto displayTimeout = std::chrono::steady_clock::now() + std::chrono::minutes(11);
-	while(key_ == HPK_NONE && run_ && !poweron_ && !(unsigned(phineas_->st(false)) & NewTPhineas::SER))
+	while(true)
 	{
+		if(idleAction_)
+		{
+			auto action=std::move(idleAction_); action(); poweron_=1;
+		}
+		if(key_!=HPK_NONE || !run_ || poweron_ || (unsigned(phineas_->st(false)) & NewTPhineas::SER)) break;
 		// Timer service requests wake the NUT even when no key is pressed.
 		clock_gettime(CLOCK_REALTIME,&timeToWait);
 		timeToWait.tv_nsec += 10000000;

@@ -57,6 +57,7 @@ protected:
 	bool  m_state;
 };
 
+class PrinterWindow;
 class qtio : public QMainWindow
 {
 	Q_OBJECT
@@ -89,6 +90,10 @@ protected:
 signals:
 	void sig_onkey(NEWT::keycode_t key);
 private slots:
+	void slot_about();
+	void slot_load();
+	void slot_print();
+	void slot_export();
 
 	void    slot_display(NEWT::DisplayBuffer bin);
 	void    slot_mode(NEWT::HP41TextDisplay::ann_t ann);
@@ -177,6 +182,7 @@ protected:
 private:
 	std::unique_ptr<Ui::qtio> ui;
 	NEWT::HP41* hp41_;
+	PrinterWindow *printer_;
 
 	QFuture<void> future_;
 };

@@ -1,6 +1,6 @@
 find_package(Qt6 6.11 REQUIRED COMPONENTS Test)
 
-foreach(suite register isa timer)
+foreach(suite register isa timer io)
     add_executable(${suite}_tests ${suite}_tests.cpp)
     set_target_properties(${suite}_tests PROPERTIES AUTOMOC ON)
     target_link_libraries(${suite}_tests PRIVATE NewT Qt6::Test)
@@ -8,11 +8,17 @@ foreach(suite register isa timer)
     set_tests_properties(${suite}_suite PROPERTIES TIMEOUT 60 LABELS "unit;${suite}")
 endforeach()
 
+add_executable(program_tests program_tests.cpp)
+set_target_properties(program_tests PROPERTIES AUTOMOC ON)
+target_link_libraries(program_tests PRIVATE HP41Gui Qt6::Test)
+add_test(NAME program_suite COMMAND program_tests)
+set_tests_properties(program_suite PROPERTIES TIMEOUT 30 LABELS "unit;program")
+
 add_executable(core_tests core_tests.cpp)
 target_link_libraries(core_tests PRIVATE NewT)
 add_test(NAME core_regressions COMMAND core_tests)
 
-add_executable(gui_tests gui_tests.cpp ../resources/resources.qrc)
+add_executable(gui_tests gui_tests.cpp fixtures/factorial-annotated.hptxt ../resources/resources.qrc)
 set_target_properties(gui_tests PROPERTIES AUTOMOC ON AUTORCC ON)
 target_link_libraries(gui_tests PRIVATE HP41Gui Qt6::Test)
 add_test(NAME gui_regressions COMMAND gui_tests)
@@ -74,6 +80,6 @@ if(HP41_ENABLE_COVERAGE)
             --txt "${CMAKE_BINARY_DIR}/coverage/summary.txt" --print-summary
             "${CMAKE_BINARY_DIR}"
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-        DEPENDS qtnewt mkopcmap core_tests gui_tests register_tests isa_tests timer_tests display_tests state_tests module_tests app_lifecycle_tests
+        DEPENDS qtnewt mkopcmap core_tests gui_tests register_tests isa_tests timer_tests io_tests program_tests display_tests state_tests module_tests app_lifecycle_tests
         USES_TERMINAL)
 endif()

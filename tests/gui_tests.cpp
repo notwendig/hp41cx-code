@@ -7,6 +7,10 @@
 #include <QAction>
 #include <QTimer>
 #include <QRegularExpression>
+#include <QMessageBox>
+#include <QFileDialog>
+#include <QPushButton>
+#include "PrinterWindow.h"
 #include <sstream>
 
 using namespace NEWT;
@@ -221,6 +225,134 @@ private slots:
 		QTest::newRow("stack-swap") << QList<int>{Qt::Key_2,Qt::Key_Return,Qt::Key_8,Qt::Key_F,Qt::Key_Slash} << 4.0;
 		QTest::newRow("logarithm") << QList<int>{Qt::Key_1,Qt::Key_0,Qt::Key_D} << 1.0;
 	}
+	void contextMenuAboutAndPrinter()
+	{
+		TestWindow window; window.show();
+		for(const char *name:{"printAction","loadAction","exportAction","aboutAction"})
+			QVERIFY(window.findChild<QAction*>(name));
+		if(!qEnvironmentVariableIsEmpty("HP41_MENU_SCREENSHOT"))
+		{
+			window.menu()->popup(window.mapToGlobal(QPoint(10,400))); QTest::qWait(50);
+			window.menu()->grab().save(qEnvironmentVariable("HP41_MENU_SCREENSHOT")); window.menu()->hide();
+		}
+		QString title,text;
+		QTimer::singleShot(50,this,[&] {
+			if(auto *message=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+			{
+				title=message->windowTitle(); text=message->text();
+				if(!qEnvironmentVariableIsEmpty("HP41_ABOUT_SCREENSHOT")) message->grab().save(qEnvironmentVariable("HP41_ABOUT_SCREENSHOT"));
+				message->accept();
+			}
+		});
+		window.findChild<QAction*>("aboutAction")->trigger();
+		QVERIFY(title.contains("HP-41CX")); QVERIFY(text.contains("Version")); QVERIFY(text.contains("General Public License"));
+		for(const char *action:{"loadAction","exportAction"})
+		{
+			QStringList filters;
+			QTimer::singleShot(50,this,[&] {
+				if(auto *dialog=qobject_cast<QFileDialog*>(QApplication::activeModalWidget()))
+				{
+					filters=dialog->nameFilters(); dialog->reject();
+				}
+			});
+			window.findChild<QAction*>(action)->trigger();
+			QVERIFY(filters.join(' ').contains("*.hptxt")); QVERIFY(filters.join(' ').contains("*.raw"));
+		}
+		window.findChild<QAction*>("printAction")->trigger();
+		auto *printer=window.findChild<PrinterWindow*>("printerWindow"); QVERIFY(printer); QVERIFY(printer->isVisible());
+		QByteArray columns(168,0); columns[0]=char(0x55); printer->appendLine(columns);
+		auto image=printer->paperImage(); QCOMPARE(image.pixelIndex(0,0),1); QCOMPARE(image.pixelIndex(0,1),0);
+		if(!qEnvironmentVariableIsEmpty("HP41_PRINTER_SCREENSHOT")) printer->grab().save(qEnvironmentVariable("HP41_PRINTER_SCREENSHOT"));
+		printer->findChild<QPushButton*>("printerClear")->click(); QCOMPARE(printer->paperImage().pixelIndex(0,0),0);
+	}
+	void loadRunPrintAndExport_data()
+	{
+		QTest::addColumn<bool>("text");
+		QTest::newRow("raw") << false;
+		QTest::newRow("hptxt-with-comments") << true;
+	}
+	void annotatedFactorialProgram_data()
+	{
+		QTest::addColumn<bool>("commentMarkers");
+		QTest::newRow("aligned-comments") << false;
+		QTest::newRow("semicolon-comments") << true;
+	}
+	void annotatedFactorialProgram()
+	{
+		QFETCH(bool,commentMarkers);
+		TestWindow window; window.show(); QTest::qWait(400);
+		auto press=[&](int key,Qt::KeyboardModifiers modifiers=Qt::NoModifier) {
+			QTest::keyPress(&window,Qt::Key(key),modifiers); QTest::qWait(80);
+			QTest::keyRelease(&window,Qt::Key(key),modifiers); QTest::qWait(200);
+		};
+		press(Qt::Key_O,Qt::ControlModifier); press(Qt::Key_Backspace);
+		auto *machine=window.findChild<HP41*>(); QVERIFY(machine);
+		QString file=QFINDTESTDATA("fixtures/factorial-annotated.hptxt"); QVERIFY(!file.isEmpty());
+		QTemporaryDir directory; QVERIFY(directory.isValid());
+		if(commentMarkers)
+		{
+			QFile original(file); QVERIFY(original.open(QIODevice::ReadOnly));
+			auto lines=QString::fromUtf8(original.readAll()).split('\n');
+			for(auto &line:lines) if(line.size()>14) line[14]=';';
+			file=directory.filePath("factorial.hptxt"); QFile marked(file); QVERIFY(marked.open(QIODevice::WriteOnly));
+			marked.write(lines.join('\n').toUtf8()); marked.close();
+		}
+		QString error=machine->loadProgram(file); QVERIFY2(error.isEmpty(),qPrintable(error));
+		press(Qt::Key_5);
+		press(Qt::Key_K); press(Qt::Key_A,Qt::ControlModifier);
+		for(int key:{Qt::Key_F,Qt::Key_A,Qt::Key_C}) press(key);
+		press(Qt::Key_A,Qt::ControlModifier);
+		auto result=[&] { bool ok=false; double x=QString(window.displayText()).remove('_').toDouble(&ok); return ok?x:-1; };
+		QTRY_VERIFY2_WITH_TIMEOUT(result()==120,qPrintable(window.displayText()),5000);
+	}
+	void loadRunPrintAndExport()
+	{
+		QFETCH(bool,text);
+		QTemporaryDir directory; QVERIFY(directory.isValid());
+		QString source=directory.filePath(text?"sum.hptxt":"sum.raw");
+		QFile file(source); QVERIFY(file.open(QIODevice::WriteOnly));
+		file.write(text?QByteArray("; HP-41 listing\n001 LBL \"PLOAD\" ; comment\n002 2\n003 ENTER\n004 3 // comment\n005 +\n006 END\n"):
+			QByteArray::fromHex("c000f600504c4f414412831340c0000d")); file.close();
+		TestWindow window; window.show(); QTest::qWait(400);
+		auto press=[&](int key,Qt::KeyboardModifiers modifiers=Qt::NoModifier) {
+			QTest::keyPress(&window,Qt::Key(key),modifiers); QTest::qWait(80);
+			QTest::keyRelease(&window,Qt::Key(key),modifiers); QTest::qWait(200);
+		};
+		auto execute=[&](const QString &name) {
+			press(Qt::Key_K); press(Qt::Key_A,Qt::ControlModifier);
+			for(QChar c:name) press(c.unicode());
+			press(Qt::Key_A,Qt::ControlModifier);
+		};
+		press(Qt::Key_O,Qt::ControlModifier); press(Qt::Key_Backspace);
+		auto *machine=window.findChild<HP41*>(); QVERIFY(machine);
+		QString message=machine->loadProgram(source); QVERIFY2(message.isEmpty(),qPrintable(message));
+		execute("PLOAD");
+		QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().startsWith("5"),qPrintable(window.displayText()),3000);
+		execute("PRX");
+		auto *printer=window.findChild<PrinterWindow*>("printerWindow"); QVERIFY(printer);
+		auto printed=[&] {
+			auto image=printer->paperImage();
+			for(int y=0;y<image.height();++y) for(int x=0;x<image.width();++x) if(image.pixelIndex(x,y)) return true;
+			return false;
+		};
+		QTRY_VERIFY2_WITH_TIMEOUT(printed(),qPrintable(window.displayText()),3000);
+		if(!qEnvironmentVariableIsEmpty("HP41_PRINTER_OUTPUT_SCREENSHOT"))
+		{
+			QTest::qWait(100); printer->grab().save(qEnvironmentVariable("HP41_PRINTER_OUTPUT_SCREENSHOT"));
+		}
+		QString destination=directory.filePath("export.hptxt");
+		message=machine->exportPrograms(destination); QVERIFY2(message.isEmpty(),qPrintable(message));
+		QFile exported(destination); QVERIFY2(exported.open(QIODevice::ReadOnly),qPrintable(message)); auto listing=exported.readAll();
+		QVERIFY(listing.contains("LBL \"PLOAD\"")); QVERIFY(listing.contains("ENTER"));
+		exported.close();
+		QString second=directory.filePath("second.hptxt"); QFile secondFile(second); QVERIFY(secondFile.open(QIODevice::WriteOnly));
+		secondFile.write(listing.replace("PLOAD","AGAIN")); secondFile.close();
+		message=machine->loadProgram(second); QVERIFY2(message.isEmpty(),qPrintable(message));
+		execute("AGAIN"); QTRY_VERIFY_WITH_TIMEOUT(window.displayText().startsWith("5"),3000);
+		QVERIFY(secondFile.open(QIODevice::WriteOnly|QIODevice::Truncate)); secondFile.write("UNKNOWN\n"); secondFile.close();
+		message=machine->loadProgram(second); QVERIFY2(message.contains("Zeile 1:"),qPrintable(message));
+		execute("PLOAD"); QTRY_VERIFY_WITH_TIMEOUT(window.displayText().startsWith("5"),3000);
+	}
 	void clockDisplayAdvancesWithoutKeyPress_data()
 	{
 		QTest::addColumn<bool>("shortcut");
@@ -347,7 +479,9 @@ int main(int argc, char **argv)
 	if(!home.isValid()) return 1;
 	qputenv("HOME", home.path().toUtf8());
 	qputenv("XDG_CONFIG_HOME", home.path().toUtf8());
+	QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
 	QApplication app(argc, argv);
+	app.setQuitOnLastWindowClosed(false);
 	app.setApplicationName("qtnewt");
 	app.setOrganizationName("HP41CXTests");
 	GuiTests tests;

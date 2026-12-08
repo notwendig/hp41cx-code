@@ -73,6 +73,38 @@ Click the calculator keys. Drag an empty window area to move the calculator;
 the module/overlay area cycles overlays. The context menu offers
 **Set Clock from host**. Escape or the small exit area saves state and exits.
 
+The context menu also includes:
+
+- **Print…** opens the emulated HP 82143A printer. Use `PRX`, `PRA` or `PRP`
+  on the calculator. The printer window provides MAN/NORM/TRACE, PRINT,
+  paper advance, clear paper and PNG export.
+- **Load…** imports HP-41 `.raw` programs or UTF-8 `.hptxt` listings, preserving
+  existing programs and data. Run an imported global label with `XEQ`.
+  Stop running programs before importing.
+- **Export…** saves all programs in main memory as `.hptxt` or `.raw`.
+- **About HP-41CX…** displays the version, authors and license.
+
+Text listings accept optional line numbers, blank lines, and comments starting
+with `;`, `//`, `#` or `REM`. Inline comments use `;`, `//`, or a whitespace-
+separated `#`. Quoted text preserves these characters. Syntax errors include
+the source line number. Comments aligned in a second column, separated by at
+least two spaces, and their indented continuation lines are also ignored.
+Legacy labels such as `LBL'Fac` are read as `LBL "FAC"`. For example:
+
+```text
+001 LBL "SUM" ; program name
+002 2
+003 ENTER
+004 3 // second operand
+005 +
+006 END
+```
+
+Use quoted alpha strings, `APPEND "text"`, `\xHH` character escapes,
+`\"` for quotes and `\\` for backslashes. Module functions without a known
+name use `XROM mm,ff`. Synthetic instruction bytes can be retained as
+`RAW HH HH …`.
+
 | Host key | Calculator action |
 | --- | --- |
 | `0`–`9`, `+`, `-`, `*`, `/` | Numbers and arithmetic |
@@ -122,7 +154,7 @@ cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DHP41_ENABLE_COVERAGE=ON
 cmake --build build-coverage --target coverage --parallel
 ```
 
-Thirteen test groups cover registers, instructions, memory, timer, display,
+Fifteen test groups cover registers, instructions, memory, timer, display,
 state files, modules, input, arithmetic, startup, D-Bus and staged installation.
 GUI tests use `offscreen`; tests use temporary homes and private D-Bus sessions.
 Coverage reports are under `build-coverage/coverage/`; the target fails below

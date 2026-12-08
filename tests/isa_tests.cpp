@@ -238,7 +238,7 @@ private slots:
 		core.c_ = NutRegister(0xFFF); core.process(opcode(0x270)); QVERIFY(!core.device_);
 		core.c_ = NutRegister(0x123); core.process(opcode(0x38)); QCOMPARE(regvalue_t(core.c_),0x123ULL);
 		// A selected peripheral controls instructions until it sets endctrl.
-		core.pc_ = 0x100; core.dev_[0x101] = &peripheral; core.process(opcode(0x64));
+		core.pc_ = 0x100; core.dev_[1] = &peripheral; core.process(opcode(0x64));
 		core.process(opcode(0)); QCOMPARE(regvalue_t(core.c_),1ULL); QCOMPARE(core.carry_,1);
 		core.process(opcode(0)); QCOMPARE(regvalue_t(core.c_),2ULL);
 		core.process(opcode(0)); QCOMPARE(core.carry_,0); QCOMPARE(peripheral.instructions,2U);

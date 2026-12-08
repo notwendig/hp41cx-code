@@ -1,0 +1,13 @@
+    LBL'Fac      ALPHA global label makes program callable by 'XEQ Fac'
+    STO 00       Store X=input parameter in register 00
+    1            Enter 1 in X, "lifting", or "pushing", the stack: Y=input parameter (no longer used)
+                                                                     X=1
+    LBL 00       Local label for goto
+    RCL 00       Recall register 00 into X, lifting the stack: Z=input parameter (no longer used)
+                                                                 Y=1 or interim or final factorial
+                                                                 X=input parameter (N) minus effect of DSE command (-0, -1, ..., -(N-1))
+    *            Multiply X and Y, "dropping", or "popping", the stack: Y=input parameter (no longer used)
+                                                                          X=interim or final factorial
+    DSE 00       Decrement register 00 and Skip next command when register value is Equal to 0
+    GTO 00       Go to local label 00
+    END          End program - X=final factorial

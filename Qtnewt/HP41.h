@@ -10,6 +10,7 @@
 
 #include "register.h"
 #include "NewTPhineas.h"
+#include "NewTPrinter.h"
 #include "HP41TextDisplay.h"
 #include "NewTCore.h"
 
@@ -21,6 +22,7 @@
 #include <fstream>
 #include <atomic>
 #include <memory>
+#include <functional>
 
 class qtio;
 
@@ -96,6 +98,10 @@ public:
 	void loadRom(const QString&file);
 	bool loadRam(const QString& file);
 	bool saveRam(const QString& file);
+	QString loadProgram(const QString &file);
+	QString exportPrograms(const QString &file);
+	void setPrinterMode(unsigned mode) { printer_->setMode(mode); }
+	void setPrinterKey(bool advance,bool pressed);
 	QString moduleLoadError() const { return moduleLoadError_; }
 
 	void addDev(address_t addr, NewTPeriphery* dev);
@@ -109,6 +115,7 @@ public slots:
 	void slot_onkey(NEWT::keycode_t key);
 	void slot_setclock(bool checked);
 signals:
+	void sig_printerLine(QByteArray columns);
 	void sig_schablone(const QPixmap* schablone);
 	void sig_hpquit(void);
 
@@ -137,6 +144,9 @@ private:
 	std::unique_ptr<HP41TextDisplay> hp41txtDipl_;
 	std::unique_ptr<HP41TextHalfDisplay> hp41txtDiplhalfnut_;
 	std::unique_ptr<NewTPhineas> phineas_;
+	std::unique_ptr<NewTPrinter> printer_;
+	std::function<void()> idleAction_;
+	QString performIdleAction(std::function<QString()> work);
 
 	// NUN hw interface
 	virtual bool op_DISOFF(const opcode& opc); // DISOFF

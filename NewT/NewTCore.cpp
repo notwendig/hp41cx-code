@@ -2280,7 +2280,7 @@ bool NewT::op_SELPF(const opcode& opc) // SELPF
 	FUCTRACE;
 	if(opc.row())
 	{
-		selpf_ = dev(pc_+1);
+		selpf_ = dev(opc.row());
 		if(!selpf_)
 			cerr << "SelPF " << opc << " no device!" << endl;
 	}
@@ -2642,7 +2642,9 @@ address_t NewT::process(opcode opc)
 		carry_ = selpf_->ropc(endctrl, opc, c_);
 		if(endctrl)
 			selpf_ = 0;
+#ifdef PERIPHERY_TRACE
 		cerr << "periphery " << opc << "end=" << endctrl << ", cy " << carry_ << ", c " << c_ << endl;
+#endif
 		return pc_;
 	}
 

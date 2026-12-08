@@ -31,6 +31,8 @@ temporären Verzeichnissen. Die Installation verwendet `DESTDIR`.
 | `register_suite` | Alle Feldgrenzen, Einzelziffern, Maskierung, Kopieren, Streams, Verschieben, Logik und Austausch; Addition/Subtraktion für Basis 10/16 mit beiden Überträgen. |
 | `isa_suite` | Alle 1.024 Opcode-Kodierungen; 32 Rechenbefehle × acht Felder × zwei Basen × vier Zeigerkonfigurationen mit je acht Operanden; Sprünge, vierstufiger Stack, Registertransfers, Status, Bus, ROM-Bänke und Disassembler. |
 | `timer_suite` | BCD-Rechenmodell, A/B-Kommandos, Start/Stop, Alarme, Überläufe, Intervalltimer, Kalibrierungszugriffe, Zustandsprüfung und Thread-Lebensdauer. |
+| `io_suite` | RAW-Import/Export, Erhalt vorhandener Programme und Daten, unveränderter Speicher nach Importfehlern sowie Druckerprotokoll, Zeichen, Grafik und Ausrichtung. |
+| `program_suite` | Textlistings, Zeilennummern, Kommentare, Zahlen, Alpha-Texte, Sprünge, Register, XROM und Export/Import-Rundlauf. |
 | `display_suite` | Alle 17 Lese-/Schreibadressen gegen ein Ringpuffermodell, Zeichen und Satzzeichen, Annunciatoren, Ein/Aus und fehlerhafte Zustände. |
 | `module_suite` | MOD1/MOD2, gepackte und ungepackte ROMs, HEX, Metadatenfehler, Platzierung, Bankgruppen, Konfiguration, Start und Dialogvalidierung mit synthetischen Modulen. |
 | `state_suite` | Vollständige Wiederherstellung, Nullsetzen ausgelassener RAM-Werte, ungültige/adressfremde Firmware, Dateifehler, Rücknahme fehlgeschlagener Ladevorgänge und Zugriffe bei laufendem Prozessor. |

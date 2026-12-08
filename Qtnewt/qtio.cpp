@@ -23,6 +23,9 @@
 
 #include "qtio.h"
 #include "ModuleDialog.h"
+#include "PrinterWindow.h"
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QMessageBox>
 #include "ui_qtio.h"
 
@@ -55,6 +58,7 @@ qtio::qtio(QWidget *parent)
 	,m_modeFont{"FreeMono", 10, QFont::Bold, false}
 	,ui(new Ui::qtio)
 	,hp41_(new NEWT::HP41(this))
+	,printer_(new PrinterWindow(this))
 {
 	QSettings settings;
 	settings.beginGroup("MainWindow");
@@ -94,10 +98,26 @@ qtio::qtio(QWidget *parent)
 	ctmenu->addAction(ct_setclock);
 	connect(ct_setclock,SIGNAL(triggered ( bool)),hp41_,SLOT(slot_setclock(bool)));
 	ctmenu->addSeparator();
+	auto *print=ctmenu->addAction("&Print…"); print->setObjectName("printAction");
+	connect(print,&QAction::triggered,this,&qtio::slot_print);
+	auto *load=ctmenu->addAction("&Load…"); load->setObjectName("loadAction");
+	connect(load,&QAction::triggered,this,&qtio::slot_load);
+	auto *exportText=ctmenu->addAction("&Export…"); exportText->setObjectName("exportAction");
+	connect(exportText,&QAction::triggered,this,&qtio::slot_export);
+	ctmenu->addSeparator();
 	auto *modules=ctmenu->addAction("Module verwalten…");
 	modules->setObjectName("manageModulesAction");
 	modules->setShortcut(QKeySequence(Qt::Key_F2)); addAction(modules);
 	connect(modules,&QAction::triggered,this,[this]{ ModuleDialog dialog(this); dialog.exec(); });
+	ctmenu->addSeparator();
+	auto *about=ctmenu->addAction("&About HP-41CX…");
+	about->setObjectName("aboutAction");
+	connect(about,&QAction::triggered,this,&qtio::slot_about);
+	connect(printer_,&PrinterWindow::sig_mode,this,[this](unsigned mode){ hp41_->setPrinterMode(mode); });
+	connect(printer_,&PrinterWindow::sig_key,this,[this](bool advance,bool pressed){ hp41_->setPrinterKey(advance,pressed); });
+	connect(hp41_,&NEWT::HP41::sig_printerLine,this,[this](const QByteArray &line) {
+		printer_->appendLine(line); printer_->show();
+	},Qt::QueuedConnection);
 	if(!hp41_->moduleLoadError().isEmpty())
 	{
 		QString error=hp41_->moduleLoadError();
@@ -122,14 +142,62 @@ qtio::~qtio()
 }
 
 void qtio::contextMenuEvent(QContextMenuEvent *event)
- {
-	 QAction* selectedItem = ctmenu->exec(event->globalPos());
-	 if(selectedItem == ct_setclock)
-     {}
-	 else
-     {}
+{
+	ctmenu->exec(event->globalPos());
+}
 
- }
+void qtio::slot_about()
+{
+	QMessageBox::about(this,"About HP-41CX",
+		QString("<h3>HP-41CX</h3><p>Version %1</p>"
+			"<p>Emulator des HP-41CX mit NUT-Prozessor und Phineas-Timer.</p>"
+			"<p>Copyright 2014 J. W. Sievers<br>"
+			"Basierend auf NSIM von Eric Smith und der C++-Portierung von Willi Sievers.</p>"
+			"<p>Druckerschrift: Eric Smith (Nonpareil).<br>"
+			"Programmtabellen: Leo Duran und A. R. Duell (LIFUTILS).<br>"
+			"RAW-Import: nach V41 von Warren Furlow.</p>"
+			"<p>GNU General Public License, Version 2.</p>").arg(QStringLiteral(HP41_VERSION)));
+}
+
+void qtio::slot_print()
+{
+	printer_->show(); printer_->raise(); printer_->activateWindow();
+}
+
+void qtio::slot_load()
+{
+	QSettings settings;
+	QString file=QFileDialog::getOpenFileName(this,"HP-41-Programm laden",
+		settings.value("Programs/directory",QDir::homePath()).toString(),
+		"HP-41-Programme (*.raw *.RAW *.hptxt *.HPTXT);;HP-41-Textlisting (*.hptxt *.HPTXT);;HP-41-RAW (*.raw *.RAW)");
+	if(file.isEmpty()) return;
+	QString error=hp41_->loadProgram(file);
+	if(!error.isEmpty())
+	{
+		QMessageBox message(QMessageBox::Warning,"Programm nicht geladen",error,QMessageBox::Ok,this);
+		message.setTextFormat(Qt::PlainText); message.exec(); return;
+	}
+	settings.setValue("Programs/directory",QFileInfo(file).absolutePath());
+	QMessageBox::information(this,"Programm geladen",
+		QString("%1 wurde geladen.\nProgramm mit XEQ und seinem Label aufrufen.").arg(QFileInfo(file).fileName()));
+}
+
+void qtio::slot_export()
+{
+	QSettings settings; QString filter;
+	QString file=QFileDialog::getSaveFileName(this,"HP-41-Programme exportieren",
+		settings.value("Programs/directory",QDir::homePath()).toString()+"/programme.hptxt",
+		"HP-41-Textlisting (*.hptxt);;HP-41-RAW (*.raw)",&filter);
+	if(file.isEmpty()) return;
+	if(QFileInfo(file).suffix().isEmpty()) file+=filter.contains("*.raw")?".raw":".hptxt";
+	QString error=hp41_->exportPrograms(file);
+	if(!error.isEmpty())
+	{
+		QMessageBox message(QMessageBox::Warning,"Programme nicht exportiert",error,QMessageBox::Ok,this);
+		message.setTextFormat(Qt::PlainText); message.exec(); return;
+	}
+	settings.setValue("Programs/directory",QFileInfo(file).absolutePath());
+}
 
 void    qtio::slot_schablone(const QPixmap* schablone)
 {

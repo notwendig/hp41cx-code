@@ -76,6 +76,40 @@ der Modul-/Schablonenbereich schaltet die Schablonen weiter. Das Kontextmenü
 bietet **Set Clock from host** zur Übernahme der Rechnerzeit. Escape oder der
 kleine Schließen-Bereich speichert den Zustand und beendet das Programm.
 
+Weitere Einträge im Kontextmenü:
+
+- **Print…** öffnet den emulierten HP-82143A-Drucker. `PRX`, `PRA` und `PRP`
+  geben auf dem Papier aus. Das Fenster bietet MAN/NORM/TRACE, PRINT,
+  Papiervorschub, Papier leeren und Speichern als PNG.
+- **Load…** lädt HP-41-Programme aus `.raw` oder UTF-8-Textlistings `.hptxt`.
+  Vorhandene Programme und Daten bleiben erhalten; zum Aufrufen `XEQ` und
+  das globale Label verwenden. Laufende Programme vor dem Import anhalten.
+- **Export…** speichert alle Programme im Hauptspeicher als `.hptxt` oder `.raw`.
+- **About HP-41CX…** zeigt Version, Autoren und Lizenz an.
+
+Textlistings dürfen Zeilennummern, Leerzeilen und Kommentare enthalten.
+Kommentarzeilen beginnen mit `;`, `//`, `#` oder `REM`. Hinter einem Befehl
+sind `;`, `//` und ein durch Leerraum getrenntes `#` erlaubt; Zeichen innerhalb
+von Anführungszeichen werden unverändert übernommen. Syntaxfehler nennen die
+betroffene Zeile. Auch Kommentare in einer durch mindestens zwei Leerzeichen
+abgesetzten zweiten Spalte und eingerückte Kommentarfortsetzungen werden
+ignoriert. Die ältere Labelschreibweise `LBL'Fac` wird als `LBL "FAC"` gelesen.
+Beispiel für eine `.hptxt`-Datei:
+
+```text
+001 LBL "SUMME" ; Programmname
+002 2
+003 ENTER
+004 3 // zweiter Summand
+005 +
+006 END
+```
+
+Alpha-Texte stehen in Anführungszeichen. `APPEND "Text"` hängt Text an.
+Sonderzeichen lassen sich mit `\xHH`, Anführungszeichen mit `\"` und
+Backslashes mit `\\` schreiben. Nicht benannte Modulbefehle verwenden
+`XROM mm,ff`; synthetische Befehlsbytes können als `RAW HH HH …` erhalten werden.
+
 | Computertaste | Rechneraktion |
 | --- | --- |
 | `0`–`9`, `+`, `-`, `*`, `/` | Zahlen und Grundrechenarten |
@@ -129,7 +163,7 @@ cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DHP41_ENABLE_COVERAGE=ON
 cmake --build build-coverage --target coverage --parallel
 ```
 
-Dreizehn Testgruppen prüfen Register, Befehle, Speicher, Timer, Anzeige,
+Fünfzehn Testgruppen prüfen Register, Befehle, Speicher, Timer, Anzeige,
 Zustandsdateien, Module, Eingabe, Rechenoperationen, Start, D-Bus und temporäre Installation.
 GUI-Tests verwenden `offscreen`; Tests verwenden temporäre Benutzerverzeichnisse
 und eigene D-Bus-Sitzungen. Coverage-Berichte liegen unter
