@@ -5,6 +5,7 @@
 #include "NewTPeriphery.h"
 
 #include <map>
+#include <array>
 #include <exception>
 #include <cassert>
 
@@ -13,7 +14,7 @@ namespace NEWT {
 using namespace std;
 
 #define STACK_DEPTH 4
-#define NUTVERSION "NewT 2.0.0"
+#define NUTVERSION "NewT 2.1.0"
 
 
 typedef enum {
@@ -167,6 +168,10 @@ protected:
 	// access operations
 	opcode rom(page_t page, bank_t bank, address_t addr) const;
 	opcode rom(bank_t bank, address_t pc) const;
+	opcode romActive(address_t pc) const;
+	bank_t activeBank(address_t pc) const;
+	void setRomBankGroup(unsigned page, unsigned group);
+	void resetRomBanks();
 	NewTPeriphery *dev(address_t addr);
 	hram_t ram(address_t addr);
 
@@ -183,6 +188,8 @@ protected:
 
 
 	bank_t	  bank_;		// current rom bank
+	std::array<bank_t,MAX_PAGE> activeBanks_{};
+	std::array<unsigned,MAX_PAGE> bankGroups_{};
 	uint8_t   numbase_;		// the current number base dec/hex
 
 	address_t stack_[STACK_DEPTH];	// returnstack used by subroutine calls
@@ -217,6 +224,7 @@ protected:
 	uint64_t	mcycles_;	// cycle counter
 
 private:
+	void switchRomBank(bank_t bank);
 
 	// NUT Core Interface declaration
 	// Called on each undefined opcode

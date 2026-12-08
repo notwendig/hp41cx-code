@@ -22,6 +22,8 @@
 // =============================================================================
 
 #include "qtio.h"
+#include "ModuleDialog.h"
+#include <QMessageBox>
 #include "ui_qtio.h"
 
 #include <Qt>
@@ -91,6 +93,20 @@ qtio::qtio(QWidget *parent)
 
 	ctmenu->addAction(ct_setclock);
 	connect(ct_setclock,SIGNAL(triggered ( bool)),hp41_,SLOT(slot_setclock(bool)));
+	ctmenu->addSeparator();
+	auto *modules=ctmenu->addAction("Module verwalten…");
+	modules->setObjectName("manageModulesAction");
+	modules->setShortcut(QKeySequence(Qt::Key_F2)); addAction(modules);
+	connect(modules,&QAction::triggered,this,[this]{ ModuleDialog dialog(this); dialog.exec(); });
+	if(!hp41_->moduleLoadError().isEmpty())
+	{
+		QString error=hp41_->moduleLoadError();
+		QTimer::singleShot(0,this,[this,error] {
+			QMessageBox message(QMessageBox::Warning,"Modulkonfiguration nicht geladen",error+
+				"\n\nDer Rechner startet ohne zusätzliche Module. Die Zuordnung kann unter „Module verwalten…“ korrigiert werden.",QMessageBox::Ok,this);
+			message.setTextFormat(Qt::PlainText); message.exec();
+		});
+	}
 
 	hp41_->start();
 }

@@ -36,6 +36,7 @@
 #include <cstdarg>
 #include <sstream>
 #include <fstream>
+#include <stdexcept>
 
 namespace NEWT {
 
@@ -662,25 +663,25 @@ current machine cycle.
 bool NewT:: op_ENROM1(const opcode& opc) // ENROM1
 {
 	FUCTRACE;
-	bank_ = Bank1;
+	switchRomBank(Bank1);
 	return false;
 }
 bool NewT:: op_ENROM2(const opcode& opc) // ENROM2
 {
 	FUCTRACE;
-	bank_ = Bank2;
+	switchRomBank(Bank2);
 	return false;
 }
 bool NewT:: op_ENROM3(const opcode& opc) // ENROM3
 {
 	FUCTRACE;
-	bank_ = Bank3;
+	switchRomBank(Bank3);
 	return false;
 }
 bool NewT:: op_ENROM4(const opcode& opc) // ENROM4
 {
 	FUCTRACE;
-	bank_ = Bank4;
+	switchRomBank(Bank4);
 	return false;
 }
 
@@ -727,7 +728,7 @@ bool NewT:: op_LDI(const opcode& opc) // LDI
 {
 	FUCTRACE;
 	mcycles_++;
-	uint16_t constante = rom(bank_, pc_++);
+	uint16_t constante = romActive(pc_++);
 
 	c_.set(0, 2, Register(constante));
 	return false;
@@ -1486,7 +1487,7 @@ bool NewT:: op_CXISA(const opcode& opc) // CXISA
 	FUCTRACE;
 	mcycles_++;
 	address_t a = c_.get(3,6);
-	c_.set(0,2, Register((regvalue_t)rom(bank_, a) & 0x3FFULL));
+	c_.set(0,2, Register((regvalue_t)romActive(a) & 0x3FFULL));
 	return false;
 }
 
@@ -2043,7 +2044,7 @@ bool NewT:: op_GSUBC(const opcode& opc, const opcode& addr) // GSUBC
 	{
 		apush(pc_);
 		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
-		if(! (unsigned)rom(bank_, pc_))
+		if(! (unsigned)romActive(pc_))
 			pc_ = apop();
 	}
 	return false;
@@ -2087,7 +2088,7 @@ bool NewT:: op_GSUBNC(const opcode& opc, const opcode& addr) // GSUBNC
 	{
 		apush(pc_);
 		pc_ = (addr.row() << 12) | (addr.col() << 8) | (opc.col() << 0) | (opc.row() << 4) ;
-		if(! (unsigned)rom(bank_, pc_))
+		if(! (unsigned)romActive(pc_))
 			pc_ = apop();
 	}
 	return false;
@@ -2554,6 +2555,39 @@ opcode NewT::rom(bank_t bank, address_t pc) const
 	return page < MAX_PAGE ? rom( page, bank, pc % PAGESIZE) : opcode(0);
 }
 
+NewT::bank_t NewT::activeBank(address_t pc) const
+{
+	return activeBanks_[pc / PAGESIZE];
+}
+
+opcode NewT::romActive(address_t pc) const
+{
+	return rom(activeBank(pc),pc);
+}
+
+void NewT::setRomBankGroup(unsigned page,unsigned group)
+{
+	if(page>=MAX_PAGE) throw std::out_of_range("ROM-Seite");
+	bankGroups_[page]=group;
+}
+
+void NewT::resetRomBanks()
+{
+	activeBanks_.fill(Bank1);
+	bank_=Bank1;
+}
+
+void NewT::switchRomBank(bank_t bank)
+{
+	bank_=bank;
+	unsigned source=address_t(pc_-1)/PAGESIZE;
+	unsigned target=source==3?5:source;
+	unsigned group=bankGroups_[target];
+	for(unsigned page=0;page<MAX_PAGE;++page)
+		if((page==target || (group && bankGroups_[page]==group)) && !rom_[page][bank].empty())
+			activeBanks_[page]=bank;
+}
+
 NewT::hram_t NewT::ram(address_t addr)
 {
 	return ram_.find(addr);
@@ -2562,8 +2596,8 @@ NewT::hram_t NewT::ram(address_t addr)
 
 address_t NewT::step(void)
 {
-	trace(bank_, pc_);
-	return process(rom(bank_, pc_++));
+	trace(activeBank(pc_), pc_);
+	return process(romActive(pc_++));
 }
 
 address_t NewT::apop(void)
@@ -2806,7 +2840,7 @@ address_t NewT::process(opcode opc)
 	case 1:
 	{
 		// OPC_aaaa_aaaa_01
-		opcode addr = rom(bank_, pc_++);
+		opcode addr = romActive(pc_++);
 		switch(addr.set())
 		{
 		case 3: // OPC_aaaa_aaaa_01:
@@ -3044,7 +3078,7 @@ void NewT::dumpnut(ostream&os) const
 #include "../dbg.c"
 
 	os   << dec << setw(6) << dd
-		 << " pc=" << hex << setw(4) << setfill('0') << (unsigned)pc_ << ' ' << setw(3) << (unsigned)rom(bank_,pc_)
+		 << " pc=" << hex << setw(4) << setfill('0') << (unsigned)pc_ << ' ' << setw(3) << (unsigned)romActive(pc_)
 		 << " a=" << hex << setw(14) << setfill('0') << (regvalue_t) a_
 		 << " b=" << hex << setw(14) << setfill('0') << (regvalue_t) b_
 		 << " c=" << hex << setw(14) << setfill('0') << (regvalue_t) c_

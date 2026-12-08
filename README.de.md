@@ -1,9 +1,11 @@
-# HP-41CX / QtNewT 2.0.0
+# HP-41CX / QtNewT 2.1.0
 
 [English](README.md) · [Testsuite](tests/README.md) · [Versionsänderungen](CHANGELOG.md)
 
 Ein HP-41CX-Taschenrechner-Emulator für Linux mit C++-NUT-Prozessorkern,
 Phineas-Timer, Qt-Oberfläche, eingebundener Firmware und Befehlstabellenprogramm.
+
+Handbücher und weitere HP-41CX-Literatur: [HP Calculator Literature](https://literature.hpcalc.org/#model:41CX).
 
 ## Voraussetzungen
 
@@ -47,11 +49,10 @@ cmake --install build-release
 ~/.local/bin/qtnewt
 ```
 
-Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.0.0` und
-symbolische Links für ABI 2. Ein relativer Laufzeitsuchpfad findet die Bibliothek;
-`LD_LIBRARY_PATH` ist nicht erforderlich. Version 2 ändert die NewT-ABI.
-Verknüpfte Anwendungen neu kompilieren; die neue Bibliothek nicht als Ersatz
-für eine ältere `libNewT.so.1` einsetzen.
+Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.0` und
+symbolische Links für ABI 3. Ein relativer Laufzeitsuchpfad findet die Bibliothek;
+`LD_LIBRARY_PATH` ist nicht erforderlich. Version 2.1 ändert die NewT-ABI.
+Anwendungen, die `libNewT.so.1` oder `libNewT.so.2` verwenden, neu kompilieren.
 
 Menüeintrag **HP-41CX** und Symbol liegen unter
 `share/applications/qtnewt.desktop` und `share/pixmaps/hp41cx.png`.
@@ -91,6 +92,15 @@ Buchstaben entsprechen physischen Rechnertasten. Beispiele: `B` Kehrwert,
 Tastenzuordnungen und keine direkten ALPHA-Kommandos.
 Beispiel: `2`, Return, `3`, `+` berechnet 5.
 
+## Erweiterungsmodule
+
+Im Kontextmenü **Module verwalten…** wählen oder **F2** drücken. Eigene
+MOD1-/MOD2-, ROM-/41R- oder HEX-Dateien den vier Steckplätzen zuordnen,
+speichern und die Anwendung neu starten. Größere Module belegen folgende
+leere Steckplätze. Die Dateien bleiben am ursprünglichen Speicherort.
+Die [Modulanleitung](doc/modules.de.md) erklärt Formate, Platzierung und
+Hardwaregrenzen.
+
 ## Firmware, Zustand und Wiederherstellung
 
 Die vier Dateien aus `roms/` sind als Qt-Ressourcen eingebunden. Eine persönliche
@@ -119,12 +129,12 @@ cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DHP41_ENABLE_COVERAGE=ON
 cmake --build build-coverage --target coverage --parallel
 ```
 
-Zwölf Testgruppen prüfen Register, Befehle, Speicher, Timer, Anzeige,
-Zustandsdateien, Eingabe, Rechenoperationen, Start, D-Bus und temporäre Installation.
+Dreizehn Testgruppen prüfen Register, Befehle, Speicher, Timer, Anzeige,
+Zustandsdateien, Module, Eingabe, Rechenoperationen, Start, D-Bus und temporäre Installation.
 GUI-Tests verwenden `offscreen`; Tests verwenden temporäre Benutzerverzeichnisse
 und eigene D-Bus-Sitzungen. Coverage-Berichte liegen unter
 `build-coverage/coverage/`; unter 90 % Zeilenabdeckung schlägt das Ziel fehl.
-Der Entwicklungsstand erreichte 96,7 % Zeilen- und 57,5 % Zweigabdeckung.
+Der Entwicklungsstand erreichte 96,6 % Zeilen- und 58,3 % Zweigabdeckung.
 [Prüfumfang und Grenzen](tests/README.md) sind gesondert dokumentiert.
 
 Sanitizer: einen eigenen Debug-Build mit `-DHP41_ENABLE_SANITIZERS=ON` einrichten.
@@ -138,7 +148,7 @@ Thread und die Oberfläche. `resources/` enthält Bilder, Schablonen und Firmwar
 `tests/` enthält die Regressionstests.
 
 WROM, CLRDATA, Teile der Peripherie und die Halfnut-Anzeige enthalten weiterhin
-nicht implementiertes Verhalten. Das Bankumschalten ist vereinfacht. Die Tests
+nicht implementiertes Verhalten. Bankumschaltung erfolgt je Seite und berücksichtigt Modul-Bankgruppen. Die Tests
 belegen nicht sämtliche physischen ROM-Bankregeln, Langzeitgenauigkeit des Timers,
 alle Erweiterungs-ROMs, jeden Thread-Ablauf oder jede Desktop-Umgebung.
 Coverage ist kein Nachweis vollständiger Rechnerkorrektheit.

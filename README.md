@@ -1,9 +1,11 @@
-# HP-41CX / QtNewT 2.0.0
+# HP-41CX / QtNewT 2.1.0
 
 [Deutsch](README.de.md) · [Test guide](tests/README.en.md) · [Release notes](CHANGELOG.md)
 
 A Linux HP-41CX calculator emulator with a C++ NUT processor core, Phineas
 timer, Qt interface, bundled firmware, and an opcode-table utility.
+
+Manuals and further HP-41CX literature: [HP Calculator Literature](https://literature.hpcalc.org/#model:41CX).
 
 ## Requirements
 
@@ -46,10 +48,10 @@ cmake --install build-release
 ~/.local/bin/qtnewt
 ```
 
-Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.0.0`
-and ABI-2 symbolic links. Programs find the library through a relative runtime
-search path; `LD_LIBRARY_PATH` is unnecessary. Version 2 changes the NewT ABI;
-rebuild clients instead of substituting it for an older `libNewT.so.1`.
+Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.0`
+and ABI-3 symbolic links. Programs find the library through a relative runtime
+search path; `LD_LIBRARY_PATH` is unnecessary. Version 2.1 changes the NewT ABI;
+rebuild clients previously linked against `libNewT.so.1` or `libNewT.so.2`.
 
 The **HP-41CX** menu entry and icon are installed under
 `share/applications/qtnewt.desktop` and `share/pixmaps/hp41cx.png`.
@@ -86,6 +88,14 @@ root, `D` logarithm, `F` swap X/Y, `H`/`I`/`J` sin/cos/tan, `N` ENTER,
 `O` CHS, `P` EEX, `Q` minus and `U` plus. These are physical key mappings,
 not direct commands in ALPHA mode. Example: `2`, Return, `3`, `+` calculates 5.
 
+## Expansion modules
+
+Open **Module verwalten…** from the context menu or press **F2**. Assign your
+own MOD1/MOD2, ROM/41R or HEX files to the four ports, save and restart the
+application. Larger modules use subsequent empty ports. Files remain at their
+original locations. See the [module guide](doc/modules.en.md) for formats,
+placement rules and hardware limitations.
+
 ## Firmware, state and recovery
 
 The four files in `roms/` are embedded as Qt resources. A personal
@@ -112,11 +122,11 @@ cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DHP41_ENABLE_COVERAGE=ON
 cmake --build build-coverage --target coverage --parallel
 ```
 
-Twelve test groups cover registers, instructions, memory, timer, display,
-state files, input, arithmetic, startup, D-Bus and staged installation.
+Thirteen test groups cover registers, instructions, memory, timer, display,
+state files, modules, input, arithmetic, startup, D-Bus and staged installation.
 GUI tests use `offscreen`; tests use temporary homes and private D-Bus sessions.
 Coverage reports are under `build-coverage/coverage/`; the target fails below
-90% line coverage. The development baseline measured 96.7% line and 57.5% branch
+90% line coverage. The development baseline measured 96.6% line and 58.3% branch
 coverage. See [test details and limits](tests/README.en.md).
 
 Sanitizers: configure another debug build with `-DHP41_ENABLE_SANITIZERS=ON`.
@@ -130,7 +140,7 @@ contains the threaded calculator and GUI; `resources/` contains images,
 overlays and firmware; `tests/` contains the regression suite.
 
 WROM, CLRDATA, parts of peripheral support and the Halfnut display still have
-unimplemented behavior. Bank switching is simplified. Tests do not establish
+unimplemented behavior. Bank switching is page-scoped and supports module bank groups. Tests do not establish
 all physical ROM-bank rules, long-term timer accuracy, expansion ROM behavior,
 every thread schedule or operation on every desktop environment. Coverage is
 not a proof of complete calculator correctness.

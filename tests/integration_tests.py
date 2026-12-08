@@ -61,7 +61,7 @@ class IntegrationTests(unittest.TestCase):
         share = installed / cache_value("CMAKE_INSTALL_DATADIR")
         self.assertTrue((binary / "qtnewt").is_file())
         self.assertTrue(os.access(binary / "qtnewt", os.X_OK))
-        self.assertTrue((library / "libNewT.so.2").exists())
+        self.assertTrue((library / "libNewT.so.3").exists())
         output = run([binary / "mkopcmap"], env=self.env)
         self.assertEqual(output.returncode, 0, output.stderr)
         dependencies = run(["ldd", binary / "qtnewt"], env=self.env)

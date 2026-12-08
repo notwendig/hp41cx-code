@@ -1,4 +1,4 @@
-# Test suite — HP-41CX 2.0.0
+# Test suite — HP-41CX 2.1.0
 
 [Deutsch](README.md) · [Project documentation](../README.md)
 
@@ -32,6 +32,7 @@ checks use `DESTDIR` and never install into the real user or system prefix.
 | `isa_suite` | All 1,024 opcode encodings; 32 arithmetic instructions × eight fields × two bases × four pointer configurations with eight operands each; branches, four-level stack, transfers, status, bus, ROM banks and disassembly. |
 | `timer_suite` | BCD reference model, A/B commands, start/stop, alarms, overflow, interval timer, calibration access, state validation and thread lifetime. |
 | `display_suite` | All 17 read/write addresses against a ring-buffer model, characters, punctuation, annunciators, on/off and invalid state. |
+| `module_suite` | MOD1/MOD2, packed/unpacked ROMs, HEX, malformed metadata, placement, bank groups, configuration, startup and dialog validation using synthetic modules. |
 | `state_suite` | Complete restoration, zeroing omitted RAM values, malformed/address-invalid firmware, file failures, rollback and running-CPU access guards. |
 | `core_regressions` | Earlier failures in ROM pages, register width, status queries, pointers and timer restoration. |
 | `gui_regressions` | Keyboard mappings, repeat handling, mouse release/dragging, overlays, context menu, display transfer and ten numerical calculator workflows. |
@@ -68,8 +69,8 @@ Less than 90% line coverage fails the target. For a fresh measurement, use a
 new build directory: gcov otherwise merges counters from earlier executions.
 
 Development baseline measured on 2026-12-08 with GCC 16.2.1 / Qt 6.11.2:
-twelve successful groups, more than 2,800 checks, 96.7% line coverage and
-57.5% branch coverage. Remeasure after changes; these figures are not a proof
+thirteen successful groups, more than 2,800 checks, 96.6% line coverage and
+58.3% branch coverage. Remeasure after changes; these figures are not a proof
 that every hardware function or exception path is correct.
 
 ## Limits
@@ -77,7 +78,7 @@ that every hardware function or exception path is correct.
 Executing every opcode encoding is not exhaustive semantic verification of
 all machine states. WROM, CLRDATA, parts of peripheral support and the Halfnut
 display still have unimplemented behavior; tests establish only the current
-stub behavior there. Simplified global bank switching does not demonstrate
+stub behavior there. Page-scoped switching and module bank groups do not demonstrate
 every physical HP-ROM banking rule.
 
 Long-term clock precision, physical timer hardware, every ROM program and

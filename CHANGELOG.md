@@ -1,5 +1,27 @@
 # Release notes / Versionsänderungen
 
+## 2.1.0 — Unreleased / Unveröffentlicht
+
+### English
+
+- Added a four-port module manager (F2/context menu) for personal MOD1/MOD2,
+  ROM/41R and HEX files, with validation, persistent assignments and restart loading.
+- Added page-scoped bank switching and isolated module bank groups. NewT now uses
+  ABI 3 (`libNewT.so.3`); rebuild linked clients.
+- Added synthetic module parser, placement, bank, configuration and GUI tests.
+- Fixed ON wake-up after power-off, including previously saved off states.
+- Added English/German module guides and the HP-41CX literature catalogue link.
+
+### Deutsch
+
+- Modulverwaltung für vier Steckplätze (F2/Kontextmenü) und eigene MOD1-/MOD2-,
+  ROM-/41R- und HEX-Dateien mit Prüfung, gespeicherter Zuordnung und Neustartladen ergänzt.
+- Seitenweise Bankumschaltung und getrennte Modul-Bankgruppen ergänzt. NewT verwendet
+  jetzt ABI 3 (`libNewT.so.3`); verknüpfte Anwendungen neu kompilieren.
+- Synthetische Tests für Modulformate, Platzierung, Bänke, Konfiguration und Dialog ergänzt.
+- Aufwecken mit ON nach dem Ausschalten einschließlich gespeicherter Aus-Zustände korrigiert.
+- Deutsche/englische Modulanleitungen und Link zum HP-41CX-Literaturkatalog ergänzt.
+
 ## 2.0.0 — 2026-12-08
 
 ### English

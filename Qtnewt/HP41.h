@@ -96,6 +96,7 @@ public:
 	void loadRom(const QString&file);
 	bool loadRam(const QString& file);
 	bool saveRam(const QString& file);
+	QString moduleLoadError() const { return moduleLoadError_; }
 
 	void addDev(address_t addr, NewTPeriphery* dev);
 	void addRam(address_t addr, address_t size);
@@ -159,6 +160,7 @@ private:
 
 	QString romfile_;
 	QString ramfile_;
+	QString moduleLoadError_;
 
 
 	void initLabel_();

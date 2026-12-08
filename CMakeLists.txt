@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(HP41CX VERSION 2.0.0 LANGUAGES CXX)
+project(HP41CX VERSION 2.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -36,14 +36,16 @@ include(CTest)
 
 add_library(NewT SHARED
     NewT/NewTCore.cpp NewT/NewTDis.cpp NewT/NewTPeriphery.cpp
-    NewT/NewTPhineas.cpp NewT/NutRegister.cpp NewT/register.cpp)
+    NewT/NewTPhineas.cpp NewT/NutRegister.cpp NewT/register.cpp NewT/RomModule.cpp)
 target_include_directories(NewT PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/NewT")
 target_link_libraries(NewT PUBLIC Threads::Threads)
-set_target_properties(NewT PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
+set_target_properties(NewT PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 3)
 
 add_library(HP41Gui STATIC
     Qtnewt/HP41.cpp Qtnewt/HP41.h Qtnewt/HP41CXLabel.cpp
     Qtnewt/HP41TextDisplay.cpp Qtnewt/HP41TextDisplay.h
+    Qtnewt/ModuleConfiguration.cpp Qtnewt/ModuleConfiguration.h
+    Qtnewt/ModuleDialog.cpp Qtnewt/ModuleDialog.h
     Qtnewt/qtio.cpp Qtnewt/qtio.h Qtnewt/qtio.ui)
 set_target_properties(HP41Gui PROPERTIES AUTOMOC ON AUTOUIC ON)
 target_include_directories(HP41Gui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Qtnewt")

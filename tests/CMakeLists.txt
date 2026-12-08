@@ -26,7 +26,7 @@ set_tests_properties(core_regressions PROPERTIES LABELS "unit;regression")
 set_tests_properties(gui_regressions PROPERTIES TIMEOUT 120 LABELS "gui;integration")
 set_tests_properties(opcode_table PROPERTIES LABELS "cli")
 
-foreach(suite display state)
+foreach(suite display state module)
     add_executable(${suite}_tests ${suite}_tests.cpp ../resources/resources.qrc)
     set_target_properties(${suite}_tests PROPERTIES AUTOMOC ON AUTORCC ON)
     target_link_libraries(${suite}_tests PRIVATE HP41Gui Qt6::Test)
@@ -74,6 +74,6 @@ if(HP41_ENABLE_COVERAGE)
             --txt "${CMAKE_BINARY_DIR}/coverage/summary.txt" --print-summary
             "${CMAKE_BINARY_DIR}"
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-        DEPENDS qtnewt mkopcmap core_tests gui_tests register_tests isa_tests timer_tests display_tests state_tests app_lifecycle_tests
+        DEPENDS qtnewt mkopcmap core_tests gui_tests register_tests isa_tests timer_tests display_tests state_tests module_tests app_lifecycle_tests
         USES_TERMINAL)
 endif()

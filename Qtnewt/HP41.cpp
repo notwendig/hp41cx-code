@@ -7,6 +7,7 @@
 
 #include "HP41.h"
 #include "qtio.h"
+#include "ModuleConfiguration.h"
 #include <sys/time.h>
 #include <limits>
 #include <fstream>
@@ -73,6 +74,22 @@ HP41::HP41(qtio* parent)
 	addDev((NEWT::address_t)NEWT::PF_TIMER, phineas_.get());
 
 	loadRom(romfile_);
+	try
+	{
+		QSettings moduleSettings;
+		auto modules=prepareModules(readModuleConfiguration(moduleSettings));
+		for(const auto &page : modules.pages)
+		{
+			for(unsigned offset=0;offset<PAGESIZE;++offset)
+				rom_[page.page][page.bank][offset]=opcode(page.words[offset]);
+			setRomBankGroup(page.page,page.bankGroup);
+		}
+	}
+	catch(const std::runtime_error &error)
+	{
+		moduleLoadError_=QString::fromUtf8(error.what());
+		cerr << "Modulkonfiguration nicht geladen: " << error.what() << endl;
+	}
 	if(QFile::exists(ramfile_) && !loadRam(ramfile_))
 		throw runtime_error("Ungueltiger gespeicherter Rechnerzustand: " + ramfile_.toStdString());
 
@@ -342,13 +359,13 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 {
 	FUCTRACE;
 	mcycles_++;
-	opcode opc2 = rom(bank_,  pc_++);
+	opcode opc2 = romActive(pc_++);
 	if( 0 != (int)opc2)
 		cerr << "Warning Poweroff not followed by " << hex << (int) opc2 << endl;
 	int    rc;
 	struct timespec timeToWait;
 	pc_ = 0;
-	bank_ = Bank1;
+	resetRomBanks();
 
 	pthread_mutex_lock(&mutex_);
 	while(key_ == HPK_NONE && run_ && !poweron_)
