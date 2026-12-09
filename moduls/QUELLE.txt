@@ -1,0 +1,14 @@
+HP-41-Modulsammlung
+
+Hauptquelle: http://www.hp41.org/mod/
+Abruf (UTC): 2026-12-08T23:25:22.741111+00:00
+Alle 365 angebotenen Moduldateien heruntergeladen: 363 MOD-Dateien, 2 ROM-Dateien.
+Ergaenzt um 10 weitere MOD-Dateien aus V41 Release 9O:
+https://www.hpcalc.org/other/pc/V41R9O-Source.zip
+Insgesamt 375 gepruefte Moduldateien.
+
+KATALOG.csv: Namen, Titel, Modulformat, Seitenzahl, Hardwarebedarf, Herkunft und Lizenzmetadaten.
+SHA256SUMS: SHA-256-Pruefsummen. DOWNLOAD.json: vollstaendiger Abrufbericht.
+Dateien aus dem Online-Verzeichnis haben bei gleichen Namen Vorrang vor den V41-Dateien.
+Die Dateien werden lokal gesammelt, nicht automatisch als Module eingerichtet.
+Module mit Zusatzhardware, RAM oder System-ROMs sind nicht alle im Emulator ladbar.

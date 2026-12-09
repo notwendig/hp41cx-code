@@ -1,0 +1,10 @@
+{
+	"cmake.useCMakePresets": "always",
+	"cmake.configureOnOpen": true,
+	"cmake.buildBeforeRun": true,
+	"cmake.debugConfig": {
+		"type": "cppdbg",
+		"MIMode": "gdb",
+		"miDebuggerPath": "/usr/bin/gdb"
+	}
+}
