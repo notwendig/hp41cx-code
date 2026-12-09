@@ -1,0 +1,26 @@
+Restored HP-41CX emulator skin
+
+Created with the built-in Imagegen tool from H41CX.png. The generated PNG was
+resampled to the emulator's fixed 437x800 canvas. Original artwork is retained
+in H41CX.png and H41CX-Down.png. Both resource aliases use the restored skin;
+the overlay holder now opens a menu and no longer needs a depressed sprite.
+
+Prompt:
+Use case: precise-object-edit. Edit target is the attached 437 by 800 pixel
+HP-41CX calculator emulator skin. Restore this exact housing to factory-new,
+immaculate condition: remove the heavy silver scratches, white worn edges,
+dents, abrasions and dirt from the black body, display bezel, keyboard deck
+and outer chassis. Keep the same dark charcoal black plastic and subtle satin
+finish, bronze gold thin keyboard border, orange legends, cyan alpha letters,
+yellow shift key. The front is orthographic and straight-on. This is a
+functional emulator skin, NOT a scene or product mockup. Critical: preserve
+original canvas aspect ratio and original outer silhouette; every key, label
+and LCD window must stay at EXACT same proportional pixel positions and sizes
+as original. Do not shift, redesign, omit, relabel or add keys. Retain all
+original printed legends verbatim, legible and crisp. Retain the entirely blank
+pale gray green LCD rectangle with no content. Retain original top edge and
+overlay clip position. Remove tiny green desktop/window artifacts at upper
+right, replacing outside calculator with transparency. Outside the housing
+must be genuinely transparent, not a checkerboard. Render the entire housing,
+without cropping or extra padding. Desired canvas 437x800. Make surfaces new
+and unblemished with restrained clean highlights.

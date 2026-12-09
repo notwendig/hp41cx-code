@@ -172,6 +172,7 @@ private slots:
 		ModuleFiles files{}; files[0]=write(directory,"modul-ä.rom",bytes);
 		QSettings settings; saveModuleConfiguration(settings,files); QCOMPARE(readModuleConfiguration(settings),files);
 		ModuleMachine machine; QVERIFY(machine.moduleLoadError().isEmpty());
+		QVERIFY(machine.loadedModuleNames().contains("modul-ä"));
 		QCOMPARE(unsigned(machine.romActive(0x8000)),0x130U);
 		machine.pc_=0x8000; machine.step(); QCOMPARE(machine.c_.get(0,2),0x2ABULL);
 		auto invalid=files; invalid[1]=directory.filePath("missing.rom");
@@ -179,6 +180,7 @@ private slots:
 		QCOMPARE(readModuleConfiguration(settings),files);
 		settings.setValue("Modules/port2",invalid[1]); settings.sync();
 		ModuleMachine recovered; QVERIFY(!recovered.moduleLoadError().isEmpty());
+		QCOMPARE(recovered.loadedModuleNames(),QStringList{"TIME"});
 		QCOMPARE(unsigned(recovered.romActive(0x8000)),0U); QCOMPARE(unsigned(recovered.romActive(0)),0x201U);
 	}
 	void dialogSaveCancelAndConflicts()

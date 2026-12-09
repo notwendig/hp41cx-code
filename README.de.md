@@ -1,4 +1,4 @@
-# HP-41CX / QtNewT 2.1.1
+# HP-41CX / QtNewT 3.0.0
 
 [English](README.md) · [Testsuite](tests/README.md) · [Versionsänderungen](CHANGELOG.md)
 
@@ -59,6 +59,24 @@ Das Skript konfiguriert und baut Release und installiert nach `~/.local`:
 ./install.sh
 ```
 
+Das Skript installiert außerdem die Modulsammlung, ROM-Dateien und 43
+Schablonen in das Konfigurationsverzeichnis
+`${XDG_CONFIG_HOME:-$HOME/.config}/NadiSoft/qtnewt/`, unter `modules/`, `roms/`
+und `overlays/`. Vorhandene Dateien bleiben erhalten. Die Modulverwaltung
+öffnet standardmäßig `modules/`; Module werden weiterhin ausdrücklich den
+Steckplätzen zugeordnet. Die System-Firmware ist weiterhin eingebunden;
+kopierte ROM-Dateien ersetzen sie nicht automatisch.
+
+Ein Klick auf den Schablonenhalter öffnet die Auswahl einschließlich eigener
+PNG-Dateien aus `overlays/`. Der Ordner wird bei jedem Öffnen neu eingelesen,
+die Auswahl gespeichert. Schablonen für tatsächlich geladene Module oder
+passende globale Programmlabels im RAM erscheinen fett; vorgemerkte Module
+werden erst nach dem Neustart berücksichtigt. Unterstützt werden native 437×800-PNGs und die
+320×460-/640×920-PNGs der i41CX-Genuine-Schablonen; deren Geometrie und
+Tastenausschnitte werden beim Laden angepasst. Die Schablonen ändern keine
+Tastenzuordnungen: Diese im USER-Modus mit `ASN` bzw. dem Modul einrichten.
+Herkunft und Prüfsummen stehen in `overlays/SOURCES.json`.
+
 Zusätzliche Argumente werden an die CMake-Konfiguration weitergegeben, etwa
 `./install.sh -DCMAKE_PREFIX_PATH=/pfad/zu/Qt/6.11/gcc_64`.
 
@@ -72,7 +90,7 @@ cmake --install build-release
 ~/.local/bin/qtnewt
 ```
 
-Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.1` und
+Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.3.0.0` und
 symbolische Links für ABI 3. Ein relativer Laufzeitsuchpfad findet die Bibliothek;
 `LD_LIBRARY_PATH` ist nicht erforderlich. Version 2.1 ändert die NewT-ABI.
 Anwendungen, die `libNewT.so.1` oder `libNewT.so.2` verwenden, neu kompilieren.
@@ -95,9 +113,10 @@ Symbolpfade.
 ## Bedienung
 
 Rechnertasten anklicken. Zum Verschieben einen freien Fensterbereich ziehen;
-der Modul-/Schablonenbereich schaltet die Schablonen weiter. Das Kontextmenü
+ein Klick auf den Schablonenhalter öffnet die Schablonenauswahl. Das Kontextmenü
 bietet **Set Clock from host** zur Übernahme der Rechnerzeit. Escape oder der
-kleine Schließen-Bereich speichert den Zustand und beendet das Programm.
+kleine **×** oben rechts speichert den Zustand und beendet das Programm.
+**−** daneben minimiert das Fenster.
 
 Weitere Einträge im Kontextmenü:
 
@@ -127,6 +146,10 @@ Beispiel für eine `.hptxt`-Datei:
 005 +
 006 END
 ```
+
+Weitere importierbare Beispiele: [Fakultät](listings/factorial.hptxt) und
+[BLACKJAC](listings/blackjac.hptxt). BLACKJAC verwendet mindestens `SIZE 027`;
+die Initialisierung und die Aufrufe `SH`, `DL`, `HT` und `S` sind im Listing erklärt.
 
 Alpha-Texte stehen in Anführungszeichen. `APPEND "Text"` hängt Text an.
 Sonderzeichen lassen sich mit `\xHH`, Anführungszeichen mit `\"` und

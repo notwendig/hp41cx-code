@@ -1,5 +1,49 @@
 # Release notes / Versionsänderungen
 
+## 3.0.0 — 2026-12-09
+
+### English
+
+- Added a picker at the overlay holder, with persistent selection and PNGs read
+  from the XDG configuration directory each time the picker opens.
+- Included 43 i41CX Genuine overlays, adapted to the emulator's keyboard geometry;
+  native 437×800 and Genuine 320×460/640×920 PNGs are supported.
+- Show matching overlays in bold for modules actually loaded at startup and
+  global program labels currently in RAM. Pending module changes apply after
+  restart; checking labels preserves the calculator's power-off state.
+- Extended `install.sh` to copy modules, ROM files and overlays into
+  `${XDG_CONFIG_HOME:-$HOME/.config}/NadiSoft/qtnewt/{modules,roms,overlays}/`,
+  preserving existing files. Module browsing starts in the configuration folder.
+- Restored the housing artwork and added small minimize (−) and exit (×)
+  buttons at the top right. Exit saves the calculator state before quitting.
+- Added `listings/blackjac.hptxt`, transcribed from the HP-41CV manual, with
+  source attribution, initialization and playing instructions.
+- Added GUI checks for overlay loading, matching, persistence, invalid images,
+  window buttons and saved state; added isolated config installation tests.
+- Updated application, core and documentation versions to 3.0.0. The NewT
+  shared-library ABI remains at version 3 (`libNewT.so.3`).
+
+### Deutsch
+
+- Auswahl am Schablonenhalter mit gespeicherter Auswahl und PNGs aus dem
+  XDG-Konfigurationsverzeichnis ergänzt; der Ordner wird jedes Mal neu eingelesen.
+- 43 i41CX-Genuine-Schablonen mit Anpassung an die Tastaturgeometrie aufgenommen;
+  native 437×800- sowie Genuine-320×460-/640×920-PNGs werden unterstützt.
+- Passende Schablonen für beim Start tatsächlich geladene Module und globale
+  Programmlabels im RAM fett dargestellt. Vorgemerkte Module zählen erst nach
+  dem Neustart; die Labelabfrage lässt den Rechner ausgeschaltet.
+- `install.sh` kopiert Module, ROM-Dateien und Schablonen nach
+  `${XDG_CONFIG_HOME:-$HOME/.config}/NadiSoft/qtnewt/{modules,roms,overlays}/`;
+  vorhandene Dateien bleiben erhalten. Die Modulauswahl startet im Konfigurationsordner.
+- Gehäusegrafik restauriert und kleine Knöpfe zum Minimieren (−) und Beenden (×)
+  oben rechts ergänzt. Beenden speichert den Rechnerzustand vor dem Schließen.
+- `listings/blackjac.hptxt` aus dem HP-41CV-Handbuch übertragen, mit
+  Quellenangabe, Initialisierung und Spielanleitung.
+- GUI-Prüfungen für Schablonenladen, Zuordnung, Wiederherstellung, ungültige
+  Bilder, Fensterknöpfe und Zustandssicherung sowie isolierte Installationstests ergänzt.
+- Anwendung, Kern und Dokumentation auf 3.0.0 gesetzt. Die NewT-Bibliotheks-ABI
+  bleibt bei Version 3 (`libNewT.so.3`).
+
 ## 2.1.1 — 2026-12-09
 
 ### English

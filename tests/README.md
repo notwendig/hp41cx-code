@@ -1,6 +1,10 @@
-# Testsuite — HP-41CX 2.1.1
+# Testsuite — HP-41CX 3.0.0
 
 [English](README.en.md) · [Projektdokumentation](../README.de.md)
+
+Prüfstand v3.0.0 vom 09.12.2026: Release-Build mit GCC 16.2.1 und Qt 6.11.2;
+alle 16 CTest-Gruppen erfolgreich, einschließlich D-Bus- und Installationsprüfungen.
+Die Doxygen-Dokumentation wurde ohne Fehler erzeugt.
 
 ## Ausführen
 
@@ -37,8 +41,9 @@ temporären Verzeichnissen. Die Installation verwendet `DESTDIR`.
 | `module_suite` | MOD1/MOD2, gepackte und ungepackte ROMs, HEX, Metadatenfehler, Platzierung, Bankgruppen, Konfiguration, Start und Dialogvalidierung mit synthetischen Modulen. |
 | `state_suite` | Vollständige Wiederherstellung, Nullsetzen ausgelassener RAM-Werte, ungültige/adressfremde Firmware, Dateifehler, Rücknahme fehlgeschlagener Ladevorgänge und Zugriffe bei laufendem Prozessor. |
 | `core_regressions` | Frühere Fehler in ROM-Seiten, Registerbreite, Statusabfragen, Zeigern und Timer-Wiederherstellung. |
-| `gui_regressions` | Tastaturzuordnungen, Wiederholungen, Mausfreigabe, Anzeigenübertragung und zehn Rechenabläufe mit numerisch geprüften Ergebnissen. |
+| `gui_regressions` | Tastaturzuordnungen, Wiederholungen, Mausfreigabe, Schablonenauswahl aus dem Konfigurationsordner mit Formatprüfung, Geometrieanpassung und Wiederherstellung, Anzeigenübertragung und zehn Rechenabläufe mit numerisch geprüften Ergebnissen. |
 | `opcode_table`, `integration_cli` | Erfolgreiche, vollständige Ausgabe aller vier Opcode-Tabellen. |
+| `integration_config_install` | Installation von Modulen, ROMs und Schablonen im Standard-/XDG-Konfigurationsordner, wiederholte Installation und Erhalt eigener Dateien; CMake-Aufrufe werden für diesen isolierten Skripttest ersetzt. |
 | `integration_install` | Temporäre Installation, Programmausführung, Bibliotheksauflösung sowie Menüeintrag und Symbol. |
 | `integration_startup`, `app_lifecycle` | Start ohne externe Firmware, Einzelinstanz, fehlender D-Bus, ungültige Startdateien und reguläres Beenden einschließlich Speicherung. |
 

@@ -23,6 +23,7 @@
 #include <QBitmap>
 #include <QTimer>
 #include <QMap>
+#include <QStringList>
 
 #include <fstream>
 #include <atomic>
@@ -169,6 +170,10 @@ public:
 	 * @brief Liefert den beim Start gemerkten Fehler zusätzlicher Module, andernfalls leer.
 	 */
 	QString moduleLoadError() const { return moduleLoadError_; }
+	/** @brief Namen der beim Start erfolgreich geladenen Module einschließlich Timer-ROM. */
+	QStringList loadedModuleNames() const { return loadedModuleNames_; }
+	/** @brief Globale Labels im aktuellen RAM; liest den Speicher an einer CPU-Schlafgrenze. */
+	QStringList loadedProgramLabels();
 
 	/**
 	 * @brief Trägt ein extern besessenes Gerät in die Bus-/SELPF-Tabelle ein.
@@ -214,10 +219,6 @@ signals:
 	 */
 	void sig_printerLine(QByteArray columns);
 	/**
-	 * @brief Meldet die ausgewählte, von der Maschine besessene Tastenschablone.
-	 */
-	void sig_schablone(const QPixmap* schablone);
-	/**
 	 * @brief Meldet das reguläre Ende des CPU-Threads nach dem Speicherversuch.
 	 */
 	void sig_hpquit(void);
@@ -241,11 +242,10 @@ protected:
 	}
 #endif
 
-	const QPixmap *schablone_[3];
-	unsigned curSchablone_;
 
 
 private:
+	QStringList loadedModuleNames_{"TIME"};
 	qtio* parent_;
 	std::unique_ptr<HP41TextDisplay> hp41txtDipl_;
 	std::unique_ptr<HP41TextHalfDisplay> hp41txtDiplhalfnut_;
@@ -255,10 +255,11 @@ private:
 	/**
 	 * @brief Führt Speicherarbeit bei gestoppter CPU oder an einer Schlafgrenze aus.
 	 * @param work Im CPU-Thread auszuführende Arbeit mit anzeigbarem Fehlertext.
+	 * @param wakeCPU false lässt eine reine Speicherabfrage den Prozessor im Schlaf.
 	 * @return Arbeitsergebnis oder Fehler nach drei Sekunden ohne geeignete CPU-Pause.
 	 * @note Nicht aus dem laufenden CPU-Thread aufrufen: dieser würde auf sich selbst warten.
 	 */
-	QString performIdleAction(std::function<QString()> work);
+	QString performIdleAction(std::function<QString()> work, bool wakeCPU = true);
 
 	// NUN hw interface
 	virtual bool op_DISOFF(const opcode& opc); // DISOFF

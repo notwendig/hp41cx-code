@@ -4,6 +4,7 @@
  * @ingroup gui
  */
 #include "ModuleDialog.h"
+#include "Overlay.h"
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QGridLayout>
@@ -38,7 +39,8 @@ ModuleDialog::ModuleDialog(QWidget *parent) : QDialog(parent)
 		summaries_[slot]->setObjectName(QString("moduleSummary%1").arg(slot+1));
 		grid->addWidget(summaries_[slot],row+1,1,1,3);
 		connect(choose,&QPushButton::clicked,this,[this,slot] {
-			QString file=QFileDialog::getOpenFileName(this,"HP-41-Modul auswählen",files_[slot]->text(),
+			QString file=QFileDialog::getOpenFileName(this,"HP-41-Modul auswählen",
+				files_[slot]->text().isEmpty() ? calculatorConfigDirectory()+"/modules" : files_[slot]->text(),
 				"HP-41-Module (*.mod *.MOD *.rom *.ROM *.41r *.41R *.hex *.HEX)");
 			if(!file.isEmpty()) files_[slot]->setText(file);
 		});

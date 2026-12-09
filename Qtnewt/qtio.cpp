@@ -29,6 +29,12 @@
 #include "qtio.h"
 #include "ModuleDialog.h"
 #include "PrinterWindow.h"
+#include "Overlay.h"
+#include <QActionGroup>
+#include <QDesktopServices>
+#include <QDir>
+#include <QUrl>
+#include <QToolButton>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
@@ -76,6 +82,30 @@ qtio::qtio(QWidget *parent)
 	resize( m_bmap_backround.size());
 	setFixedSize(m_bmap_backround.size());
 	setMouseTracking(true);
+	auto *minimize = new QToolButton(this);
+	minimize->setObjectName("minimizeButton");
+	minimize->setText(QString::fromUtf8("−"));
+	minimize->setToolTip("Minimieren");
+	minimize->setAccessibleName("Minimieren");
+	minimize->setGeometry(width()-54, 15, 20, 18);
+	minimize->setFocusPolicy(Qt::NoFocus);
+	auto *exit = new QToolButton(this);
+	exit->setObjectName("exitButton");
+	exit->setText(QString::fromUtf8("×"));
+	exit->setToolTip("Beenden und Rechnerzustand speichern");
+	exit->setAccessibleName("Beenden");
+	exit->setGeometry(width()-31, 15, 20, 18);
+	exit->setFocusPolicy(Qt::NoFocus);
+	const QString buttonStyle = "QToolButton { color: #ddd; background: #222; border: 0; border-radius: 2px; font-size: 15px; }"
+		"QToolButton:hover { background: #505050; color: white; }"
+		"QToolButton:pressed { background: #707070; }";
+	minimize->setStyleSheet(buttonStyle);
+	exit->setStyleSheet(buttonStyle+"QToolButton:hover { background: #a52c2c; }");
+	connect(minimize, &QToolButton::clicked, this, &QWidget::showMinimized);
+	connect(exit, &QToolButton::clicked, this, [this, exit] {
+		exit->setEnabled(false);
+		emit sig_onkey(NEWT::HPK_ESC);
+	});
 
 	QFontMetrics p( m_modeFont);
 	QString label( "BAT USER GRAD SHIFT 01234 PRGM ALPHA");
@@ -96,6 +126,10 @@ qtio::qtio(QWidget *parent)
 	connect(this,SIGNAL(sig_onkey(NEWT::keycode_t)),hp41_,SLOT(slot_onkey(NEWT::keycode_t)));
 	move(settings.value("pos", QPoint(200, 200)).toPoint());
 	settings.endGroup();
+	const QStringList legacyOverlays = {QString(), ":/pictures/S0.png", ":/pictures/S1.png"};
+	selectOverlay(settings.value("HP41/overlay", legacyOverlays.value(
+		settings.value("HP41/schablone", 0).toInt())).toString());
+	QDir().mkpath(calculatorConfigDirectory()+"/overlays");
 
 	ctmenu = new QMenu(this);
 	ct_setclock = new QAction(QString("Set Clock from &host"),this);
@@ -204,10 +238,61 @@ void qtio::slot_export()
 	settings.setValue("Programs/directory",QFileInfo(file).absolutePath());
 }
 
-void    qtio::slot_schablone(const QPixmap* schablone)
+void qtio::selectOverlay(const QString &file)
 {
-	m_bmap_schablone = schablone;
+	QPixmap image;
+	if(!file.isEmpty()) image = loadOverlay(file);
+	overlayFile_ = image.isNull() ? QString() : file;
+	overlay_ = image;
+	m_bmap_schablone = overlay_.isNull() ? nullptr : &overlay_;
+	QSettings().setValue("HP41/overlay", overlayFile_);
 	update();
+}
+
+void qtio::slot_overlayMenu()
+{
+	if(overlayMenu_) delete overlayMenu_;
+	overlayMenu_ = new QMenu(this);
+	overlayMenu_->setObjectName("overlayMenu");
+	auto *group = new QActionGroup(overlayMenu_);
+	const QStringList modules = hp41_->loadedModuleNames();
+	const QStringList programs = hp41_->loadedProgramLabels();
+	auto add = [&](const QString &name, const QString &file)
+	{
+		auto *action = overlayMenu_->addAction(name);
+		action->setData(file);
+		action->setCheckable(true);
+		action->setChecked(file == overlayFile_);
+		QFont font = action->font();
+		font.setBold(overlayAvailable(name, modules, programs));
+		action->setFont(font);
+		group->addAction(action);
+		if(!file.isEmpty() && loadOverlay(file).isNull())
+		{
+			action->setEnabled(false);
+			action->setToolTip("PNG nicht lesbar oder nicht unterstützte Größe (437×800, 320×460, 640×920).");
+		}
+		connect(action, &QAction::triggered, this, [this, file]{ selectOverlay(file); });
+	};
+	add("Keine Schablone", {});
+	add("Leer", ":/pictures/S0.png");
+	add("Stoppuhr", ":/pictures/S1.png");
+	overlayMenu_->addSeparator();
+	QDir directory(calculatorConfigDirectory()+"/overlays");
+	for(const auto &file : directory.entryInfoList(QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase))
+	{
+		if(file.suffix().compare("png", Qt::CaseInsensitive) != 0) continue;
+		add(file.completeBaseName().replace("&", "&&"), file.absoluteFilePath());
+	}
+	overlayMenu_->addSeparator();
+	auto *open = overlayMenu_->addAction("Schablonenordner öffnen…");
+	open->setToolTip(directory.absolutePath());
+	connect(open, &QAction::triggered, this, [directory] {
+		if(QDir().mkpath(directory.absolutePath()))
+			QDesktopServices::openUrl(QUrl::fromLocalFile(directory.absolutePath()));
+	});
+	overlayMenu_->setToolTipsVisible(true);
+	overlayMenu_->popup(mapToGlobal(QPoint(194, 207)));
 }
 
 void    qtio::slot_display(NEWT::DisplayBuffer bin)
@@ -368,6 +453,11 @@ void qtio::mousePressEvent(QMouseEvent *event)
 	if (event->button()==Qt::LeftButton)
 	{
 		hpkey *key = findKey(event->pos());
+		if(key && key->m_code == NEWT::HPK_MODUL)
+		{
+			slot_overlayMenu();
+			return;
+		}
 		if(key && !*key)
 		{
 			*key = true;
@@ -477,7 +567,6 @@ void  qtio::keyReleaseEvent(QKeyEvent *event)
 hpkey qtio::m_key[MAX_KEY] = {
 	hpkey(QRect( 40,  50, 357,  53), NEWT::HPK_NONE),// Display
 	hpkey(QRect(194, 149,  47,  58), NEWT::HPK_MODUL),// Schablone
-	hpkey(QRect(395,   0,  44,  14), NEWT::HPK_ESC), // app exit
 
 	hpkey(QRect( 29, 128,  68,  30), NEWT::HPK_ON),  // ON
 	hpkey(QRect(105, 128,  68,  30), NEWT::HPK_USER),// USER

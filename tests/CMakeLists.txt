@@ -42,6 +42,9 @@ foreach(suite display state module)
 endforeach()
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME integration_config_install COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_install_test.py" "${PROJECT_SOURCE_DIR}")
+set_tests_properties(integration_config_install PROPERTIES TIMEOUT 20 LABELS "integration;install")
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/tests/install_paths.json" CONTENT
 "{\n\"CMAKE_INSTALL_PREFIX\":\"${CMAKE_INSTALL_PREFIX}\",\n\"CMAKE_INSTALL_BINDIR\":\"${CMAKE_INSTALL_BINDIR}\",\n\"CMAKE_INSTALL_LIBDIR\":\"${CMAKE_INSTALL_LIBDIR}\",\n\"CMAKE_INSTALL_DATADIR\":\"${CMAKE_INSTALL_DATADIR}\"\n}\n")
 find_program(DBUS_RUN_SESSION_EXECUTABLE dbus-run-session REQUIRED)

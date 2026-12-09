@@ -4,6 +4,7 @@
  * @ingroup tests
  */
 #include "qtio.h"
+#include "Overlay.h"
 #include <QtTest/QtTest>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -15,6 +16,7 @@
 #include <QMessageBox>
 #include <QFileDialog>
 #include <QPushButton>
+#include <QToolButton>
 #include "PrinterWindow.h"
 #include <sstream>
 
@@ -24,6 +26,7 @@ class TestWindow : public qtio
 {
 public:
 	bool hasOverlay() const { return m_bmap_schablone!=nullptr; }
+	QPixmap overlay() const { return m_bmap_schablone ? *m_bmap_schablone : QPixmap(); }
 	QString modeText() const { return m_modeDisplay; }
 	QMenu* menu() const { return ctmenu; }
 	QString displayText() const
@@ -118,14 +121,124 @@ private slots:
 		QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(20,410));
 		QVERIFY(!window.grab().isNull());
 	}
+	void windowButtons()
+	{
+		TestWindow window; window.show(); QTest::qWait(400);
+		auto *minimize = window.findChild<QToolButton*>("minimizeButton");
+		auto *exit = window.findChild<QToolButton*>("exitButton");
+		QVERIFY(minimize); QVERIFY(exit);
+		QVERIFY(!minimize->geometry().intersects(exit->geometry()));
+		QSignalSpy keys(&window, &qtio::sig_onkey);
+		QTest::mouseClick(minimize, Qt::LeftButton);
+		QVERIFY(window.isMinimized()); QVERIFY(keys.isEmpty());
+		window.showNormal();
+		auto *machine = window.findChild<HP41*>(); QVERIFY(machine->isRunning());
+		QTest::mouseClick(exit, Qt::LeftButton);
+		QCOMPARE(keys.count(),1);
+		QCOMPARE(keys.first().first().value<keycode_t>(),HPK_ESC);
+		QTRY_VERIFY_WITH_TIMEOUT(!machine->isRunning(),3000);
+		QVERIFY(QFileInfo(QDir::homePath()+"/.qtnewt_ram").size() > 0);
+		HP41 restored(nullptr); // The saved state must be readable on the next start.
+	}
+	void overlaysFromConfigDirectory()
+	{
+		const QString directory = calculatorConfigDirectory()+"/overlays";
+		QVERIFY(QDir().mkpath(directory));
+		const QString file = directory+"/Custom.PNG";
+		QPixmap image(437,800); image.fill(Qt::red); QVERIFY(image.save(file,"PNG"));
+		const QString genuine = QFINDTESTDATA("../overlays/Games CRAPS.png");
+		QVERIFY(!genuine.isEmpty());
+		QVERIFY(QFile::copy(genuine,directory+"/Genuine.png"));
+		QPixmap bad(10,10); QVERIFY(bad.save(directory+"/Unsupported.png"));
+		QFile corrupt(directory+"/Broken.png"); QVERIFY(corrupt.open(QIODevice::WriteOnly));
+		corrupt.write("not a png"); corrupt.close();
+		QVERIFY(loadOverlay(directory+"/Broken.png").isNull());
+		QVERIFY(loadOverlay(directory+"/Unsupported.png").isNull());
+		auto adapted = loadOverlay(directory+"/Genuine.png").toImage();
+		QCOMPARE(adapted.size(),QSize(437,800));
+		QCOMPARE(adapted.pixelColor(70,240).alpha(),0); // Keep the original key visible.
+		QCOMPARE(adapted.pixelColor(100,50).alpha(),0); // Do not cover the LCD.
+		{
+			TestWindow window; window.show();
+			QTest::mouseClick(&window,Qt::LeftButton,Qt::NoModifier,QPoint(210,160));
+			auto *menu = window.findChild<QMenu*>("overlayMenu"); QVERIFY(menu);
+			QAction *custom = nullptr; bool disabled = false;
+			for(auto *action : menu->actions())
+			{
+				if(action->data().toString() == file) custom = action;
+				if(action->text() == "Broken") disabled = !action->isEnabled();
+			}
+			QVERIFY(custom); QVERIFY(disabled); custom->trigger(); menu->hide();
+			QCOMPARE(window.overlay().toImage().pixelColor(100,300),QColor(Qt::red));
+			QCOMPARE(QSettings().value("HP41/overlay").toString(),file);
+			QPixmap later(437,800); later.fill(Qt::green); QVERIFY(later.save(directory+"/Later.png"));
+			QVERIFY(QMetaObject::invokeMethod(&window,"slot_overlayMenu",Qt::DirectConnection));
+			menu = window.findChild<QMenu*>("overlayMenu");
+			bool found = false;
+			for(auto *action : menu->actions()) found |= action->text() == "Later";
+			QVERIFY(found); menu->hide();
+		}
+		{
+			TestWindow restored;
+			QCOMPARE(restored.overlay().toImage().pixelColor(100,300),QColor(Qt::red));
+		}
+		QVERIFY(QFile::remove(file));
+		{
+			TestWindow missing; QVERIFY(!missing.hasOverlay());
+		}
+		QVERIFY(QDir(directory).removeRecursively());
+	}
+	void overlayAvailability()
+	{
+		QVERIFY(overlayAvailable("Games CRAPS", {"GAMES"}, {}));
+		QVERIFY(overlayAvailable("Financial MONEY", {"FINANCE"}, {}));
+		QVERIFY(overlayAvailable("Circuit Analysis LNAP", {"CIRCUIT"}, {}));
+		QVERIFY(overlayAvailable("41Z", {"41Z4"}, {}));
+		QVERIFY(overlayAvailable("Financial MONEY", {}, {"MONEY"}));
+		QVERIFY(overlayAvailable("blackjac", {}, {"BLACKJAC"}));
+		QVERIFY(!overlayAvailable("Games CRAPS", {"GAMESB12"}, {}));
+		QVERIFY(!overlayAvailable("Games CRAPS", {"FINANCE"}, {"CRD"}));
+		QVERIFY(!overlayAvailable("Custom", {}, {}));
+		QTemporaryDir directory; QVERIFY(directory.isValid());
+		const QString file = directory.filePath("program.hptxt");
+		QFile program(file); QVERIFY(program.open(QIODevice::WriteOnly));
+		program.write("LBL \"CUSTOM\"\n1\nEND\n"); program.close();
+		const QString overlayFile = calculatorConfigDirectory()+"/overlays/CUSTOM.png";
+		QVERIFY(QDir().mkpath(QFileInfo(overlayFile).absolutePath()));
+		QPixmap image(437,800); image.fill(Qt::transparent); QVERIFY(image.save(overlayFile));
+		TestWindow window; window.show(); QTest::qWait(400);
+		auto *machine = window.findChild<HP41*>(); QVERIFY(machine);
+		// A setting edited after startup is only pending, not loaded.
+		QSettings().setValue("Modules/port1", "FINANCE.MOD");
+		QVERIFY(!machine->loadedModuleNames().contains("FINANCE"));
+		auto customBold = [&]() {
+			QMetaObject::invokeMethod(&window,"slot_overlayMenu",Qt::DirectConnection);
+			auto *menu = window.findChild<QMenu*>("overlayMenu");
+			bool bold = false;
+			for(auto *action : menu->actions())
+				if(action->data().toString() == overlayFile) bold = action->font().bold();
+			menu->hide(); return bold;
+		};
+		QVERIFY(!customBold());
+		QTest::keyPress(&window,Qt::Key_O,Qt::ControlModifier); QTest::qWait(80);
+		QTest::keyRelease(&window,Qt::Key_O,Qt::ControlModifier); QTest::qWait(200);
+		QTest::keyPress(&window,Qt::Key_Backspace); QTest::qWait(80);
+		QTest::keyRelease(&window,Qt::Key_Backspace); QTest::qWait(200);
+		QString error = machine->loadProgram(file); QVERIFY2(error.isEmpty(),qPrintable(error));
+		QVERIFY(machine->loadedProgramLabels().contains("CUSTOM"));
+		QVERIFY(customBold());
+		QVERIFY(QFile::remove(overlayFile));
+	}
 	void overlaysModeAndContextMenu()
 	{
 		TestWindow window; window.show(); QVERIFY(!window.hasOverlay());
-		for(unsigned i=0;i<3;++i)
+		for(int index : {1, 2, 0})
 		{
-			QTest::mousePress(&window,Qt::LeftButton,Qt::NoModifier,QPoint(210,160));
-			QCOMPARE(window.hasOverlay(),i!=2); window.repaint();
-			QTest::mouseRelease(&window,Qt::LeftButton,Qt::NoModifier,QPoint(210,160));
+			QTest::mouseClick(&window,Qt::LeftButton,Qt::NoModifier,QPoint(210,160));
+			auto *menu = window.findChild<QMenu*>("overlayMenu");
+			QVERIFY(menu); QVERIFY(menu->isVisible());
+			menu->actions().at(index)->trigger(); menu->hide();
+			QCOMPARE(window.hasOverlay(),index != 0); window.repaint();
 		}
 		for(unsigned mask : {0xFFFU,0U})
 		{
@@ -421,6 +534,8 @@ private slots:
 		{
 			press(Qt::Key_O,Qt::ControlModifier);
 			QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().isEmpty(),qPrintable(window.displayText()),2000);
+			window.findChild<HP41*>()->loadedProgramLabels();
+			QTest::qWait(50); QVERIFY(window.displayText().isEmpty());
 			press(Qt::Key_O,Qt::ControlModifier);
 			QTRY_VERIFY2_WITH_TIMEOUT(window.displayText().startsWith("7"),qPrintable(window.displayText()),2000);
 		}

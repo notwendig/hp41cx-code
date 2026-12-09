@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(HP41CX VERSION 2.1.1 LANGUAGES CXX)
+project(HP41CX VERSION 3.0.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -47,6 +47,7 @@ add_library(HP41Gui STATIC
     Qtnewt/HP41.cpp Qtnewt/HP41.h Qtnewt/HP41CXLabel.cpp
     Qtnewt/HP41TextDisplay.cpp Qtnewt/HP41TextDisplay.h
     Qtnewt/ModuleConfiguration.cpp Qtnewt/ModuleConfiguration.h
+    Qtnewt/Overlay.cpp Qtnewt/Overlay.h
     Qtnewt/ModuleDialog.cpp Qtnewt/ModuleDialog.h
     Qtnewt/PrinterWindow.cpp Qtnewt/PrinterWindow.h
     Qtnewt/ProgramText.cpp Qtnewt/ProgramText.h Qtnewt/ProgramTextTables.h

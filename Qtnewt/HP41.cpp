@@ -29,6 +29,7 @@
 #include <QFile>
 #include <QSaveFile>
 #include <QScopeGuard>
+#include <QRegularExpression>
 #include <chrono>
 #include <future>
 
@@ -49,7 +50,6 @@ using namespace std;
 HP41::HP41(qtio* parent)
 	:QThread(parent)
 	,NewT()
-	,curSchablone_(0)
 	,parent_(parent)
 	,hp41txtDipl_(new HP41TextDisplay((NEWT::address_t)NEWT::PF_DISPLAY,1))
 	,hp41txtDiplhalfnut_(new HP41TextHalfDisplay((NEWT::address_t)NEWT::PF_HNDDISPLAY,1))
@@ -115,6 +115,9 @@ HP41::HP41(qtio* parent)
 				rom_[page.page][page.bank][offset]=opcode(page.words[offset]);
 			setRomBankGroup(page.page,page.bankGroup);
 		}
+		for(const auto &summary : modules.summaries)
+			if(!summary.file.isEmpty())
+				loadedModuleNames_ << QFileInfo(summary.file).completeBaseName() << summary.title;
 	}
 	catch(const std::runtime_error &error)
 	{
@@ -132,22 +135,10 @@ HP41::HP41(qtio* parent)
 	{
 		connect(hp41txtDipl_.get(),SIGNAL(sig_display(NEWT::DisplayBuffer)),parent,SLOT(slot_display(NEWT::DisplayBuffer)));
 		connect(hp41txtDipl_.get(),SIGNAL(sig_mode(NEWT::HP41TextDisplay::ann_t)),parent,SLOT(slot_mode(NEWT::HP41TextDisplay::ann_t)));
-		connect(this,SIGNAL(sig_schablone(const QPixmap*)),parent,SLOT(slot_schablone(const QPixmap*)));
 		connect(this,SIGNAL(sig_hpquit()),parent,SLOT(slot_hpquit()));
 	}
 
-	schablone_[0] = 0;
-	for(int i = 1; i < 3; i++)
-	{
-		schablone_[i] = new QPixmap(QString(":/pictures/S%1.png") .arg(i-1));
-	}
-
-	QSettings settings;
-	settings.beginGroup("HP41");
-	curSchablone_ = settings.value("schablone",0).toUInt() % 3;
-	settings.endGroup();
 	initLabel_();
-	emit sig_schablone(schablone_[curSchablone_]);
 }
 
 HP41::~HP41()
@@ -155,7 +146,6 @@ HP41::~HP41()
 	run_ = false;
 	poweron();
 	wait();
-	for(int i = 1; i < 3; ++i) delete schablone_[i];
 	pthread_cond_destroy(&cond_);
 	pthread_mutex_destroy(&mutex_);
 	pthread_mutex_destroy(&keymutex_);
@@ -172,9 +162,6 @@ void HP41::run ()
 	cerr << "POWEROFF";
 	saveRam(ramfile_);
 
-	QSettings settings;
-	settings.beginGroup("HP41");
-	settings.setValue("schablone", curSchablone_);
 	emit sig_hpquit();
 }
 
@@ -198,9 +185,6 @@ void HP41::slot_onkey(NEWT::keycode_t key)
 	switch(key)
 	{
 	case HPK_MODUL:
-		curSchablone_++;
-		curSchablone_ %= 3;
-		emit sig_schablone(schablone_[curSchablone_]);
 		return;
 	case HPK_ON:
 		if(!run_)
@@ -263,6 +247,26 @@ QString HP41::loadProgram(const QString &file)
 	});
 }
 
+QStringList HP41::loadedProgramLabels()
+{
+	auto labels = std::make_shared<QStringList>();
+	const QString error = performIdleAction([this, labels] {
+		try
+		{
+			auto data = exportRawPrograms(ram_);
+			if(data.empty()) return QString();
+			const QString listing = decompileProgramText(QByteArray(
+				reinterpret_cast<const char*>(data.data()), data.size()));
+			const QRegularExpression pattern("^\\d+ LBL \"([^\"]+)\"$", QRegularExpression::MultilineOption);
+			auto matches = pattern.globalMatch(listing);
+			while(matches.hasNext()) *labels << matches.next().captured(1);
+		}
+		catch(const std::exception &cause) { return QString::fromUtf8(cause.what()); }
+		return QString();
+	}, false);
+	return error.isEmpty() ? *labels : QStringList();
+}
+
 QString HP41::exportPrograms(const QString &file)
 {
 	QString extension=QFileInfo(file).suffix().toLower();
@@ -290,13 +294,13 @@ QString HP41::exportPrograms(const QString &file)
 	return {};
 }
 
-QString HP41::performIdleAction(std::function<QString()> work)
+QString HP41::performIdleAction(std::function<QString()> work, bool wakeCPU)
 {
 	auto action=std::make_shared<std::packaged_task<QString()>>(std::move(work));
 	auto result=action->get_future();
 	if(!isRunning()) { (*action)(); return result.get(); }
 	pthread_mutex_lock(&mutex_);
-	idleAction_=[action]{ (*action)(); };
+	idleAction_=[this, action, wakeCPU]{ (*action)(); if(wakeCPU) poweron_=1; };
 	pthread_cond_broadcast(&cond_);
 	pthread_mutex_unlock(&mutex_);
 	if(result.wait_for(std::chrono::seconds(3))!=std::future_status::ready)
@@ -477,7 +481,7 @@ bool HP41::op_POWOFF(const opcode& opc) // POWOFF
 	{
 		if(idleAction_)
 		{
-			auto action=std::move(idleAction_); action(); poweron_=1;
+			auto action=std::move(idleAction_); action();
 		}
 		if(key_!=HPK_NONE || !run_ || poweron_ || (unsigned(phineas_->st(false)) & NewTPhineas::SER)) break;
 		// Timer service requests wake the NUT even when no key is pressed.

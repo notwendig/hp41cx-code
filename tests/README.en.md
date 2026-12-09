@@ -1,6 +1,10 @@
-# Test suite — HP-41CX 2.1.1
+# Test suite — HP-41CX 3.0.0
 
 [Deutsch](README.md) · [Project documentation](../README.md)
+
+v3.0.0 verified on 2026-12-09: Release build with GCC 16.2.1 and Qt 6.11.2;
+all 16 CTest groups pass, including D-Bus and installation checks.
+Doxygen documentation was generated without errors.
 
 ## Running the tests
 
@@ -39,6 +43,7 @@ checks use `DESTDIR` and never install into the real user or system prefix.
 | `core_regressions` | Earlier failures in ROM pages, register width, status queries, pointers and timer restoration. |
 | `gui_regressions` | Keyboard mappings, repeat handling, mouse release/dragging, overlays, context menu, display transfer and ten numerical calculator workflows. |
 | `opcode_table`, `integration_cli` | Successful, complete output of all four opcode tables. |
+| `integration_config_install` | Default/custom XDG config asset installation, repeated installation and preservation of personal files; CMake commands are stubbed for this isolated script test. |
 | `integration_install` | Staged installation, execution, library resolution, menu entry and icon. |
 | `integration_startup`, `app_lifecycle` | Bundled firmware fallback, single instance, missing D-Bus, invalid startup files and regular exit with saved state. |
 

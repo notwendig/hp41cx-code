@@ -45,7 +45,7 @@
 
 #include "HP41.h"
 #include "HP41TextDisplay.h"
-#define MAX_KEY 42
+#define MAX_KEY 41
 
 namespace Ui {
 class qtio;
@@ -186,10 +186,8 @@ private slots:
 	 * @brief Übersetzt die Indikator-Bitmaske in die Statuszeile über dem LCD.
 	 */
 	void    slot_mode(NEWT::HP41TextDisplay::ann_t ann);
-	/**
-	 * @brief Übernimmt einen nicht besessenen Schablonenzeiger der Maschine.
-	 */
-	void    slot_schablone(const QPixmap* schablone);
+	/** @brief Liest den Schablonenordner neu ein und öffnet die Auswahl am Halter. */
+	void slot_overlayMenu();
 	/**
 	 * @brief Speichert die Fensterposition und beendet die Qt-Ereignisschleife.
 	 */
@@ -278,6 +276,10 @@ protected:
 
 	int m_appFontId;
 private:
+	void selectOverlay(const QString &file);
+	QPixmap overlay_;
+	QString overlayFile_;
+	QMenu *overlayMenu_ = nullptr;
 	std::unique_ptr<Ui::qtio> ui;
 	NEWT::HP41* hp41_;
 	PrinterWindow *printer_;

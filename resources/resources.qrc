@@ -1,7 +1,7 @@
 <RCC>
 	<qresource prefix="/pictures">
-		<file alias="backround.png">../resources/H41CX.png</file>
-		<file alias="backround-down.png">../resources/H41CX-Down.png</file>
+		<file alias="backround.png">../resources/H41CX-Restored.png</file>
+		<file alias="backround-down.png">../resources/H41CX-Restored.png</file>
 		<file alias="hp41.ico">../resources/H41CX.ico</file>
 		<file alias="0.png">../resources/SegA.png</file>
 		<file alias="1.png">../resources/SegB.png</file>

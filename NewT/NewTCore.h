@@ -19,7 +19,7 @@ namespace NEWT {
 using namespace std;
 
 #define STACK_DEPTH 4
-#define NUTVERSION "NewT 2.1.1"
+#define NUTVERSION "NewT 3.0.0"
 
 
 typedef enum {

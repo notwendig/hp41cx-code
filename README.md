@@ -1,4 +1,4 @@
-# HP-41CX / QtNewT 2.1.1
+# HP-41CX / QtNewT 3.0.0
 
 [Deutsch](README.de.md) · [Test guide](tests/README.en.md) · [Release notes](CHANGELOG.md)
 
@@ -58,6 +58,20 @@ The script configures and builds Release, then installs into `~/.local`:
 ./install.sh
 ```
 
+The script also installs the module collection, ROM files and 43 overlays into
+`${XDG_CONFIG_HOME:-$HOME/.config}/NadiSoft/qtnewt/`, in `modules/`, `roms/`
+and `overlays/`. Existing files are preserved. The module picker starts in
+`modules/`; modules still need to be assigned to ports. System firmware remains
+embedded; copied ROM files do not automatically replace it.
+
+Click the overlay holder to select an overlay, including your own PNGs from
+`overlays/`. The directory is rescanned each time and the selection is saved.
+Overlays matching loaded modules or global program labels in RAM are shown in bold; pending module changes apply after restart.
+Native 437×800 PNGs and i41CX Genuine 320×460/640×920 PNGs are supported;
+the latter are adapted to the keyboard geometry with transparent key openings.
+Overlays do not assign keys: use `ASN` in USER mode or the module's assignment
+routine. Source URLs and checksums are recorded in `overlays/SOURCES.json`.
+
 Additional arguments are passed to CMake configuration, for example
 `./install.sh -DCMAKE_PREFIX_PATH=/path/to/Qt/6.11/gcc_64`.
 
@@ -71,7 +85,7 @@ cmake --install build-release
 ~/.local/bin/qtnewt
 ```
 
-Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.1`
+Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.3.0.0`
 and ABI-3 symbolic links. Programs find the library through a relative runtime
 search path; `LD_LIBRARY_PATH` is unnecessary. Version 2.1 changes the NewT ABI;
 rebuild clients previously linked against `libNewT.so.1` or `libNewT.so.2`.
@@ -93,8 +107,9 @@ the intended prefix: the menu entry contains absolute executable and icon paths.
 ## Controls
 
 Click the calculator keys. Drag an empty window area to move the calculator;
-the module/overlay area cycles overlays. The context menu offers
-**Set Clock from host**. Escape or the small exit area saves state and exits.
+clicking the overlay holder opens the overlay picker. The context menu offers
+**Set Clock from host**. Escape or the small **×** at the top right saves state and exits.
+The adjacent **−** button minimizes the window.
 
 The context menu also includes:
 
@@ -122,6 +137,10 @@ Legacy labels such as `LBL'Fac` are read as `LBL "FAC"`. For example:
 005 +
 006 END
 ```
+
+More importable examples: [factorial](listings/factorial.hptxt) and
+[BLACKJAC](listings/blackjac.hptxt). BLACKJAC needs at least `SIZE 027`;
+initialization and the `SH`, `DL`, `HT` and `S` entry points are explained in the listing.
 
 Use quoted alpha strings, `APPEND "text"`, `\xHH` character escapes,
 `\"` for quotes and `\\` for backslashes. Module functions without a known
