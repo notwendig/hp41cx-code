@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Feldweise NUT-Registerarithmetik.
+ * @ingroup core
+ */
 /*
  * NutRegister.cpp
  *

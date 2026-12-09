@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: gui test support.
+ * @ingroup tests
+ */
 #pragma once
 #include <QApplication>
 #include <QTemporaryDir>

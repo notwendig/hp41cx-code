@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief HP-82143A-Druckermodell und Rasterausgabe.
+ * @ingroup core
+ */
 // HP 82143A NPIC interface: SELPF 9, PRINTC, RDPTRN and ?PFLG.
 // Protocol reference: V41 HP41Printer.cpp, Warren Furlow / Christoph Giesselink.
 #include "NewTPrinter.h"

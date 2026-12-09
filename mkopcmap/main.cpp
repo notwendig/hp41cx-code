@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Konsolenprogramm zur Ausgabe der NUT-Befehlstabelle.
+ * @ingroup cli
+ */
 
 #include "register.h"
 #include "NewTPhineas.h"

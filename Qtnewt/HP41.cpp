@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Maschinenaufbau, CPU-Thread und Zustandsdateien.
+ * @ingroup gui
+ */
 /*
  * HP41.cpp
  *
@@ -182,7 +187,7 @@ void HP41::poweron()
 }
 
 //! \brief called on Key-board or mouse-key presssed/released.
-//! \param
+//! @param key Hardware-Tastencode.
 void HP41::slot_onkey(NEWT::keycode_t key)
 {
 	cerr << "key " << key << endl;

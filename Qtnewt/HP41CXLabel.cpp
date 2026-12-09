@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Tastenbelegung und Schablonen des HP-41CX.
+ * @ingroup gui
+ */
 
 #include "HP41.h"
 namespace NEWT

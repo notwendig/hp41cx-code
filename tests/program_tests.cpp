@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: program tests.
+ * @ingroup tests
+ */
 #include "ProgramText.h"
 #include <QtTest/QtTest>
 

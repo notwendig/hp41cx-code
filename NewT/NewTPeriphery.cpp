@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Abstrakte Peripherieschnittstelle und Zustandsspeicherung.
+ * @ingroup core
+ */
 /*
  * NewTPeriphery.cpp
  *

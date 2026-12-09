@@ -1,4 +1,4 @@
-# HP-41CX / QtNewT 2.1.0
+# HP-41CX / QtNewT 2.1.1
 
 [English](README.md) · [Testsuite](tests/README.md) · [Versionsänderungen](CHANGELOG.md)
 
@@ -39,7 +39,30 @@ Die Oberfläche benötigt eine grafische Sitzung und einen Sitzungs-D-Bus.
 Bei Bedarf `dbus-run-session -- ./build-release/bin/qtnewt` verwenden. Ein zweiter
 Aufruf aktiviert die laufende Instanz. `mkopcmap` gibt vier NUT-Befehlstabellen aus.
 
+## API-Dokumentation
+
+Mit installiertem Doxygen erzeugt das optionale CMake-Ziel die kommentierten
+Schnittstellen samt Architektur-, Format- und Thread-Hinweisen:
+
+```sh
+cmake --build build-release --target docs
+```
+
+Die Startseite liegt unter `build-release/docs/html/index.html`; XML entsteht
+unter `build-release/docs/xml/`. Dokumentationsfehler lassen das Ziel fehlschlagen.
+
 ## Im Benutzerkonto installieren
+
+Das Skript konfiguriert und baut Release und installiert nach `~/.local`:
+
+```sh
+./install.sh
+```
+
+Zusätzliche Argumente werden an die CMake-Konfiguration weitergegeben, etwa
+`./install.sh -DCMAKE_PREFIX_PATH=/pfad/zu/Qt/6.11/gcc_64`.
+
+Alternativ die Schritte einzeln ausführen:
 
 ```sh
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
@@ -49,7 +72,7 @@ cmake --install build-release
 ~/.local/bin/qtnewt
 ```
 
-Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.0` und
+Installiert werden `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.1` und
 symbolische Links für ABI 3. Ein relativer Laufzeitsuchpfad findet die Bibliothek;
 `LD_LIBRARY_PATH` ist nicht erforderlich. Version 2.1 ändert die NewT-ABI.
 Anwendungen, die `libNewT.so.1` oder `libNewT.so.2` verwenden, neu kompilieren.

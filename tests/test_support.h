@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: test support.
+ * @ingroup tests
+ */
 #pragma once
 #include "NewTCore.h"
 #include <array>

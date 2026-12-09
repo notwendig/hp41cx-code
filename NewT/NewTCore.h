@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief NUT-Prozessorkern und Befehlsdekodierung.
+ * @ingroup core
+ */
 #ifndef NEWTCORE_H
 #define NEWTCORE_H
 
@@ -14,7 +19,7 @@ namespace NEWT {
 using namespace std;
 
 #define STACK_DEPTH 4
-#define NUTVERSION "NewT 2.1.0"
+#define NUTVERSION "NewT 2.1.1"
 
 
 typedef enum {
@@ -65,19 +70,49 @@ typedef enum {
  * s  = set
  * C  = tef
  */
+/**
+ * @brief Dekodiersicht auf ein 10-Bit-NUT-Befehlswort.
+ * @ingroup core
+ * Das Layout besteht aus zwei Set-Bits, vier Spalten- und vier Zeilenbits;
+ * das Time-Enable-Feld überlagert einen Teil der Spaltenbits.
+ */
 class opcode
 {
 public:
+	/**
+	 * @brief Initialisiert die Befehlsbits; der Aufrufer liefert gültige 10-Bit-Werte.
+	 */
 	opcode(uint16_t i=0):val(i){}
 
+	/**
+	 * @brief Liefert das Befehlsset 0..3.
+	 */
 	digit set() const { return set_;}
+	/**
+	 * @brief Liefert die Opcode-Spalte 0..15.
+	 */
 	digit col() const { return col_;}
+	/**
+	 * @brief Liefert die Opcode-Zeile 0..15.
+	 */
 	digit row() const { return row_;}
+	/**
+	 * @brief Liefert die Registerfeldauswahl der Arithmetikbefehle.
+	 */
 	tef_t tef() const { return (tef_t) tef_;}
 
+	/**
+	 * @brief Schreibt Opcode und Bitdarstellung für Tabellen und Diagnosen.
+	 */
 	friend ostream& operator << (ostream& os, const opcode& o);
+	/**
+	 * @brief Liest einen Hex-Opcode; Werte über 0x3FF setzen failbit.
+	 */
 	friend istream& operator >> (istream& is,       opcode& o);
 
+	/**
+	 * @brief Liefert das unveränderte gespeicherte Befehlswort.
+	 */
 	operator unsigned () const {return val;};
 
 protected:
@@ -123,31 +158,86 @@ protected:
  * is ON, the CPU goes into light sleep and the carry is cleared. If the display is OFF,
  * the CPU goes into deep sleep and will not wake up unless the ON key is pressed.
  */
+/**
+ * @brief NUT-Prozessorkern mit Registersatz, Bussen und seitenweiser ROM-Bankwahl.
+ * @ingroup core
+ * Der Kern besitzt keine GUI, keinen Scheduler und keine angeschlossenen Geräte.
+ * Abgeleitete Maschinen stellen ROM/RAM und Tastatur-/Anzeige-Hooks bereit.
+ * @warning CPU-Schritte, Register- und Speicheränderungen sind nicht nebenläufig
+ * geschützt; die einbettende Maschine muss diese Zugriffe serialisieren.
+ * @note Einige Hardwarebefehle sind weiterhin Platzhalter; die Existenz eines
+ * Opcode-Handlers bedeutet keine vollständige Emulation der Hardwarefunktion.
+ */
 class NewT
 {
 public:
+	/**
+	 * @brief Initialisiert Register, Zeiger, Rücksprungstack und ROM-Bankauswahl.
+	 */
 	NewT();
+	/**
+	 * @brief Zerstört den Kern; die Besitzer angeschlossener Geräte bleiben verantwortlich.
+	 */
 	virtual ~NewT();
 
 	//! Bank selection type
+	/**
+	 * @brief Nullbasierte Bankindizes; Bank1 entspricht der ersten Hardwarebank.
+	 */
 	typedef enum { Bank1,  Bank2,  Bank3,  Bank4, MAX_BANK} bank_t;
+	/**
+	 * @brief Indizes der sechzehn 4096-Wort-Seiten im NUT-Programmadressraum.
+	 */
 	typedef enum { Page0,  Page1,  Page2,  Page3,  Page4, Page5,  Page6,  Page7,  Page8,
 				   Page9,  Page10, Page11, Page12, Page13, Page14, Page15, MAX_PAGE } page_t;
 
+	/**
+	 * @brief Holt an pc() ein Wort aus der aktiven Bank und führt es aus.
+	 * @return Historischer Dispatch-Rückgabewert von process(); die Folgeadresse
+	 * ist stets über pc() abzufragen.
+	 */
 	address_t step(void);						// Do one staep at pc_
+	/**
+	 * @brief Liefert den aktuellen NUT-Programmzähler.
+	 */
 	address_t pc(void) const { return pc_;};	// current programm pointer
+	/**
+	 * @brief Dekodiert einen bereits geholten Opcode oder übergibt ihn an SELPF.
+	 * @param opc Auszuführendes 10-Bit-Befehlswort.
+	 * @return Normalerweise null, bei aktiver intelligenter Peripherie der aktuelle PC.
+	 * @note Der Holeschritt hat pc_ bereits erhöht; Mehrwortbefehle holen weitere
+	 * Wörter selbst. Direkte Aufrufer müssen diesen Kontext passend vorbereiten.
+	 */
 	address_t process(opcode opc);				// do the instruction given by opc
 
 	// Stream out/in the object
+	/**
+	 * @brief Serialisiert den Kernregistersatz bis zum END-Marker, ohne RAM und Geräte.
+	 */
 	friend ostream& operator << (ostream& os, const NewT& nut);
+	/**
+	 * @brief Validiert und übernimmt einen Kernzustand; ungültige Daten setzen failbit.
+	 */
 	friend istream& operator >> (istream& is,       NewT& nut);
 
 	//! diasassemble one istuction
+	/**
+	 * @brief Dekodiert einen Befehl aus einer ausdrücklich gewählten ROM-Bank.
+	 * @param bank Zu lesende Bank, unabhängig von der aktuellen Seitenauswahl.
+	 * @param[in,out] pc Startadresse; wird um die dekodierte Befehlslänge erhöht.
+	 * @return Adresse, Befehlswörter und Mnemonic für eine Tabellen-/Trace-Zeile.
+	 */
 	string disassemble(bank_t bank, address_t &pc) const;
 
 	// verion string
+	/**
+	 * @brief Versionskennung der NewT-Kernbibliothek.
+	 */
 	static const char nutversion_[];
 
+	/**
+	 * @brief Schreibt eine Diagnosezeile mit CPU-Registern und aktiver ROM-Adresse.
+	 */
 	void dumpnut(ostream& os) const;
 
 protected:
@@ -156,34 +246,94 @@ protected:
 	// trace execution to an out-stream
 	void trace(ostream& os);
 #endif
+	/**
+	 * @brief Abgebildete RAM-Register; fehlende Adressen sind nicht automatisch RAM.
+	 */
 	map<address_t, Register > ram_;			// Register memory map
+	/**
+	 * @brief Nicht besitzende Zuordnung von Geräteadresse bzw. SELPF-Nummer zum Gerät.
+	 */
 	map<address_t, NewTPeriphery* > dev_;	// Periphery map
+	/**
+	 * @brief ROM-Wörter je Seite und Bank; fehlende Wörter lesen sich als null.
+	 */
 	map<address_t, opcode> rom_[MAX_PAGE][MAX_BANK];	// Rom map
 
 	// Interators for the maps above.
+	/**
+	 * @brief Änderbarer Iterator in den Registerspeicher.
+	 */
 	typedef map<address_t, Register>::iterator hram_t;
+	/**
+	 * @brief Iterator in die nicht besitzende Gerätetabelle.
+	 */
 	typedef map<address_t, NewTPeriphery* >::iterator hperiphery_t;
+	/**
+	 * @brief Leseiterator in die ROM-Wörter einer Bank/Seite.
+	 */
 	typedef map<address_t, opcode >::const_iterator hrom_t;
 
 	// access operations
+	/**
+	 * @brief Liest ein Wort mit expliziter Seite, Bank und Seitenoffset.
+	 * @return Gespeichertes Wort oder Opcode null für eine nicht belegte Adresse.
+	 */
 	opcode rom(page_t page, bank_t bank, address_t addr) const;
+	/**
+	 * @brief Liest ein ROM-Wort anhand einer absoluten Adresse und expliziter Bank.
+	 */
 	opcode rom(bank_t bank, address_t pc) const;
+	/**
+	 * @brief Liest ein ROM-Wort aus der für diese Seite aktivierten Bank.
+	 */
 	opcode romActive(address_t pc) const;
+	/**
+	 * @brief Liefert die Bankauswahl der Seite, in der pc liegt.
+	 */
 	bank_t activeBank(address_t pc) const;
+	/**
+	 * @brief Ordnet eine Seite einer gemeinsam umzuschaltenden Modulgruppe zu.
+	 * @param page Seitenindex 0..15.
+	 * @param group Null für Einzelumschaltung, sonst gemeinsame Gruppenkennung.
+	 */
 	void setRomBankGroup(unsigned page, unsigned group);
+	/**
+	 * @brief Stellt alle Seiten wieder auf Bank1; wird auch beim Schlafübergang benutzt.
+	 */
 	void resetRomBanks();
+	/**
+	 * @brief Sucht ein Gerät, ohne es anzulegen; nullptr bedeutet nicht belegt.
+	 */
 	NewTPeriphery *dev(address_t addr);
+	/**
+	 * @brief Sucht ein RAM-Register; ram_.end() kennzeichnet eine nicht belegte Adresse.
+	 */
 	hram_t ram(address_t addr);
 
 	// current chip or pheriphery selection
+	/**
+	 * @brief Zuletzt ausgewählte RAM-Adresse für indirekte Registerzugriffe.
+	 */
 	address_t reg_addr_;
+	/**
+	 * @brief Mit PFAD=C ausgewähltes Gerät oder nullptr.
+	 */
 	NewTPeriphery* device_;
 
 	// extract time field from opcode
+	/**
+	 * @brief Liefert die textuelle TEF-Bezeichnung für den Disassembler.
+	 */
 	const char* timefield(opcode opc) const;
 
 	// Decode partial operation range from opcodes
+	/**
+	 * @brief Berechnet die erste vom TEF betroffene Ziffer unter Berücksichtigung von P/Q.
+	 */
 	unsigned first(const opcode& opc) const;
+	/**
+	 * @brief Berechnet die inklusive letzte TEF-Ziffer; umgekehrtes PQ reicht bis Ziffer 13.
+	 */
 	unsigned last(const opcode& opc) const;
 
 
@@ -194,7 +344,13 @@ protected:
 
 	address_t stack_[STACK_DEPTH];	// returnstack used by subroutine calls
 	unsigned  stacktop_;			// current top on call stack
+	/**
+	 * @brief Legt eine Adresse im vierstufigen zyklischen Rücksprungstack ab.
+	 */
 	void apush(address_t addr);		// push the given address on call-stack
+	/**
+	 * @brief Entnimmt eine Rücksprungadresse und löscht den freigegebenen Stackeintrag.
+	 */
 	address_t apop(void);			// pop address from call-stack.
 
 	// Nut core internal multi purpose register set
@@ -224,17 +380,20 @@ protected:
 	uint64_t	mcycles_;	// cycle counter
 
 private:
+	/**
+	 * @brief Schaltet verfügbare Bänke der aktuellen Seite und ihrer Modulgruppe um.
+	 */
 	void switchRomBank(bank_t bank);
 
 	// NUT Core Interface declaration
 	// Called on each undefined opcode
 	virtual bool op_invalid(const opcode& opc);
 
-	/* \brief C=KEYS
+	/** \brief C=KEYS
 	Load C From KEYS
 	C=KEYS
 
-	\paramopc opcode included
+	@param opc opcode included
 		C<4:3> <= KEYS
 	\return	 false  => (carry)
 	\remarks	Dec/Hex     Independent
@@ -246,11 +405,11 @@ private:
 	*/
 	virtual bool op_C_equ_KEYS(const opcode& opc)=0; // C=KEYS
 
-	/* \brief GOKEYS
+	/** \brief GOKEYS
 																		  Branch to Keys
 	GOKEYS
 
-	\paramopc opcode included
+	@param opc opcode included
 		PC <= {PC[15:8], KEYS}
 	\return	 false  => (carry)
 	\remarks	Dec/Hex     Independent
@@ -262,11 +421,11 @@ private:
 	*/
 	virtual bool op_GOKEYS(const opcode& opc)=0;	 // GOKEYS
 
-	/* \brief RST KB
+	/** \brief RST KB
 	Reset Keyboard
 	RST KB
 
-	\paramopc opcode included
+	@param opc opcode included
 		KYF <= 0
 	\return	 false  => (carry)
 	\remarks	Dec/Hex 	Independent
@@ -282,11 +441,11 @@ private:
 	*/
 	virtual bool op_RSTKB(const opcode& opc)=0;		 // RSTKB
 
-	/* \brief CHKKB
+	/** \brief CHKKB
 	Check Keyboard
 	CHKKB
 
-	\paramopc opcode included
+	@param opc opcode included
 		CY <= KYF
 	\return	 Set/Cleared  => (carry) according to the state of the keyboard flag
 	\remarks	Dec/Hex     Independent
@@ -298,11 +457,11 @@ private:
 	*/
 	virtual bool op_CHKKB(const opcode& opc)=0;		 // CHKKB
 
-	/* \brief DISOFF
+	/** \brief DISOFF
 																				   Display off
 	DISOFF
 
-	\paramopc opcode included
+	@param opc opcode included
 		No operation
 	\return	 false  => (carry)
 	\remarks	Dec/Hex 	Independent
@@ -315,11 +474,11 @@ private:
 	virtual bool op_DISOFF(const opcode& opc)=0;	 // DISOFF
 	virtual bool op_DISTOG(const opcode& opc)=0;	 // DISTOG
 
-	/* \brief POWOFF
+	/** \brief POWOFF
 	 *
 		POWOFF Power Down
 	 *
-	\paramopc opcode included
+	@param opc opcode included
 	 * \return	 false  => (carry)
 	 * \remarks	Dec/Hex  	Independent
 	 * \remarks	Turbo          Automatically fetched and executed at bus speed
@@ -347,6 +506,9 @@ private:
 	int itmap(digit i) const { assert( i < 14); return itmap_[i];}
 	static const int itmap_[14];
 	// Fetch rom-code at given address
+	/**
+	 * @brief Verknüpft die externen Statusmasken aller Geräte mit bitweisem ODER.
+	 */
 	uint16_t getst(void) const;
 	// Output a trace line
 	virtual void	trace(bank_t bank, address_t addr)const {};

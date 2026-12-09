@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Dialog zur Verwaltung der vier Modulsteckplätze.
+ * @ingroup gui
+ */
 #include "ModuleDialog.h"
 #include <QDialogButtonBox>
 #include <QFileDialog>

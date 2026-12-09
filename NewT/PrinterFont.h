@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Rasterzeichensatz des HP-82143A-Druckers.
+ * @ingroup core
+ */
 /*
 $Id$
 Copyright 1995, 2005, 2008, 2010 Eric Smith <eric@brouhaha.com>

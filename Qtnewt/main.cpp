@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Qt-Programmeinstieg und D-Bus-Aktivierung der vorhandenen Instanz.
+ * @ingroup gui
+ */
 // =============================================================================
 // Qtnsim is a simulator for the processor used in the HP-41
 // It is havily based on Eric Smith <eric@brouhaha.com> nsim-0.61 codes

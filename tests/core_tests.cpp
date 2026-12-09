@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: core tests.
+ * @ingroup tests
+ */
 #include "NewTCore.h"
 #include "NewTPhineas.h"
 #include <chrono>

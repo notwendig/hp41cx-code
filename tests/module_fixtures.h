@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: module fixtures.
+ * @ingroup tests
+ */
 #pragma once
 #include "RomModule.h"
 #include <algorithm>

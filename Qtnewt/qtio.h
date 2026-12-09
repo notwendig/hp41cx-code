@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Qt-Rechnerfenster und Tastatur-/Mausbedienung.
+ * @ingroup gui
+ */
 // =============================================================================
 // Qtnsim is a simulator for the processor used in the HP-41
 // It is havily based on Eric Smith <eric@brouhaha.com> nsim-0.61 codes
@@ -46,38 +51,101 @@ namespace Ui {
 class qtio;
 }
 
+/**
+ * @brief Trefferrechteck mit unveränderlichem Hardwarecode und gedrücktem Zustand.
+ * @ingroup gui
+ */
 class hpkey : public QRect
 {
 public:
+	/**
+	 * @brief Verknüpft krect mit dem Tastencode code und startet im losgelassenen Zustand.
+	 */
 	hpkey(QRect krect, NEWT::keycode_t code);
+	/**
+	 * @brief Hardwarecode bzw. Sondercode dieses Trefferbereichs.
+	 */
 	const NEWT::keycode_t m_code;
+	/**
+	 * @brief Liefert den momentan dargestellten Tastenzustand.
+	 */
 	operator bool (void) const {return m_state;}
+	/**
+	 * @brief Setzt den dargestellten Tastenzustand und liefert ihn zurück.
+	 */
 	bool operator = (bool to) { return m_state = to;}
 protected:
+	/**
+	 * @brief true, solange diese Taste in der Oberfläche gedrückt dargestellt wird.
+	 */
 	bool  m_state;
 };
 
 class PrinterWindow;
+/**
+ * @brief Rechneroberfläche mit Tastaturübersetzung, LCD und Kontextmenü.
+ * @ingroup gui
+ * Besitzt die HP41-Maschine und den nichtmodalen Druckerdialog. CPU-Anzeigen
+ * werden als kopierte Signalwerte an den GUI-Thread übertragen. Alle QWidget-
+ * Methoden und Dateidialoge sind ausschließlich im GUI-Thread aufzurufen.
+ */
 class qtio : public QMainWindow
 {
 	Q_OBJECT
 
 public:
+	/**
+	 * @brief Erstellt die Oberfläche, verbindet ihre Signale und startet den CPU-Thread.
+	 */
 	explicit qtio(QWidget *parent = 0);
+	/**
+	 * @brief Wartet über den Maschinendesktruktor auf das CPU-Ende und gibt Bildressourcen frei.
+	 */
 	~qtio();
+	/**
+	 * @brief Zeichnet Rechnerbild, gedrückte Tasten, LCD-Segmente und Indikatoren.
+	 */
 	virtual void paintEvent(QPaintEvent *e);
 
+	/**
+	 * @brief Übersetzt unterstützte Hosttasten in HP-Codes; ignoriert Auto-Repeat.
+	 */
 	virtual void keyPressEvent(QKeyEvent *event);
+	/**
+	 * @brief Gibt eine manuell betätigte Hosttaste frei; ignoriert Auto-Repeat.
+	 */
 	virtual void keyReleaseEvent(QKeyEvent *event);
 
+	/**
+	 * @brief Verschiebt das Fenster oder gibt eine beim Ziehen verlassene Taste frei.
+	 */
 	virtual void mouseMoveEvent(QMouseEvent *_event);
+	/**
+	 * @brief Aktiviert ein Trefferrechteck oder startet das Ziehen des Fensters.
+	 */
 	virtual void mousePressEvent(QMouseEvent *event);
+	/**
+	 * @brief Beendet einen Mausklick und gibt die Rechnerhardwaretaste zuverlässig frei.
+	 */
 	virtual void mouseReleaseEvent(QMouseEvent *event);
+	/**
+	 * @brief Öffnet das Kontextmenü an der vom Ereignis gemeldeten Bildschirmposition.
+	 */
 	virtual void contextMenuEvent(QContextMenuEvent *event);
 
+	/**
+	 * @brief Sucht den Trefferbereich für p in Fensterkoordinaten.
+	 * @return Taste/Sonderbereich oder nullptr außerhalb aller Trefferrechtecke.
+	 */
 	hpkey* findKey(const QPoint &p);
+	/**
+	 * @brief Liefert die aktuell dargestellte gedrückte Taste oder nullptr.
+	 */
 	hpkey* findPressedKey(void);
 
+	/**
+	 * @brief Startet einen bereits beendeten Maschinen-Thread erneut.
+	 */
 	void start()
 	{
 		if(hp41_->isFinished())
@@ -88,16 +156,43 @@ protected:
 	QAction *ct_setclock;
 
 signals:
+	/**
+	 * @brief Meldet einen Hardware-Tastencode bzw. HPK_NONE für das Loslassen.
+	 */
 	void sig_onkey(NEWT::keycode_t key);
 private slots:
+	/**
+	 * @brief Zeigt Version, Autoren und Lizenzhinweise der Anwendung.
+	 */
 	void slot_about();
+	/**
+	 * @brief Wählt eine Programmdatei und zeigt Importerfolg oder -fehler an.
+	 */
 	void slot_load();
+	/**
+	 * @brief Öffnet bzw. aktiviert den Druckerdialog.
+	 */
 	void slot_print();
+	/**
+	 * @brief Wählt die Zieldatei und exportiert Hauptspeicherprogramme als RAW/HPTXT.
+	 */
 	void slot_export();
 
+	/**
+	 * @brief Kopiert einen LCD-Schnappschuss und plant das Neuzeichnen der Anzeige.
+	 */
 	void    slot_display(NEWT::DisplayBuffer bin);
+	/**
+	 * @brief Übersetzt die Indikator-Bitmaske in die Statuszeile über dem LCD.
+	 */
 	void    slot_mode(NEWT::HP41TextDisplay::ann_t ann);
+	/**
+	 * @brief Übernimmt einen nicht besessenen Schablonenzeiger der Maschine.
+	 */
 	void    slot_schablone(const QPixmap* schablone);
+	/**
+	 * @brief Speichert die Fensterposition und beendet die Qt-Ereignisschleife.
+	 */
 	void	slot_hpquit(void)
 	{
 		QSettings settings;
@@ -106,6 +201,9 @@ private slots:
 		settings.endGroup();
 		QApplication::quit();
 	}
+	/**
+	 * @brief Holt die vorhandene Instanz nach vorn und weckt die Maschine.
+	 */
 	void	slot_ontop(void) {
 		setWindowState( (windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
 		raise();

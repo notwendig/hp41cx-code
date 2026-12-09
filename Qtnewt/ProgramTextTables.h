@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Mnemonic- und XROM-Tabellen für HPTXT.
+ * @ingroup gui
+ */
 /*
 User-Code File Converter/Compiler/De-compiler/Bar-Code Generator.
 Copyright (c) Leo Duran, 2000-2007.  All rights reserved.

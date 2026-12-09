@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief ROM-Modulformate und Platzierung auf vier Steckplätzen.
+ * @ingroup core
+ */
 #include "RomModule.h"
 #include <algorithm>
 #include <cctype>
@@ -11,6 +16,11 @@ namespace NEWT {
 namespace {
 [[noreturn]] void invalid(const std::string &message) { throw std::runtime_error(message); }
 
+/**
+ * @brief Liest ein nullterminiertes Textfeld innerhalb eines geprüften MOD-Blocks.
+ * @pre offset und length liegen vollständig innerhalb von data.
+ * @throws std::runtime_error Wenn die Terminierung im Feld fehlt.
+ */
 std::string field(const std::vector<uint8_t> &data, size_t offset, size_t length)
 {
 	auto begin=data.begin()+offset, end=begin+length;
@@ -19,6 +29,13 @@ std::string field(const std::vector<uint8_t> &data, size_t offset, size_t length
 	return std::string(begin,zero);
 }
 
+/**
+ * @brief Dekodiert genau 4096 10-Bit-Wörter in eine Modulseite.
+ * @param page Zielseite.
+ * @param input Mindestens 5120 gepackte bzw. 8192 ungepackte Bytes.
+ * @param packed true für den MOD1-Bitstrom, sonst Big-Endian-16-Bit-Wörter.
+ * @throws std::runtime_error Bei ungepackten Werten außerhalb des 10-Bit-Bereichs.
+ */
 void unpack(ModulePage &page,const uint8_t *input,bool packed)
 {
 	if(packed)
@@ -39,6 +56,11 @@ void unpack(ModulePage &page,const uint8_t *input,bool packed)
 		}
 }
 
+/**
+ * @brief Prüft MOD-Kopf, Seitendeskriptoren und Hardwareanforderungen.
+ * Die Dateigröße muss exakt zur Seitenzahl passen; erst danach werden Felder
+ * und ROM-Daten über berechnete Offsets gelesen.
+ */
 RomModule parseMod(const std::vector<uint8_t> &data)
 {
 	constexpr size_t header=729;
@@ -78,6 +100,11 @@ RomModule parseMod(const std::vector<uint8_t> &data)
 	return result;
 }
 
+/**
+ * @brief Liest vier hexadezimale Spalten: Bank, Seite, Offset und Befehlswort.
+ * Doppelte Adressen und gemischte relative/feste Seiten sind ungültig;
+ * Kommentare ab # und leere Zeilen werden übersprungen.
+ */
 RomModule parseHex(const std::vector<uint8_t> &data)
 {
 	RomModule result; result.format="HEX";

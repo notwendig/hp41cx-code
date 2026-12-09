@@ -1,4 +1,4 @@
-# Test suite — HP-41CX 2.1.0
+# Test suite — HP-41CX 2.1.1
 
 [Deutsch](README.md) · [Project documentation](../README.md)
 

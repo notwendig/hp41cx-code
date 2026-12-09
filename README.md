@@ -1,4 +1,4 @@
-# HP-41CX / QtNewT 2.1.0
+# HP-41CX / QtNewT 2.1.1
 
 [Deutsch](README.de.md) · [Test guide](tests/README.en.md) · [Release notes](CHANGELOG.md)
 
@@ -38,7 +38,30 @@ The GUI needs a graphical session and a session D-Bus. If necessary, run
 `dbus-run-session -- ./build-release/bin/qtnewt`. A second invocation activates
 the existing instance. `mkopcmap` prints the four NUT instruction tables.
 
+## API documentation
+
+With Doxygen installed, the optional CMake target generates the documented
+interfaces, architecture, file formats and threading notes:
+
+```sh
+cmake --build build-release --target docs
+```
+
+Open `build-release/docs/html/index.html`; XML is written to
+`build-release/docs/xml/`. Documentation errors fail the target.
+
 ## Install in the user account
+
+The script configures and builds Release, then installs into `~/.local`:
+
+```sh
+./install.sh
+```
+
+Additional arguments are passed to CMake configuration, for example
+`./install.sh -DCMAKE_PREFIX_PATH=/path/to/Qt/6.11/gcc_64`.
+
+Alternatively, run the steps individually:
 
 ```sh
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release \
@@ -48,7 +71,7 @@ cmake --install build-release
 ~/.local/bin/qtnewt
 ```
 
-Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.0`
+Installation includes `bin/qtnewt`, `bin/mkopcmap`, `lib/libNewT.so.2.1.1`
 and ABI-3 symbolic links. Programs find the library through a relative runtime
 search path; `LD_LIBRARY_PATH` is unnecessary. Version 2.1 changes the NewT ABI;
 rebuild clients previously linked against `libNewT.so.1` or `libNewT.so.2`.

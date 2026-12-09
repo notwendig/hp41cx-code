@@ -1,0 +1,73 @@
+/**
+ * @mainpage HP-41CX / QtNewT – Entwicklerdokumentation
+ *
+ * Der Emulator besteht aus der dynamischen Bibliothek NewT, der Qt-Oberfläche
+ * und dem Konsolenprogramm mkopcmap. Die Kommentare beschreiben die
+ * Schnittstellen, Speicherformate und Synchronisationsgrenzen der Implementierung.
+ *
+ * @section architecture Aufbau und Besitzverhältnisse
+ * NEWT::NewT führt NUT-Befehle aus und verwaltet Register sowie ROM-/RAM-Tabellen.
+ * Die Gerätezeiger des Kerns sind nicht besitzend. NEWT::HP41 erzeugt und besitzt
+ * die konkrete Anzeige, den Phineas-Timer und den Drucker und führt die CPU in
+ * einem QThread aus. Das Rechnerfenster qtio besitzt die Maschine.
+ *
+ * @section threading Threads und Signale
+ * Der Prozessorkern ist nicht intern gegen gleichzeitige Speicherzugriffe
+ * geschützt. Programmimporte und Exporte laufen über die synchronisierte
+ * Arbeitsschlange an einer CPU-Schlafgrenze. Der Timer besitzt einen eigenen
+ * Tick-Thread und schützt seinen Zustand durch einen Mutex. Das Druckermodell
+ * schützt Register und Rasterpuffer ebenfalls; sein Callback läuft synchron
+ * unter dieser Sperre. Besitzende Kopien der Anzeige- und Druckerdaten werden
+ * mit Qt-Signalen an die Oberfläche übertragen. QWidget-Zugriffe gehören in
+ * den GUI-Thread.
+ *
+ * @section formats Dateien und Programmformate
+ * Zustandsdateien unter ~/.qtnewt_ram enthalten Register, RAM und Gerätezustände.
+ * Firmware ist als Qt-Ressource enthalten; ~/.qtnewt_rom kann sie ersetzen.
+ * NEWT::RomModule::parse() liest MOD1/MOD2, ROM/41R und HEX; Platzierung und
+ * Bankgruppen werden vor dem Einsetzen in die Maschine geprüft.
+ * NEWT::importRawProgram() übernimmt RAW-Programme atomar in den Hauptspeicher.
+ * compileProgramText() und decompileProgramText() übersetzen HPTXT mit
+ * optionalen Schrittnummern und Kommentaren. Die Schnittstellen dokumentieren
+ * die jeweiligen Größenbegrenzungen und Fehlermeldungen.
+ *
+ * @section limits Grenzen der Emulation
+ * Hardwarefunktionen mit leeren Opcode-Handlern sind keine vollständige
+ * Implementierung der entsprechenden Erweiterung. Das Halfnut-Anzeigemodell
+ * ist ein Zustandsplatzhalter. Timer-Testmodusbits werden gespeichert; eine
+ * physikalische Quarzsimulation ist nicht enthalten. mkopcmap erzeugt
+ * Befehlstabellen und ersetzt keine Regressionstests.
+ *
+ * @section build Dokumentation und Prüfungen
+ * Mit installiertem Doxygen erzeugt `cmake --build build-release --target docs`
+ * diese HTML-Dokumentation unter build-release/docs/html/index.html und XML
+ * unter build-release/docs/xml. Die CMake-Konfiguration aktiviert das Ziel nur,
+ * wenn Doxygen vorhanden ist. Dokumentationsfehler lassen das Ziel fehlschlagen.
+ * `ctest --test-dir build-release --output-on-failure` führt die Tests aus;
+ * Einzelheiten zu Qt, Offscreen-Ausgabe und D-Bus stehen in tests/README.md.
+ */
+
+/** @defgroup core Prozessorkern und Register
+ * @brief NUT-Befehle, Registerarithmetik und Disassembler.
+ */
+/** @defgroup devices Peripherie
+ * @brief Timer, LCD und Drucker mit ihren Bus-Schnittstellen.
+ */
+/** @defgroup modules ROM-Module
+ * @brief Dateiformate und zulässige Platzierung von Erweiterungs-ROMs.
+ */
+/** @defgroup programs Programmaustausch
+ * @brief RAW- und HPTXT-Import und -Export.
+ */
+/** @defgroup gui Qt-Anwendung
+ * @brief Maschinen-Thread, Fenster, Konfiguration und Signale.
+ */
+/** @defgroup cli Konsolenwerkzeuge
+ * @brief Ausgabe der NUT-Befehlstabelle.
+ */
+/** @defgroup tests Regressionstests
+ * @brief Kern-, Geräte-, Datei- und Oberflächenprüfungen samt Testhilfen.
+ */
+/** @namespace NEWT
+ * @brief Emulator-Kern, Register, Peripherie und ROM-Verarbeitung.
+ */

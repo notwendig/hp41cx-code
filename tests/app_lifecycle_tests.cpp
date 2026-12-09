@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: app lifecycle tests.
+ * @ingroup tests
+ */
 // Hooks linked alongside the unmodified application entry point.
 #include <QTimer>
 #include <QTemporaryDir>

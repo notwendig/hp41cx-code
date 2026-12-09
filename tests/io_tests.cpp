@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: io tests.
+ * @ingroup tests
+ */
 #include "NewTPrinter.h"
 #include "RawProgram.h"
 #include <QtTest/QtTest>

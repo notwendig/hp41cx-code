@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief In den Prozessorkern eingebundenes Fragment für Diagnosezähler.
+ * @ingroup core
+ */
 	static unsigned dd = 1;
 
 //	static unsigned startstop [] = {

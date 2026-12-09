@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Druckerfenster, Papieransicht und PNG-Export.
+ * @ingroup gui
+ */
 #include "PrinterWindow.h"
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -13,6 +18,12 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
+/**
+ * @brief Papieransicht mit zweifacher Rastervergrößerung und zwölf Rasterzeilen Vorschub.
+ * @ingroup gui
+ * Zeichnet nur die vom Paint-Ereignis betroffenen Druckzeilen. Der umgebende
+ * PrinterWindow-Dialog begrenzt den Spool; alle Zugriffe erfolgen im GUI-Thread.
+ */
 class PrinterPaper : public QWidget
 {
   public:

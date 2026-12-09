@@ -1,5 +1,32 @@
 # Release notes / Versionsänderungen
 
+## 2.1.1 — 2026-12-09
+
+### English
+
+- Added `install.sh` to configure and build Release and install into `~/.local`;
+  additional arguments are passed to CMake configuration.
+- Documented core, register, device, machine and file-format interfaces in
+  Doxygen style, including ownership, thread access, errors and emulation limits.
+- Enabled extraction of existing NUT opcode descriptions and corrected their
+  parameter syntax.
+- Added the optional CMake `docs` target with an architecture overview, HTML/XML
+  output in the build directory and failure on documentation errors.
+- Updated version information to 2.1.1; the NewT ABI remains at version 3.
+
+### Deutsch
+
+- `install.sh` zum Konfigurieren und Bauen von Release sowie zur Installation
+  nach `~/.local` ergänzt; zusätzliche Argumente gehen an die CMake-Konfiguration.
+- Schnittstellen von Kern, Registern, Geräten, Maschine und Dateiformaten im
+  Doxygen-Stil dokumentiert, einschließlich Besitzverhältnissen, Thread-Zugriffen,
+  Fehlerfällen und Grenzen der Emulation.
+- Vorhandene NUT-Opcode-Beschreibungen für Doxygen aktiviert und deren
+  Parametersyntax korrigiert.
+- Optionales CMake-Ziel `docs` mit Architekturübersicht, HTML-/XML-Ausgabe im
+  Build-Verzeichnis und Abbruch bei Dokumentationsfehlern ergänzt.
+- Versionsangaben auf 2.1.1 aktualisiert; die NewT-ABI bleibt bei Version 3.
+
 ## 2.1.0 — 2026-12-08
 
 ### English

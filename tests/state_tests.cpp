@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: state tests.
+ * @ingroup tests
+ */
 #include "qtio.h"
 #include "test_support.h"
 #include "gui_test_support.h"

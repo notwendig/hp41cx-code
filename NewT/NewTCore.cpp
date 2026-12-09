@@ -1,6 +1,11 @@
+/**
+ * @file
+ * @brief NUT-Prozessorkern und Befehlsdekodierung.
+ * @ingroup core
+ */
 /*! \file NewTCore.cpp
  * Declaration file for the instruction NewT HP-CPU opcode emulator.
- * Copyright (C) 2014  Juergen Willi Sievers @notwendig.
+ * Copyright (C) 2014  Juergen Willi Sievers \@notwendig.
  * Includes possible all documented and and undocumented opcodes.
  *
  *
@@ -22,7 +27,7 @@
  *
  * If you got some questions or find  bugs or parts that could be made better
  * don't hesitate to drop a line by email: <notwendig@augenpunkte.de> or also
- * by Twitter @notwendig
+ * by Twitter \@notwendig
  *
  * MANY THANKS TO Cristian Dinu thanks a lot your document has inspired me to go this way
  * by developing my own z80 instruction set simulator.
@@ -117,10 +122,10 @@ unsigned NewT::last(const opcode& opc) const
 }
 
 
-/* \brief NOP
+/** \brief NOP
 	NOP No operation
 
-\paramopc opcode included \return	new carry value Cleared
+@param opc opcode included \return	new carry value Cleared
 \return		false  => (carry)
 \remarks	Dec/Hex 	Independent
 \remarks	Turbo   	Independent
@@ -136,10 +141,10 @@ bool NewT:: op_NOP(const opcode& opc) // NOP
 	return false;
 }
 
-/* \brief SPOPND
+/** \brief SPOPND
 	SPOPND Pop Stack
 
-\paramopc opcode included
+@param opc opcode included
 	STK0 <= STK1
 	STK1 <= STK2
 	STK2 <= STK3
@@ -160,11 +165,11 @@ bool NewT:: op_SPOPND(const opcode& opc) // SPOPND
 }
 
 
-/* \brief A=0
+/** \brief A=0
 Clear A
 A=0
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	A<time_enable_field> <= 0
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -183,10 +188,10 @@ bool NewT:: op_A_equ_0(const opcode& opc) // A=0
 	return false;
 }
 
-/* \brief	B=0
+/** \brief	B=0
 	B=0  Clear B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 
 	B<time_enable_field> <= 0
   \return	 false  => (carry)
@@ -206,10 +211,10 @@ bool NewT:: op_B_equ_0(const opcode& opc) // B=0
 	return false;
 }
 
-/* \brief	WROM
+/** \brief	WROM
 	WROM Write ROM
 
-\paramopc opcode included
+@param opc opcode included
 	no operation
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -240,10 +245,10 @@ bool NewT:: op_WROM(const opcode& opc) // WROM
 	return false;
 }
 
-/* \brief G=C
+/** \brief G=C
 	G=C Load G From C
 
-\paramopc opcode included
+@param opc opcode included
 	G <= C<ptr+:ptr>
 \return	 false  => (carry)
 \remarks	Dec/Hex  	Independent
@@ -282,10 +287,10 @@ bool NewT:: op_G_equ_C(const opcode& opc) // G=C
 }
 
 
-/*N=C
+/**N=C
   N=C Load Register N from C
 
-\paramopc none
+@param opc none
 \return	    false  => (carry)
 \remarks	Dec/Hex 	Independent
 \remarks	Turbo   	Independent for valid register address; fetched and executed at bus speed
@@ -303,10 +308,10 @@ bool NewT:: op_N_equ_C(const opcode& opc) // N=C
 	return false;
 }
 
-/* C=0
+/** C=0
 C=0 Clear C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	C<time_enable_field> <= 0
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -324,10 +329,10 @@ bool NewT:: op_C_equ_0(const opcode& opc) // C=0
 	return false;
 }
 
-/* ABEX
+/** ABEX
 ABEX Exchange A and B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	fork
 		A<time_enable_field> <= B<time_enable_field>
 		B<time_enable_field> <= A<time_enable_field>
@@ -349,10 +354,10 @@ bool NewT:: op_ABEX(const opcode& opc) // ABEX
 	return false;
 }
 
-/* C=G
+/** C=G
 C=G Load C From G
 
-\paramopc opcode included
+@param opc opcode included
 	C<ptr+:ptr> <= G
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -407,10 +412,10 @@ bool NewT:: op_C_equ_G(const opcode& opc) // C=G
 	return false;
 }
 
-/* SELP
+/** SELP
 SELP Select Pointer P
 
-\paramopc opcode included
+@param opc opcode included
 	ptr = P
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -429,10 +434,10 @@ bool NewT:: op_SELP(const opcode& opc) // SELP
 	return false;
 }
 
-/* C=N
+/** C=N
 C=N Load C From N
 
-\paramopc opcode included
+@param opc opcode included
 	C <= N
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -451,10 +456,10 @@ bool NewT:: op_C_equ_N(const opcode& opc) // C=N
 	return false;
 }
 
-/* B=A
+/** B=A
 B=A Load B From A
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	B<time_enable_field> <= A<time_enable_field>
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -472,10 +477,10 @@ bool NewT:: op_B_equ_A(const opcode& opc) // B=A
 	return false;
 }
 
-/* BCEX
+/** BCEX
 BCEX Exchange B and C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	fork
 		B<time_enable_field> <= C<time_enable_field>
 		C<time_enable_field> <= B<time_enable_field>
@@ -496,10 +501,10 @@ bool NewT:: op_ACEX(const opcode& opc) // ACEX
 	return false;
 }
 
-/* CGEX
+/** CGEX
 CGEX Exchange C and G
 
-\paramopc opcode included
+@param opc opcode included
 	fork
 		C<ptr+:ptr> <= G
 		G <= C<ptr+,ptr>
@@ -544,10 +549,10 @@ bool NewT:: op_CGEX(const opcode& opc) // CGEX
 	return false;
 }
 
-/* SELQ
+/** SELQ
 SELQ Select Pointer Q
 
-\paramopc opcode included
+@param opc opcode included
 	ptr = Q
 \return	 false  => (carry)
 \remarks	Dec/Hex	Independent
@@ -565,10 +570,10 @@ bool NewT:: op_SELQ(const opcode& opc) // SELQ
 	return false;
 }
 
-/* CNEX
+/** CNEX
 CNEX Exchange C and N
 
-\paramopc opcode included
+@param opc opcode included
 	fork
 		C <= N
 		N <= C
@@ -589,10 +594,10 @@ bool NewT:: op_CNEX(const opcode& opc) // CNEX
 	return false;
 }
 
-/* C=B
+/** C=B
 C=B Load C From B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	C<time_enable_field> <= B<time_enable_field>
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -609,10 +614,10 @@ bool NewT:: op_C_equ_B(const opcode& opc) // C=B
 	return false;
 }
 
-/* BCEX
+/** BCEX
 BCEX Exchange B and C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	fork
 		B<time_enable_field> <= C<time_enable_field>
 		C<time_enable_field> <= B<time_enable_field>
@@ -633,10 +638,10 @@ bool NewT:: op_BCEX(const opcode& opc) // BCEX
 	return false;
 }
 
-/* ENROMx
+/** ENROMx
 	ENROMx Enable ROM bank x
 
-\paramopc opcode included
+@param opc opcode included
 	No operation
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -685,11 +690,11 @@ bool NewT:: op_ENROM4(const opcode& opc) // ENROM4
 	return false;
 }
 
-/* \brief ?P=Q
+/** \brief ?P=Q
 																	   Test P Equal To Q
 ?P=Q
 
-\paramopc opcode included
+@param opc opcode included
 	CY <= (P == Q)
 \return	 Set  => (carry) if P equals Q; cleared otherwise.
 \remarks	Dec/Hex     Independent
@@ -706,11 +711,11 @@ bool NewT:: op_if_P_eq_Q(const opcode& opc) // ?P=Q
 	return p() == q();
 }
 
-/* \brief LDI
+/** \brief LDI
 																		  Load Immediate
 LDI
 
-\paramopc opcode included immediate 10-bit value
+@param opc opcode included immediate 10-bit value
 	C<2:0> <= {2’b00, const}
 \return	 false  => (carry)
 \remarks	Dec/Hex	Independent
@@ -734,11 +739,11 @@ bool NewT:: op_LDI(const opcode& opc) // LDI
 	return false;
 }
 
-/* \brief A=C
+/** \brief A=C
 																		  Load A From C
 A=C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	A<time_enable_field> <= C<time_enable_field>
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -756,11 +761,11 @@ bool NewT:: op_A_equ_C(const opcode& opc) // A=C
 	return false;
 }
 
-/* \brief A=A+B
+/** \brief A=A+B
 Load A With A + B
 A=A+B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, A<time_enable_field>} <= A<time_enable_field> + B<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -777,10 +782,10 @@ bool NewT:: op_A_equ_A_add_B(const opcode& opc) // A=A+B
 	return a_.adc(first(opc), last(opc), b_, numbase_);
 }
 
-/* \brief M from C
+/** \brief M from C
 M=C
 
-\paramopc opcode included
+@param opc opcode included
 	M <= C
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -798,11 +803,11 @@ bool NewT:: op_M_equ_C(const opcode& opc) // M=C
 	return false;
 }
 
-/* \brief ?LLD
+/** \brief ?LLD
 Low Level Detect
 ?LLD
 
-\paramopc opcode included
+@param opc opcode included
 	CY <= low_battery_status
 \return	 Set  => (carry) if the lld input is Low, signaling a Low Battery; cleared otherwise.
 \remarks	Dec/Hex     Independent
@@ -819,11 +824,11 @@ bool NewT:: op_if_LLD(const opcode& opc) // ?LLD
 	return false;
 }
 
-/* \brief STK=C
+/** \brief STK=C
 															   Push C
 STK=C
 
-\paramopc opcode included
+@param opc opcode included
 	STK3 <= STK2
 			 STK2 <= STK1
 			 STK1 <= STK0
@@ -844,11 +849,11 @@ bool NewT:: op_STK_equ_C(const opcode& opc) // STK=C
 	return false;
 }
 
-/* \brief A=A+C
+/** \brief A=A+C
 																			   Load A With A + C
 A=A+C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, A<time_enable_field>} <= A<time_enable_field> + C<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -864,11 +869,11 @@ bool NewT:: op_A_equ_A_add_C(const opcode& opc) // A=A+C
 	return a_.adc(first(opc), last(opc),c_,numbase_);
 }
 
-/* \brief A=A+1
+/** \brief A=A+1
 Increment A
 {CY, A<time_enable_field>} <= A<time_enable_field> + 1
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex      Decimal adjusted in Decimal Mode
 \remarks	Turbo  	Independent
@@ -884,11 +889,11 @@ bool NewT:: op_A_equ_A_add_1(const opcode& opc) // A=A+1
 	return a_.adc(first(opc), last(opc),reg, numbase_,1);
 }
 
-/* \brief  C=M
+/** \brief  C=M
 													 Load C From M
 C=M
 
-\paramopc opcode included
+@param opc opcode included
 	C <= M
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -906,10 +911,10 @@ bool NewT:: op_C_equ_M(const opcode& opc) // C=M
 	return false;
 }
 
-/* CLRABC
+/** CLRABC
 	CLRABC Clear A, B and C
 
-\paramopc opcode included
+@param opc opcode included
    A <= 0
    B <= 0
    C <= 0
@@ -932,9 +937,9 @@ bool NewT:: op_CLRABC(const opcode& opc) // CLRABC
 	return false;
 }
 
-/* \brief C=STK	C=STK	Load C From STK
+/** \brief C=STK	C=STK	Load C From STK
 
-\paramopc opcode included
+@param opc opcode included
 	C<6:3> <= STK0
 			   STK0 <= STK1
 			   STK1 <= STK2
@@ -955,11 +960,11 @@ bool NewT:: op_C_equ_STK(const opcode& opc) // C=STK
 	return false;
 }
 
-/* \brief A=A-B
+/** \brief A=A-B
 																			   Load A With A - B
 A=A-B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, A<time_enable_field>} <= A<time_enable_field> - B<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -975,11 +980,11 @@ bool NewT:: op_A_equ_A_sub_B(const opcode& opc) // A=A-B
 	return a_.sbc(first(opc), last(opc),b_,numbase_);
 }
 
-/* \brief A=A-1
+/** \brief A=A-1
 Decrement A
 A=A-1
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, A<time_enable_field>} <= A<time_enable_field> - 1
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex      Decimal adjusted in Decimal Mode
@@ -996,11 +1001,11 @@ bool NewT:: op_A_equ_A_sub_1(const opcode& opc) // A=A-1
 	return a_.sbc(first(opc), last(opc),reg, numbase_,1);
 }
 
-/* \brief CMEX
+/** \brief CMEX
 Exchange C and M
 CMEX
 
-\paramopc opcode included
+@param opc opcode included
 	fork
 			   C <= M
 			   M <= C
@@ -1021,11 +1026,11 @@ bool NewT:: op_CMEX(const opcode& opc) // CMEX
 	return false;
 }
 
-/* \brief GOTOC
+/** \brief GOTOC
 Branch using C register
 GOTOC
 
-\paramopc opcode included
+@param opc opcode included
 	PC <= C<6:3>
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1043,11 +1048,11 @@ bool NewT:: op_GOTOC(const opcode& opc) // GOTOC
 	return false;
 }
 
-/* \brief WCMD
+/** \brief WCMD
 Write Command
 WCMD
 
-\paramopc opcode included
+@param opc opcode included
 	no operation
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1108,11 +1113,11 @@ bool NewT:: op_WCMD(const opcode& opc) // WCMD
 	return false;
 }
 
-/* \brief A=A-C
+/** \brief A=A-C
 Load A With A - C
 A=A-B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, A<time_enable_field>} <= A<time_enable_field> - C<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -1128,11 +1133,11 @@ bool NewT:: op_A_equ_A_sub_C(const opcode& opc) // A=A-C
 	return a_.sbc(first(opc),last(opc),c_,numbase_);
 }
 
-/* \brief C=C+C
+/** \brief C=C+C
 Load C With C + C
 C=C+C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= C<time_enable_field> + C<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -1149,11 +1154,11 @@ bool NewT:: op_C_equ_C_add_C(const opcode& opc) // C=C+C
 }
 
 
-/* \brief C=A+C
+/** \brief C=A+C
 Load C With A + C
 C=A+C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= A<time_enable_field> + C<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -1169,11 +1174,11 @@ bool NewT:: op_C_equ_A_add_C(const opcode& opc) // C=A+C
 	return c_.adc(first(opc),last(opc),a_,numbase_);
 }
 
-/* \brief C=C+1
+/** \brief C=C+1
 																				 Increment C
 C=C+1
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= C<time_enable_field> + 1
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -1190,11 +1195,11 @@ bool NewT:: op_C_equ_C_add_1(const opcode& opc) // C=C+1
 	return c_.adc(first(opc),last(opc),reg,numbase_,1);
 }
 
-/* \brief F=SB
+/** \brief F=SB
 Load Flag Out from Status Byte
 F=SB
 
-\paramopc opcode included
+@param opc opcode included
 	FO<7:0> <= ST[7:0]
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1216,11 +1221,11 @@ bool NewT:: op_F_equ_SB(const opcode& opc) // F=SB
 	return false;
 }
 
-/* \brief SETHEX
+/** \brief SETHEX
 													 Set Hexadecimal Mode
 SETHEX
 
-\paramopc opcode included
+@param opc opcode included
 	hex_mode = 1
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1237,11 +1242,11 @@ bool NewT:: op_SETHEX(const opcode& opc) // SETHEX
 	return false;
 }
 
-/* \brief C=A-C
+/** \brief C=A-C
 																			   Load C With A - C
 C=A-C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= A<time_enable_field> - C<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -1260,11 +1265,11 @@ bool NewT:: op_C_equ_A_sub_C(const opcode& opc) // C=A-C
 	return cy;
 }
 
-/* \brief C=C-1
+/** \brief C=C-1
 																				 Decrement C
 C=C-1
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= C<time_enable_field> - 1
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex     Decimal adjusted in Decimal Mode
@@ -1281,11 +1286,11 @@ bool NewT:: op_C_equ_C_sub_1(const opcode& opc) // C=C-1
 	return c_.sbc(first(opc),last(opc),reg,numbase_,1);
 }
 
-/* \brief SB=F
+/** \brief SB=F
 Load Status Byte from Flag Out
 SB=F
 
-\paramopc opcode included
+@param opc opcode included
 	ST[7:0] <= FO[7:0]
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1302,11 +1307,11 @@ bool NewT:: op_SB_equ_F(const opcode& opc) // SB=F
 	return false;
 }
 
-/* \brief  * SETDEC
+/** \brief  * SETDEC
 Set Decimal Mode
 SETDEC
 
-\paramopc opcode included
+@param opc opcode included
 	hex_mode = 0
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1324,11 +1329,11 @@ bool NewT:: op_SETDEC(const opcode& opc) // SETDEC
 	return false;
 }
 
-/* \brief CLRDATA
+/** \brief CLRDATA
 																			 Clear Registers
 CLRDATA
 
-\paramopc opcode included
+@param opc opcode included
 	No operation
 \return	 false  => (carry)
 \remarks	Dec/Hex  	Independent
@@ -1350,11 +1355,11 @@ bool NewT:: op_CLRDATA(const opcode& opc) // CLRDATA
 	return false;
 }
 
-/* \brief C=-C
+/** \brief C=-C
 																					   Negate C
 C=-C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= 0 - C<time_enable_field>
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex       10’s complement in Decimal Mode, 16’s complement in Hexadecimal Mode
@@ -1373,11 +1378,11 @@ bool NewT:: op_C_equ_0_sub_C(const opcode& opc) // C=-C
 	return cy;
 }
 
-/* \brief C=-C-1
+/** \brief C=-C-1
 Complement C
 C=-C-1
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	{CY, C<time_enable_field>} <= 0 - C<time_enable_field> - 1
 \return	 Set/Cleared  => (carry) as a result of the operation
 \remarks	Dec/Hex      9’s complement in Decimal Mode, 15’s complement in Hexadecimal Mode
@@ -1396,11 +1401,11 @@ bool NewT:: op_C_equ_0_sbc_C_sub_1(const opcode& opc) // C=-C-1
 	return cy;
 }
 
-/* \brief FEXSB
+/** \brief FEXSB
 													   Exchange Flag Out with Status Byte
 FEXSB
 
-\paramopc opcode included
+@param opc opcode included
 	fork
 				 FO<7:0> <= ST[7:0]
 				 ST[7:0] <= FO<7:0>
@@ -1423,11 +1428,11 @@ bool NewT:: op_FEXSB(const opcode& opc) // FEXSB
 }
 
 
-/* \brief ?B#0
+/** \brief ?B#0
 																			Test B Equal To Zero
 ?B#0
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	CY <= (B<time_enable_field> != 0)
 \return	 Set  => (carry) if B is not zero at any time during the Time Enable Field; cleared otherwise.
 \remarks	Dec/Hex     Independent
@@ -1443,11 +1448,11 @@ bool NewT:: op_if_B_neq_0(const opcode& opc) // ?B#0
 	return b_.get(first(opc),last(opc)) != 0;
 }
 
-/* \brief ?C#0
+/** \brief ?C#0
 																			Test B Equal To Zero
 ?B#0
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	CY <= (C<time_enable_field> != 0)
 \return	 Set  => (carry) if C is not zero at any time during the Time Enable Field; cleared otherwise.
 \remarks	Dec/Hex     Independent
@@ -1463,11 +1468,11 @@ bool NewT:: op_if_C_neq_0(const opcode& opc) // ?C#0
 	return c_.get(first(opc),last(opc)) != 0;
 }
 
-/* \brief CXISA
+/** \brief CXISA
 																   Exchange C and ISA
 CXISA
 
-\paramopc opcode included
+@param opc opcode included
 	mem_addr <= C<6:3>
 		   C<2:0> <= ISA[mem_addr]
 \return	 false  => (carry)
@@ -1491,11 +1496,11 @@ bool NewT:: op_CXISA(const opcode& opc) // CXISA
 	return false;
 }
 
-/* \brief ?A<C
+/** \brief ?A<C
 Test A Less Than C
 ?A<C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	CY <= (A<time_enable_field> < C<time_enable_field>)
 \return	 Set  => (carry) if A is less than C, for the bits during the Time Enable Field; cleared otherwise
 \remarks	Dec/Hex     Independent
@@ -1511,11 +1516,11 @@ bool NewT:: op_if_A_less_C(const opcode& opc) // ?A<C
 	return a_.get(first(opc), last(opc)) < c_.get(first(opc), last(opc)) ? 1:0;
 }
 
-/* \brief ?A<C
+/** \brief ?A<C
 Test A Less Than C
 ?A<B
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	CY <= (A<time_enable_field> < B<time_enable_field>)
 \return	 Set  => (carry) if A is less than C, for the bits during the Time Enable Field; cleared otherwise
 \remarks	Dec/Hex     Independent
@@ -1531,11 +1536,11 @@ bool NewT:: op_if_A_less_B(const opcode& opc) // ?A<B
 	return a_.get(first(opc), last(opc)) < b_.get(first(opc), last(opc)) ? 1:0;
 }
 
-/* \brief ST=C
+/** \brief ST=C
 Load Status from C
 ST=C
 
-\paramopc opcode included
+@param opc opcode included
 	ST[7:0] <= C<1:0>
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1552,11 +1557,11 @@ bool NewT:: op_ST_equ_C(const opcode& opc) // ST=C
 	return false;
 }
 
-/* \brief RTNC
+/** \brief RTNC
 Return from subroutine on Carry
 RTNC
 
-\paramopc opcode included
+@param opc opcode included
 	if (CY) begin
 				PC <= STK0
 				STK0 <= STK1
@@ -1580,11 +1585,11 @@ bool NewT:: op_RTNC(const opcode& opc) // RTNC
 	return false;
 }
 
-/* \brief C=C|A
+/** \brief C=C|A
 Load C With C OR A
 C=C&A
 
-\paramopc opcode included
+@param opc opcode included
 	C <= C | A
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1605,11 +1610,11 @@ bool NewT:: op_C_equ_C_or_A(const opcode& opc) // C=C|A
 	return false;
 }
 
-/* \brief ?A#0
+/** \brief ?A#0
 																	  Test A Not Equal To Zero
 ?A#0
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	CY <= (A<time_enable_field> != 0)
 \return	 Set  => (carry) if A is not zero at any time during the Time Enable Field; cleared otherwise.
 \remarks	Dec/Hex     Independent
@@ -1625,11 +1630,11 @@ bool NewT:: op_if_A_neq_0(const opcode& opc) // ?A#0
 	return a_.get(first(opc),last(opc)) != 0;
 }
 
-/* \brief ?A#C
+/** \brief ?A#C
 Test A Not Equal To C
 ?A#C
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	CY <= (A<time_enable_field> != C<time_enable_field>)
 \return	 Set  => (carry) if A is not equal to C at any time during the Time Enable Field; cleared otherwise.
 \remarks	Dec/Hex     Independent
@@ -1645,11 +1650,11 @@ bool NewT:: op_if_A_neq_C(const opcode& opc) // ?A#C
 	return a_.get(first(opc),last(opc)) != c_.get(first(opc),last(opc));
 }
 
-/* \brief C=ST
+/** \brief C=ST
 Load C From ST
 C=ST
 
-\paramopc opcode included
+@param opc opcode included
 	C<1:0> <= ST[7:0]
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1666,11 +1671,11 @@ bool NewT:: op_C_equ_ST(const opcode& opc) // C=ST
 	return false;
 }
 
-/* \brief RTNNC
+/** \brief RTNNC
 									Return from subroutine on No Carry
 RTNNC
 
-\paramopc opcode included
+@param opc opcode included
 	if (!CY) begin
 				PC <= STK0
 				STK0 <= STK1
@@ -1694,11 +1699,11 @@ bool NewT:: op_RTNNC(const opcode& opc) // RTNNC
 	return false;
 }
 
-/* \brief C=C&A
+/** \brief C=C&A
 Load C With C AND A
 C=C&A
 
-\paramopc opcode included
+@param opc opcode included
 	C <= C & A
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1715,11 +1720,11 @@ bool NewT:: op_C_equ_C_and_A(const opcode& opc) // C=C&A
 	return false;
 }
 
-/* \brief ASR
+/** \brief ASR
 																				Shift Right A
 ASR
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	A<time_enable_field> <= A<time_enable_field> >> 1
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent (no decimal adjust)
@@ -1736,11 +1741,11 @@ bool NewT:: op_ASR(const opcode& opc) // ASR
 	return false;
 }
 
-/* \brief BSR
+/** \brief BSR
 Shift Right B
 BSR
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	B<time_enable_field> <= B<time_enable_field> >> 1
 \return	 false  => (carry)
 \remarks	Dec/Hex  	Independent (no decimal adjust)
@@ -1757,11 +1762,11 @@ bool NewT:: op_BSR(const opcode& opc) // BSR
 	return false;
 }
 
-/* \brief CLRST
+/** \brief CLRST
 														   Clear ST
 CLRST
 
-\paramopc opcode included
+@param opc opcode included
 	ST[7:0] <= 0
 \return	 false  => (carry)
 \remarks	Dec/Hex     Independent
@@ -1780,11 +1785,11 @@ bool NewT:: op_CLRST(const opcode& opc) // CLRST
 }
 
 
-/* \brief DECPT
+/** \brief DECPT
 Decrement Pointer
 DECPT
 
-\paramopc opcode included
+@param opc opcode included
 	ptr <= ptr-
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1806,11 +1811,11 @@ bool NewT:: op_DECPT(const opcode& opc) // DECPT
 	return false;
 }
 
-/* \brief CSTEX
+/** \brief CSTEX
 Exchange C and ST
 CSTEX
 
-\paramopc opcode included
+@param opc opcode included
 	fork
 				 C<1:0> <= ST[7:0]
 				 ST[7:0] <= C<1:0>
@@ -1835,11 +1840,11 @@ bool NewT:: op_CSTEX(const opcode& opc) // CSTEX
 	return false;
 }
 
-/* \brief INCPT
+/** \brief INCPT
 																		   Increment Pointer
 INCPT
 
-\paramopc opcode included
+@param opc opcode included
 	ptr <= ptr+
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1878,11 +1883,11 @@ bool NewT:: op_INCPT(const opcode& opc) // INCPT
 	return false;
 }
 
-/* \brief RTN
+/** \brief RTN
 													 Return from subroutine
 RTN
 
-\paramopc opcode included
+@param opc opcode included
 	PC <= STK0
 			 STK0 <= STK1
 			 STK1 <= STK2
@@ -1903,11 +1908,11 @@ bool NewT:: op_RTN(const opcode& opc) // RTN
 	return false;
 }
 
-/* \brief CSR
+/** \brief CSR
 Shift Right C
 CSR
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	C<time_enable_field> <= C<time_enable_field> >> 1
 \return	 false  => (carry)
 \remarks	Dec/Hex  	Independent
@@ -1926,11 +1931,11 @@ bool NewT:: op_CSR(const opcode& opc) // CSR
 	return false;
 }
 
-/* \brief ASL
+/** \brief ASL
 Shift Left A
 ASL
 
-\paramopc opcode included Time Enable Field
+@param opc opcode included Time Enable Field
 	A<time_enable_field> <= A<time_enable_field> << 1
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent (no decimal adjust)
@@ -1947,11 +1952,12 @@ bool NewT:: op_ASL(const opcode& opc) // ASL
 	return false;
 }
 
-/* \brief GOLC
+/** \brief GOLC
 																  Branch (Long) on Carry
 GOLC
 
-\paramopc opcode included jump address
+@param opc Erstes Befehlswort mit den unteren acht Adressbits.
+@param addr Zweites Befehlswort mit den oberen acht Adressbits.
 	if CY (PC <= jump_addr)
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -1977,11 +1983,12 @@ bool NewT:: op_GOLC(const opcode& opc, const opcode& addr) // GOLC
 	return false;
 }
 
-/* \brief GOLNC
+/** \brief GOLNC
 Branch (Long) on No Carry
 GOLNC
 
-\paramopc opcode included jump address
+@param opc Erstes Befehlswort mit den unteren acht Adressbits.
+@param addr Zweites Befehlswort mit den oberen acht Adressbits.
 	if !CY (PC <= jump_addr)
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -2006,11 +2013,12 @@ bool NewT:: op_GOLNC(const opcode& opc, const opcode& addr) // GOLNC
 	return false;
 }
 
-/* \brief  GSUBC
+/** \brief  GSUBC
 														Branch (to Subroutine) on Carry
 GSUBC
 
-\paramopc opcode included jump address
+@param opc Erstes Befehlswort mit den unteren acht Adressbits.
+@param addr Zweites Befehlswort mit den oberen acht Adressbits.
 	if CY begin
 				  STK3 <= STK2
 				  STK2 <= STK1
@@ -2050,11 +2058,12 @@ bool NewT:: op_GSUBC(const opcode& opc, const opcode& addr) // GSUBC
 	return false;
 }
 
-/* \brief GSUBNC
+/** \brief GSUBNC
 Branch (to Subroutine) on No Carry
 GSUBNC
 
-\paramopc opcode included jump address
+@param opc Erstes Befehlswort mit den unteren acht Adressbits.
+@param addr Zweites Befehlswort mit den oberen acht Adressbits.
 	if !CY begin
 				  STK3 <= STK2
 				  STK2 <= STK1
@@ -2094,11 +2103,11 @@ bool NewT:: op_GSUBNC(const opcode& opc, const opcode& addr) // GSUBNC
 	return false;
 }
 
-/* \brief GONC
+/** \brief GONC
 Branch (Relative) on No Carry
 GONC
 
-\paramopc opcode included relative offset
+@param opc opcode included relative offset
 	if !CY (PC <= PC + rel_offset)
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -2124,11 +2133,11 @@ bool NewT:: op_GONC(const opcode& opc) // GONC
 	return false;
 }
 
-/* \brief GOC
+/** \brief GOC
 																  Branch (Relative) on Carry
 GOC
 
-\paramopc opcode included relative offset
+@param opc opcode included relative offset
 	if CY (PC <= PC + rel_offset)
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -2201,11 +2210,11 @@ bool NewT:: op_RCRD(const opcode& opc) // RCRD
 	return false;
 }
 
-/* \brief LC
+/** \brief LC
 Load Constant
 LC
 
-\paramopc opcode included immediate nibble
+@param opc opcode included immediate nibble
 	C<ptr> <= nnnn
 			   ptr <= ptr-1
 \return	 false  => (carry)
@@ -2240,11 +2249,11 @@ bool NewT:: op_LC(const opcode& opc) // LC
 	return false;
 }
 
-/* \brief SELPF
+/** \brief SELPF
 																			   Select Peripheral
 SELPF
 
-\paramopc opcode included peripheral number
+@param opc opcode included peripheral number
 	transfer control to peripheral n
 \return	 false  => (carry)
 \remarks	Dec/Hex 	Independent
@@ -2291,11 +2300,11 @@ bool NewT::op_SELPF(const opcode& opc) // SELPF
 
 
 
-/* \brief REGN=C
+/** \brief REGN=C
 																			 Load Register from C
 REGN=C
 
-\paramopc opcode included register number
+@param opc opcode included register number
 	reg_addr <= {reg_addr[11:4], nnnn}
 	REG[reg_addr] <= C
 \return	 false  => (carry)
@@ -2344,11 +2353,11 @@ bool NewT::op_REGN_equ_C(const opcode& opc) // REGN=C
 	return false;
 }
 
-/* \brief C=REGN
+/** \brief C=REGN
 																		   Load C From Register
 C=REGN
 
-\paramopc opcode included register number
+@param opc opcode included register number
 	reg_addr <= {reg_addr[11:4], nnnn}
 			   C <= REG[reg_addr]
 \return	 false  => (carry)
@@ -2394,10 +2403,10 @@ bool NewT::op_C_equ_REGN(const opcode& opc) // C=REGN
 	return false;
 }
 
-/* \brief C=DATA
+/** \brief C=DATA
 	C=DATA Load C From Register (Indirect)
 
-\paramopc opcode
+@param opc opcode
 	C <= REG[reg_addr]
 \return	 false  => (carry)
 \remarks	Dec/Hex	Independent
@@ -2436,11 +2445,11 @@ bool NewT::op_C_equ_DATA(const opcode& opc) // C=DATA
 }
 
 
-/* \brief DADD=C
+/** \brief DADD=C
 Load Register address from C
 DADD=C
 
-\paramopc opcode included
+@param opc opcode included
 	reg_addr <= C<2:0>
 \return	 false  => (carry)
 \remarks	Dec/Hex	Independent
@@ -2462,11 +2471,11 @@ bool NewT::op_DADD_equ_C(const opcode& opc) // DADD=C
 	return false;
 }
 
-/* \brief DATA=C
+/** \brief DATA=C
 																		   Load Register from C
 DATA=C
 
-\paramopc opcode included
+@param opc opcode included
 	REG[reg_addr] <= C
 \return	 false  => (carry)
 \remarks	Dec/Hex	Independent
@@ -2626,7 +2635,7 @@ uint16_t NewT::getst(void) const
 	return res;
 }
 
-/* \brief map from high opcode bits to register index */
+/** \brief map from high opcode bits to register index */
 //                            0  1  2   3  4  5   6   7  8  9 10  11 12  13 14  15
 const int NewT::tmap_[15] =	{ 3, 4, 5, 10, 8, 6, 11, -1, 2, 9, 7, 13, 1, 12, 0 };
 const int NewT::itmap_[14]= { 0xE, 0xC, 0x8, 0x0, 0x1, 0x2, 0x5, 0xA, 0x4, 0x9, 0x3, 0x6, 0xD, 0xB };

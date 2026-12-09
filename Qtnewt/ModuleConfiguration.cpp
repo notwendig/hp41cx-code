@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Persistente Modulzuordnung und Ladevorbereitung.
+ * @ingroup gui
+ */
 #include "ModuleConfiguration.h"
 #include <QFile>
 #include <QFileInfo>

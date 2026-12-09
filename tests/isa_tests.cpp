@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: isa tests.
+ * @ingroup tests
+ */
 #include "test_support.h"
 #include <QtTest/QtTest>
 #include <random>

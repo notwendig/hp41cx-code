@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(HP41CX VERSION 2.1.0 LANGUAGES CXX)
+project(HP41CX VERSION 2.1.1 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -89,4 +89,16 @@ endforeach()
 
 if(BUILD_TESTING)
     add_subdirectory(tests)
+endif()
+
+# Optional API documentation; generated files remain in the build directory.
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+    configure_file(doc/Doxyfile.in Doxyfile @ONLY)
+    add_custom_target(docs
+        COMMAND "${DOXYGEN_EXECUTABLE}" "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        SOURCES doc/Doxyfile.in doc/api.dox
+        COMMENT "Generating HP-41CX API documentation"
+        VERBATIM)
 endif()

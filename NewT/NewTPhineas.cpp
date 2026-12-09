@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Phineas-Uhren, Alarme und Intervalltimer.
+ * @ingroup core
+ */
 /*
  * Phineas clock chip in Time Module and 41CX
  */

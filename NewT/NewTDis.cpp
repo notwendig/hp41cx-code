@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Disassembler für den NUT-Befehlssatz.
+ * @ingroup core
+ */
 #include"NewTCore.h"
 #include <string>
 #include <sstream>

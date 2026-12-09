@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Übersetzung zwischen UTF-8-HPTXT und RAW-Programmen.
+ * @ingroup gui
+ */
 #include "ProgramText.h"
 #include "ProgramTextTables.h"
 #include <QMap>
@@ -14,6 +19,10 @@ using namespace ProgramTextTables;
 }
 const QString suffixes = "ABCDEFGHIJTZYXLMNOPQRabcde";
 
+/**
+ * @brief Entfernt Kommentarenden außerhalb von Alpha-Zeichenketten.
+ * Maskierte Anführungszeichen innerhalb eines Strings ändern den Quoting-Zustand nicht.
+ */
 QString uncomment(const QString &line)
 {
 	bool quoted = false, escaped = false;
@@ -39,6 +48,12 @@ QString uncomment(const QString &line)
 	return line;
 }
 
+/**
+ * @brief Trennt ausgerichtete Kommentarspalten anhand des ersten gültigen Befehls.
+ * @param line Quellzeile ohne explizites Kommentarende.
+ * @param[in,out] commentColumn Gemerkte Kommentarspalte oder -1, solange unbekannt.
+ * @return Codeanteil oder leer bei einer reinen Fortsetzungszeile im Kommentarbereich.
+ */
 QString alignedCode(const QString &line, qsizetype &commentColumn)
 {
 	qsizetype indent = 0;

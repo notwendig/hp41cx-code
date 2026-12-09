@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief 56-Bit-Register und Ziffernzugriffe.
+ * @ingroup core
+ */
 #include "register.h"
 
 #include <climits>
@@ -22,7 +27,7 @@ Register::Register()
 /*!
 Register::Register(regvalue_t val)
 \brief Register constructor and initializer.
-\param val the value to initialize the Register to.
+
 Construct an Object Register and initializes its value to the <em>val</em>
 */
 Register::Register(regvalue_t val)

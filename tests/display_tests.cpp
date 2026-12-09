@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: display tests.
+ * @ingroup tests
+ */
 #include "HP41TextDisplay.h"
 #include "test_support.h"
 #include "gui_test_support.h"

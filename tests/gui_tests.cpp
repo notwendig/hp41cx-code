@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: gui tests.
+ * @ingroup tests
+ */
 #include "qtio.h"
 #include <QtTest/QtTest>
 #include <QSignalSpy>

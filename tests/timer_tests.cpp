@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: timer tests.
+ * @ingroup tests
+ */
 #include "NewTPhineas.h"
 #include "test_support.h"
 #include <QtTest/QtTest>

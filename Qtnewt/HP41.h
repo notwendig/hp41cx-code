@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Maschinenaufbau, CPU-Thread und Zustandsdateien.
+ * @ingroup gui
+ */
 /*
  * HP41.h
  *
@@ -28,6 +33,9 @@ class qtio;
 
 namespace NEWT
 {
+/**
+ * @brief Anzahl der Hauptspeicherregister in der integrierten HP-41CX-Maschine.
+ */
 const unsigned ram_size = 320;
 
 /* HP Key code definition
@@ -86,40 +94,138 @@ typedef enum {
 	HPK_PRGM= 0xC5,  // PRGM
  } keycode_t;
 
+/**
+ * @brief Vollständige HP-41CX-Maschine mit eigenem CPU-Thread und Qt-Signalen.
+ * @ingroup gui
+ * Besitzt Anzeige, Phineas-Timer und Drucker; der CPU-Kern referenziert diese
+ * Geräte nur. Der Thread speichert beim regulären Beenden den Rechnerzustand.
+ * Dateiimporte und Exporte werden an einer CPU-Schlafgrenze synchronisiert.
+ */
 class HP41:public QThread, public  NewT
 {
 	Q_OBJECT
 	friend NewTPhineas;
 
 public:
+	/**
+	 * @brief Initialisiert RAM, Firmware, Module und gegebenenfalls den gespeicherten Zustand.
+	 * @param parent Besitzer/GUI-Empfänger; nullptr ist für isolierte Maschinen erlaubt.
+	 * @throws std::runtime_error Bei fehlender Firmware oder ungültiger Zustandsdatei.
+	 * @note Ungültige zusätzliche Module werden gemeldet, ohne den Grundrechner zu blockieren.
+	 */
 	HP41(qtio* parent);
+	/**
+	 * @brief Fordert das Ende an, weckt den CPU-Thread und wartet vor der Gerätefreigabe.
+	 */
 	virtual ~HP41();
 
+	/**
+	 * @brief Lädt ein persönliches HEX-System-ROM oder die eingebundene Firmware.
+	 * @param file Optionaler persönlicher ROM-Pfad; fehlt die Datei, werden Ressourcen benutzt.
+	 * @throws std::runtime_error Bei ungültigen ROM-Zeilen oder während die CPU läuft.
+	 */
 	void loadRom(const QString&file);
+	/**
+	 * @brief Lädt Kern, Displays, Timer und RAM aus einer Zustandsdatei.
+	 * @param file Zu lesende Datei.
+	 * @return true bei vollständiger, gültiger Übernahme.
+	 * @note Erfordert einen gestoppten CPU-Thread. Fehler rollen bereits geänderte
+	 * Geräte und Register zurück; ausgelassene RAM-Werte werden als null geladen.
+	 */
 	bool loadRam(const QString& file);
+	/**
+	 * @brief Speichert einen vollständigen Rechnerzustand atomar mit QSaveFile.
+	 * @param file Zieldatei.
+	 * @return false bei Schreibfehlern oder einem fremden Zugriff auf die laufende CPU.
+	 * @note Bei laufender CPU ist nur ihr eigener Worker-Thread als Aufrufer erlaubt.
+	 */
 	bool saveRam(const QString& file);
+	/**
+	 * @brief Importiert eine RAW- oder UTF-8-HPTXT-Datei am Programmende.
+	 * @param file Programmdatei mit Endung .raw oder .hptxt.
+	 * @return Leer bei Erfolg, andernfalls ein anzeigbarer Fehlertext.
+	 * @note Eine laufende CPU muss innerhalb von drei Sekunden eine Schlafgrenze
+	 * erreichen. Fehlgeschlagene Importe lassen vorhandene Programme und Daten bestehen.
+	 */
 	QString loadProgram(const QString &file);
+	/**
+	 * @brief Speichert alle Hauptspeicherprogramme als RAW oder nummeriertes HPTXT.
+	 * @param file Atomar zu schreibende Zieldatei mit passender Endung.
+	 * @return Leer bei Erfolg, sonst ein Fehlertext, auch bei leerem Programmspeicher.
+	 */
 	QString exportPrograms(const QString &file);
+	/**
+	 * @brief Übermittelt MAN/NORM/TRACE an das synchronisierte Druckermodell.
+	 * @param mode 0 = MAN, 1 = NORM, 2 = TRACE.
+	 */
 	void setPrinterMode(unsigned mode) { printer_->setMode(mode); }
+	/**
+	 * @brief Setzt eine Druckertaste und weckt die CPU beim Drücken.
+	 * @param advance true für Vorschub, false für PRINT.
+	 * @param pressed Neuer gedrückter/losgelassener Zustand.
+	 */
 	void setPrinterKey(bool advance,bool pressed);
+	/**
+	 * @brief Liefert den beim Start gemerkten Fehler zusätzlicher Module, andernfalls leer.
+	 */
 	QString moduleLoadError() const { return moduleLoadError_; }
 
+	/**
+	 * @brief Trägt ein extern besessenes Gerät in die Bus-/SELPF-Tabelle ein.
+	 * @warning Nur vor dem Start bzw. bei gestopptem CPU-Thread aufrufen.
+	 */
 	void addDev(address_t addr, NewTPeriphery* dev);
+	/**
+	 * @brief Legt einen zusammenhängenden RAM-Bereich mit Nullregistern an.
+	 * @warning Bereits vorhandene Register im Bereich werden gelöscht.
+	 */
 	void addRam(address_t addr, address_t size);
+	/**
+	 * @brief Legt einen ROM-Bereich der angegebenen Bank mit Opcode null an.
+	 * @warning Nur bei gestopptem CPU-Thread benutzen.
+	 */
 	void addRom(bank_t bank, address_t addr, address_t size);
+	/**
+	 * @brief Historische, nicht implementierte Tastaturdeklaration.
+	 * @deprecated Für Eingaben slot_onkey() verwenden.
+	 */
 	void onkey(keycode_t key);
 
+	/**
+	 * @brief Signalisiert der CPU-Bedingungsvariablen ein Aufweckereignis.
+	 */
 	void poweron();
 
 public slots:
+	/**
+	 * @brief Übernimmt Tastendruck/-freigabe und spezielle GUI-Steuertasten.
+	 * @param key Hardware-Tastencode; HPK_NONE gibt eine gehaltene Taste frei.
+	 * @note HPK_ESC fordert reguläres Beenden an; der CPU-Thread speichert danach selbst.
+	 */
 	void slot_onkey(NEWT::keycode_t key);
+	/**
+	 * @brief Übernimmt die lokale Hostzeit in die Systemuhr.
+	 * @param checked QAction-Zustand; wird von dieser Aktion nicht ausgewertet.
+	 */
 	void slot_setclock(bool checked);
 signals:
+	/**
+	 * @brief Sendet eine besitzende Kopie von 168 Rasterspalten an den GUI-Thread.
+	 */
 	void sig_printerLine(QByteArray columns);
+	/**
+	 * @brief Meldet die ausgewählte, von der Maschine besessene Tastenschablone.
+	 */
 	void sig_schablone(const QPixmap* schablone);
+	/**
+	 * @brief Meldet das reguläre Ende des CPU-Threads nach dem Speicherversuch.
+	 */
 	void sig_hpquit(void);
 
 protected:
+	/**
+	 * @brief Führt CPU-Schritte aus, bis Beenden angefordert ist, und sichert den Zustand.
+	 */
 	void run ();
 
 #if DEBUG && (defined(DISASS) || defined(REGTRACE))
@@ -146,6 +252,12 @@ private:
 	std::unique_ptr<NewTPhineas> phineas_;
 	std::unique_ptr<NewTPrinter> printer_;
 	std::function<void()> idleAction_;
+	/**
+	 * @brief Führt Speicherarbeit bei gestoppter CPU oder an einer Schlafgrenze aus.
+	 * @param work Im CPU-Thread auszuführende Arbeit mit anzeigbarem Fehlertext.
+	 * @return Arbeitsergebnis oder Fehler nach drei Sekunden ohne geeignete CPU-Pause.
+	 * @note Nicht aus dem laufenden CPU-Thread aufrufen: dieser würde auf sich selbst warten.
+	 */
 	QString performIdleAction(std::function<QString()> work);
 
 	// NUN hw interface

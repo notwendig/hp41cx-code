@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Atomarer RAW-Programmaustausch mit dem Hauptspeicher.
+ * @ingroup core
+ */
 // HP-41 RAW layout and global-link handling follow the V41 documentation/code.
 // Copyright (c) 1989-2002 Warren Furlow; decoder Copyright (c) 2000 Leo Duran.
 // This implementation is distributed under GPL-2.0-only, as is this project.
@@ -12,6 +17,10 @@ namespace
 {
 	throw std::runtime_error(text);
 }
+/**
+ * @brief Dekodierte Byteposition und Länge mit Klassifizierung für die Neuverkettung.
+ * Globale Labels, END und Sprünge benötigen beim Import besondere Behandlung.
+ */
 struct Instruction
 {
 	size_t offset, length;
@@ -25,6 +34,12 @@ struct Instruction
 	} kind;
 };
 
+/**
+ * @brief Prüft Befehlsgrenzen und END-Abschluss vor jeder Speicheränderung.
+ * @param bytes RAW-Strom mit höchstens 4096 Bytes.
+ * @return Instruktionsgrenzen bis zum letzten END, ohne nachfolgende Nullfüllung.
+ * @throws std::runtime_error Bei leeren, abgeschnittenen oder ungültigen Programmen.
+ */
 std::vector<Instruction> decode(const std::vector<uint8_t> &bytes)
 {
 	if(bytes.empty() || bytes.size() > 4096)

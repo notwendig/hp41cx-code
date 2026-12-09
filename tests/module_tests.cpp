@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Regressionstests und Testhilfen: module tests.
+ * @ingroup tests
+ */
 #include "ModuleConfiguration.h"
 #include "ModuleDialog.h"
 #include "qtio.h"

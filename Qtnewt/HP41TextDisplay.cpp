@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Serielle LCD-Register und Qt-Anzeigesignale.
+ * @ingroup gui
+ */
 /*
  * HP41TextDisplay.cpp
  *
