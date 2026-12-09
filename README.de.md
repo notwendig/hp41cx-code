@@ -20,7 +20,7 @@ Der Timer verwendet Linux `timerfd` und POSIX-Schnittstellen.
 ## Kompilieren und starten
 
 ```sh
-git clone ssh://timetube@git.code.sf.net/p/hp41cx/code hp41cx-code
+git clone https://git.code.sf.net/p/hp41cx/code hp41cx-code
 cd hp41cx-code
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release --parallel
